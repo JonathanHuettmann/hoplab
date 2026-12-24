@@ -40,11 +40,14 @@ type session struct {
 	channels []wiring.Channel
 
 	mu       sync.Mutex
-	stage    string    // starting, ready, flying, finished, failed
-	begun    time.Time // real rockets: when the connection was opened
+	stage    string // starting, ready, flying, finished, failed
 	launched time.Time
 	bootT    float64
 	track    []Sample
+	first    int     // how many old samples have been dropped, real rockets can stay connected for hours
+	clock    float64 // real rockets: their clock at the last sample
+	arrived  time.Time
+	started  time.Time // first sample
 	events   []link.Event
 	result   *sim.Result
 	err      string
@@ -75,21 +78,65 @@ func (s *session) status() Status {
 	defer s.mu.Unlock()
 	t := 0.
 	if s.kind == "real" {
-		t = time.Since(s.begun).Seconds()
+		t = s.end()
 	} else if !s.launched.IsZero() {
 		t = st.Time - s.bootT
 		if s.stage == "finished" && len(s.track) > 0 {
 			t = s.track[len(s.track)-1].T
 		}
 	}
-	return Status{s.kind, s.stage, st, t, len(s.events), len(s.track), s.channels, s.result, s.err}
+	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err}
+}
+
+// maxTrack is one hour of samples.
+const maxTrack = 90000
+
+// end is the time of the last sample. The caller holds the lock.
+func (s *session) end() float64 {
+	if len(s.track) == 0 {
+		return 0
+	}
+	return s.track[len(s.track)-1].T
+}
+
+// onSample adds a line to the flight log. The spacing follows the clock of the rocket, because Wi-Fi delivers the data in
+// uneven bursts. That clock starts again when the rocket restarts, then the time of arrival counts.
+func (s *session) onSample(st link.State) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t := st.Time - s.bootT
+	if s.kind == "real" {
+		now := time.Now()
+		if s.arrived.IsZero() {
+			s.arrived, s.started, s.clock = now, now, st.Time
+		}
+		step, waited := st.Time-s.clock, now.Sub(s.arrived).Seconds()
+		if step < 0 || step > waited+1 {
+			step = max(waited, .001)
+		}
+		t = s.end() + step
+		if most := now.Sub(s.started).Seconds() + .5; t > most { // no data from the future
+			t = max(s.end()+.001, most-.5)
+		}
+		s.clock, s.arrived = st.Time, now
+	} else if s.stage != "flying" {
+		return
+	}
+	if len(s.track) > 0 && t <= s.end() {
+		return
+	}
+	if len(s.track) >= maxTrack {
+		s.track = append([]Sample{}, s.track[maxTrack/10:]...)
+		s.first += maxTrack / 10
+	}
+	s.track = append(s.track, Sample{t, st.Phase, st.Height, st.Climb, st.North, st.East, st.Roll, st.Pitch, st.Yaw, st.Volts, st.Amps, st.Values})
 }
 
 func (s *session) onEvent(e link.Event) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.kind == "real" { // display only: no stages, time since connecting
-		if e.Time = time.Since(s.begun).Seconds(); len(s.events) < 2000 {
+		if e.Time = s.end(); len(s.events) < 20000 {
 			s.events = append(s.events, e)
 		}
 		return
@@ -127,36 +174,6 @@ func (s *session) launch() error {
 	return s.link.Launch()
 }
 
-// record samples the telemetry 20 times a second while flying.
-func (s *session) record(ctx context.Context) {
-	tick := time.NewTicker(50 * time.Millisecond)
-	defer tick.Stop()
-	seen := -1.
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-		s.mu.Lock()
-		if s.link != nil && (s.stage == "flying" || s.kind == "real") && len(s.track) < 72000 {
-			st := s.link.State()
-			t := st.Time - s.bootT
-			if s.kind == "real" {
-				if st.Time == seen {
-					s.mu.Unlock()
-					continue
-				}
-				seen, t = st.Time, time.Since(s.begun).Seconds()
-			}
-			if n := len(s.track); st.Connected && (n == 0 || t > s.track[n-1].T) {
-				s.track = append(s.track, Sample{t, st.Phase, st.Height, st.Climb, st.North, st.East, st.Roll, st.Pitch, st.Yaw, st.Volts, st.Amps, st.Values})
-			}
-		}
-		s.mu.Unlock()
-	}
-}
-
 // Conditions of an interactive flight.
 type Conditions struct {
 	Wind  float64 `json:"wind"`
@@ -167,9 +184,8 @@ type Conditions struct {
 func (s *session) runSim(ctx context.Context) {
 	done := make(chan sim.Result, 1)
 	go func() { done <- s.flight.Run(ctx) }()
-	go s.record(ctx)
 	// The simulator opens its telemetry port a moment after starting; the link keeps trying.
-	l, err := link.TCP(fmt.Sprintf("127.0.0.1:%d", s.flight.TelemetryPort()), s.onEvent)
+	l, err := link.TCP(fmt.Sprintf("127.0.0.1:%d", s.flight.TelemetryPort()), s.onEvent, s.onSample)
 	if err == nil {
 		s.mu.Lock()
 		s.link = l

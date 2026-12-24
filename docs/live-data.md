@@ -72,5 +72,12 @@ With a real ESP32 but no flight controller, send the simulated flights through i
 hoplab esp32 -serial /dev/ttyUSB0 -baud 115200
 ```
 
+## Smooth picture
+
+Set **Maximum packet size** in DroneBridge to **64** bytes (default 576). Otherwise the ESP32 collects data for almost 0.2 s before it sends, and the rocket seems to jump.
+Measured with a real ESP32-S2 at 115200 baud: new values every 178 ms with 576 bytes, every 50 ms or faster with 64.
+
+HopLab records every value with the clock of the rocket and plays them evenly, a moment behind the newest one (about 0.06 s on a good connection, more on a poor one).
+
 Sources: [ArduPilot](https://ardupilot.org/copter/docs/common-esp32-telemetry.html), [DroneBridge for ESP32](https://github.com/DroneBridge/ESP32) (Apache-2.0, behaviour checked against version 2.4.1),
 [ExpressLRS](https://www.expresslrs.org/software/mavlink/).

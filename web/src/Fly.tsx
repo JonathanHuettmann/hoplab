@@ -2,18 +2,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, type FlightEvent, type Info, type Plan, type Project, type Sample } from './api'
 import { OUTCOMES, PHASES, useLang } from './lang'
-import { now, useLive } from './live'
+import { advance, now, useLive } from './live'
+import { sampleAt } from './playhead'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
 
 const LIVE = ['SPOOL', 'BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND']
 
+/** At most 12 samples a second, always the same ones so that lines do not flicker. */
+const thin = (track: Sample[]) => track.filter((p, i) => !i || Math.floor(p.t * 12) !== Math.floor(track[i - 1].t * 12))
+
 export function Fly({ project, info, plan, checked }: { project: Project; info: Info; plan: Plan | null; checked: boolean }) {
   const { L, N } = useLang()
   const status = useLive(l => l.status), events = useLive(l => l.events), session = useLive(l => l.session), room = useLive(l => l.room)
   const scene = useRef<RocketScene>(null)
-  const [track, setTrack] = useState<Sample[]>([]), [count, setCount] = useState<number | null>(null), [error, setError] = useState('')
+  const live = useLive(l => l.track), [log, setLog] = useState<Sample[] | null>(null), [head, setHead] = useState(0), [count, setCount] = useState<number | null>(null), [error, setError] = useState('')
   const [cond, setCond] = useState({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
   const [replay, setReplay] = useState<number | null>(null), [playing, setPlaying] = useState(false), [cursor, setCursor] = useState<number | null>(null)
   const mods = useMemo(() => project.payload.map(p => info.parts.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
@@ -21,38 +25,52 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])].filter(i => i.level === 'error')
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } }
 
-  // A new rocket: forget the old flight. After a page reload the log brings it back.
+  const moving = (stage === 'flying' || real) && replay === null, track = log ?? live
+
+  // A new rocket: forget the old flight
   useEffect(() => {
-    setTrack([]); setReplay(null); setPlaying(false); setCount(null); setCursor(null)
-    let alive = true
-    get<{ track: Sample[] }>('session/log').then(l => { if (alive) setTrack(t => (t.length > l.track.length ? t : l.track)) }).catch(() => {})
-    return () => { alive = false }
+    setLog(null); setReplay(null); setPlaying(false); setCount(null); setCursor(null)
   }, [session])
 
-  // Live flight
+  const show = (p: Sample) => {
+    scene.current?.setPose(p)
+    scene.current?.setEffects({ flame: p.phase === 'BOOST', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0 })
+  }
+  // On the pad
   useEffect(() => {
-    if (!s || !status || replay !== null) return
-    if (stage === 'flying' || (real && s.connected)) setTrack(t => (status.t > (t.at(-1)?.t ?? -1) ? [...(real && t.length > 1500 ? t.slice(-1300) : t), { t: status.t, phase: s.phase, height: s.height, climb: s.climb, north: s.north, east: s.east, roll: s.roll, pitch: s.pitch, yaw: s.yaw, volts: s.volts, amps: s.amps, values: s.values }] : t))
-    const flying = stage === 'flying' || real
-    scene.current?.setPose({ north: s.north, east: s.east, height: flying ? s.height : 0, roll: s.roll, pitch: s.pitch, yaw: s.yaw })
-    scene.current?.setEffects({ flame: s.phase === 'BOOST' && stage === 'flying', chute: s.phase === 'EMERGENCY', spin: s.armed && LIVE.includes(s.phase) ? 45 : 0 })
+    if (!s || replay !== null || (moving && live.length)) return
+    scene.current?.setPose({ north: s.north, east: s.east, height: 0, roll: s.roll, pitch: s.pitch, yaw: s.yaw })
+    scene.current?.setEffects({ flame: false, chute: false, spin: s.armed && LIVE.includes(s.phase) ? 45 : 0 })
   }, [status]) // eslint-disable-line
+
+  // Live flight: the 3D view moves with every picture, numbers and charts follow 15 times a second
+  useEffect(() => {
+    if (!moving) return
+    let last = performance.now(), drawn = 0, id = 0
+    const tick = (t: number) => {
+      const at = advance(Math.max(0, t - last) / 1000), p = at === null ? null : sampleAt(now().track, at)
+      last = t
+      if (p) { show(p); if (t - drawn > 65) { drawn = t; setHead(at!) } }
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  }, [moving, session]) // eslint-disable-line
 
   // The flight is over: take the complete log
   useEffect(() => {
-    if (stage === 'finished') get<{ track: Sample[] }>('session/log').then(l => { setTrack(l.track); setReplay(l.track.at(-1)?.t ?? 0) }).catch(() => {})
+    if (stage === 'finished') get<{ track: Sample[] }>('session/log').then(l => { setLog(l.track); setReplay(l.track.at(-1)?.t ?? 0) }).catch(() => {})
   }, [stage])
 
-  useEffect(() => { scene.current?.setTrail(track.filter((_, i) => i % 2 === 0).filter(p => replay === null || p.t <= replay)) }, [track, replay])
+  const until = replay ?? (moving ? head : Infinity)
+  useEffect(() => { scene.current?.setTrail(thin(track.filter(p => p.t <= until))) }, [track, until])
 
   // Replay
   const end = track.at(-1)?.t ?? 0
   useEffect(() => {
     if (replay === null || !track.length) return
-    const p = track.findLast(x => x.t <= replay) ?? track[0]
-    scene.current?.setPose(p)
-    scene.current?.setEffects({ flame: p.phase === 'BOOST', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0 })
-  }, [replay, track])
+    show(sampleAt(track, replay)!)
+  }, [replay, track]) // eslint-disable-line
   useEffect(() => {
     if (!playing) return
     let last = performance.now(), id = 0
@@ -84,14 +102,15 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
     return e.text
   }
   const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: L(PHASES[e.text] ?? e.text) }))
-  const shown = replay !== null ? track.findLast(x => x.t <= replay) : null
+  const shown = replay !== null || moving ? sampleAt(track, until) : null
   const v = shown ?? (s && status ? { ...s, t: status.t } : null), over = stage === 'finished' || stage === 'failed', res = status?.result
   const list = events.filter(e => !(e.kind === 'message' && e.text === 'script loaded'))
   const box = useRef<HTMLOListElement>(null)
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length])
 
   // A real rocket may stay connected for hours: show the last minute
-  const from = real ? Math.max(0, end - 60) : 0, shownTrack = from ? track.filter(p => p.t >= from) : track
+  const from = real ? Math.max(0, head - 60) : 0
+  const shownTrack = moving ? [...thin(track.filter(p => p.t >= from && p.t <= head)), ...(shown ? [shown] : [])] : track
 
   return <div className={'fly' + (status ? ' active' : '')}>
     <View flying scene={scene} look={{ config: project.rocket, motor: info.parts.find(p => p.id === project.rocket.motor)?.motor, modules: mods, cutaway: false }} />

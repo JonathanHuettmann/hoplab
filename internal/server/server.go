@@ -449,12 +449,12 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, prog := q.Project.plan(false)
-	n := &session{kind: "real", stage: "ready", begun: time.Now(), channels: append([]wiring.Channel{}, prog.Channels...)}
+	n := &session{kind: "real", stage: "ready", channels: append([]wiring.Channel{}, prog.Channels...)}
 	var open func() (*link.Link, error)
 	at := q.Address
 	switch q.Via {
 	case "wifi":
-		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.onEvent) }
+		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.onEvent, n.onSample) }
 	case "serial":
 		if q.Baud < 1200 || q.Baud > 3e6 {
 			problem(w, 400, errors.New("unknown speed"))
@@ -466,7 +466,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		at = q.Port
-		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.onEvent) }
+		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.onEvent, n.onSample) }
 	default:
 		problem(w, 400, errors.New("unknown connection"))
 		return
@@ -494,12 +494,10 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		problem(w, 502, err)
 		return
 	}
-	ctx, cancel := context.WithCancel(s.ctx)
-	n.link, n.cancel = l, cancel
+	n.link, n.cancel = l, func() {}
 	s.mu.Lock()
 	s.rocket, s.rocketAt, d.watching = n, at, true
 	s.mu.Unlock()
-	go n.record(ctx)
 	reply(w, true)
 }
 
@@ -582,7 +580,10 @@ func (s *Server) logCSV(w http.ResponseWriter, r *http.Request) {
 	out.Flush()
 }
 
-// stream pushes status, new events and check progress to the browser (server-sent events).
+// maxShown is how many samples a page gets at most when it opens, two minutes. The rest is in the log.
+const maxShown = 3000
+
+// stream pushes status, samples, new events and check progress to the browser (server-sent events).
 func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
@@ -605,7 +606,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	}()
 	var last *session
 	var lastRoom room
-	sent, n, lastCheck := 0, 0, ""
+	sent, drawn, n, lastCheck := 0, 0, 0, ""
 	send := func(kind string, v any) {
 		d, _ := json.Marshal(v)
 		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", kind, d)
@@ -621,7 +622,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 		n++
 		c := s.current(d)
 		if c != last {
-			last, sent = c, 0
+			last, sent, drawn = c, 0, 0
 			send("reset", c != nil)
 		}
 		if c != nil {
@@ -629,9 +630,16 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 			c.mu.Lock()
 			fresh := slices.Clone(c.events[sent:])
 			sent = len(c.events)
+			end := c.first + len(c.track)
+			drawn = max(drawn, c.first, end-maxShown)
+			track := slices.Clone(c.track[drawn-c.first:])
+			drawn = end
 			c.mu.Unlock()
 			for _, e := range fresh {
 				send("event", e)
+			}
+			if len(track) > 0 {
+				send("track", track)
 			}
 			if st.Stage != "finished" && st.Stage != "failed" || n%10 == 0 {
 				send("status", st)

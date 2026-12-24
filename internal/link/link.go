@@ -54,6 +54,9 @@ type Link struct {
 	real  bool // a real rocket: messages can get lost and it can restart
 	event func(Event)
 
+	// sample, if set, gets the state after every new attitude, with the clock of the rocket. Several can arrive at once.
+	sample func(State)
+
 	mu        sync.Mutex
 	st        State
 	last      time.Time // last message
@@ -67,21 +70,21 @@ type Link struct {
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
-func TCP(addr string, event func(Event)) (*Link, error) {
-	return open(&mav.EndpointTCPClient{Address: addr}, event, false)
+func TCP(addr string, event func(Event), sample func(State)) (*Link, error) {
+	return open(&mav.EndpointTCPClient{Address: addr}, event, sample, false)
 }
 
-func Serial(device string, baud int, event func(Event)) (*Link, error) {
-	return open(&mav.EndpointSerial{Device: device, Baud: baud}, event, true)
+func Serial(device string, baud int, event func(Event), sample func(State)) (*Link, error) {
+	return open(&mav.EndpointSerial{Device: device, Baud: baud}, event, sample, true)
 }
 
-func open(e mav.Endpoint, event func(Event), real bool) (*Link, error) {
+func open(e mav.Endpoint, event func(Event), sample func(State), real bool) (*Link, error) {
 	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: 255, HeartbeatPeriod: time.Second,
 		HeartbeatSystemType: int(ardupilotmega.MAV_TYPE_GCS), HeartbeatAutopilotType: int(ardupilotmega.MAV_AUTOPILOT_INVALID)}
 	if err := n.Initialize(); err != nil {
 		return nil, err
 	}
-	l := &Link{node: n, event: event, real: real, st: State{Values: map[string]float64{}}}
+	l := &Link{node: n, event: event, sample: sample, real: real, st: State{Values: map[string]float64{}}}
 	go l.read()
 	return l, nil
 }
@@ -111,6 +114,11 @@ func (l *Link) read() {
 		}
 		if e := l.handle(f); e != nil {
 			l.event(*e)
+		}
+		if _, ok := f.Message().(*ardupilotmega.MessageAttitude); ok && l.sample != nil {
+			if s := l.State(); s.Age >= 0 {
+				l.sample(s)
+			}
 		}
 	}
 }
@@ -224,7 +232,7 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
 
 // subscribe asks for the messages the control centre shows.
 func (l *Link) subscribe(ch *mav.Channel, sys uint8) {
-	for id, hz := range map[uint32]float32{30: 25, 33: 25, 32: 10, 74: 5, 1: 4, 24: 2} {
+	for id, hz := range map[uint32]float32{30: 25, 33: 25, 32: 25, 74: 5, 1: 4, 24: 2} {
 		l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 			Command: common.MAV_CMD(ardupilotmega.MAV_CMD_SET_MESSAGE_INTERVAL), Param1: float32(id), Param2: 1e6 / hz})
 	}

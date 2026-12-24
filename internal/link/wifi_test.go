@@ -2,6 +2,7 @@ package link
 
 import (
 	"context"
+	"math"
 	"net"
 	"sync"
 	"testing"
@@ -108,7 +109,8 @@ func TestWiFi(t *testing.T) {
 	defer b.Close()
 	var mu sync.Mutex
 	var events []Event
-	l, err := WiFi(b.Addr().String(), func(e Event) { mu.Lock(); events = append(events, e); mu.Unlock() })
+	var samples []float64
+	l, err := WiFi(b.Addr().String(), func(e Event) { mu.Lock(); events = append(events, e); mu.Unlock() }, func(s State) { mu.Lock(); samples = append(samples, s.Time); mu.Unlock() })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,6 +154,14 @@ func TestWiFi(t *testing.T) {
 	if len(events) != 1 || events[0].Text != "LAND" {
 		t.Errorf("events %+v", events)
 	}
+	// Every attitude counts, also when several arrive in one packet
+	steps := map[float64]int{}
+	for i := 1; i < 20; i++ {
+		steps[math.Round((samples[i]-samples[i-1])*100)/100]++
+	}
+	if len(steps) != 1 {
+		t.Errorf("samples are missing: %v", steps)
+	}
 }
 
 func TestLoss(t *testing.T) {
@@ -161,7 +171,7 @@ func TestLoss(t *testing.T) {
 	}
 	defer b.Close()
 	b.Loss = .3
-	l, err := WiFi(b.Addr().String(), func(Event) {})
+	l, err := WiFi(b.Addr().String(), func(Event) {}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

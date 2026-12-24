@@ -19,14 +19,14 @@ import (
 const WiFiPort = 14550
 
 // WiFi connects to an ESP32 with DroneBridge on the rocket, for example at 192.168.2.1.
-func WiFi(address string, event func(Event)) (*Link, error) {
+func WiFi(address string, event func(Event), sample func(State)) (*Link, error) {
 	to, err := rocketAddress(address)
 	if err != nil {
 		return nil, err
 	}
 	d := &dialer{to: to, port: WiFiPort}
 	// Not as a datagram endpoint: gomavlib then reads one message per packet, but the ESP32 puts several into one.
-	return open(&mav.EndpointCustomClient{Connect: d.dial, Label: "wifi"}, event, true)
+	return open(&mav.EndpointCustomClient{Connect: d.dial, Label: "wifi"}, event, sample, true)
 }
 
 // rocketAddress accepts devices in the local network only.
