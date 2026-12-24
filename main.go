@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -27,6 +28,7 @@ import (
 	"github.com/mainlydesign/hoplab/internal/wiring"
 	"github.com/mainlydesign/hoplab/parts"
 	"github.com/mainlydesign/hoplab/web"
+	"go.bug.st/serial"
 )
 
 var version = "dev"
@@ -257,9 +259,14 @@ func pretend(ctx context.Context, args []string) int {
 	port := fs.Int("port", link.WiFiPort, "UDP port")
 	loss := fs.Float64("loss", 0, "packets that get lost, in %")
 	n := fs.Int("n", 0, "number of flights, 0 repeats until Ctrl+C")
+	device := fs.String("serial", "", "send to a real ESP32 on this serial port instead, for example /dev/ttyACM0")
+	baud := fs.Int("baud", 115200, "speed of the serial port")
 	fs.Parse(args)
 	var ips []net.IP
 	list, _ := net.InterfaceAddrs()
+	if *device != "" {
+		list = nil
+	}
 	for _, a := range list {
 		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
 			ips = append(ips, n.IP)
@@ -272,7 +279,24 @@ func pretend(ctx context.Context, args []string) int {
 	}
 	defer b.Close()
 	b.Loss = *loss / 100
-	fmt.Println("Pretending to be a rocket with an ESP32. In HopLab open Fly, \"Connect a real rocket\", and enter one of these addresses:")
+	if *device != "" {
+		w, err := serial.Open(*device, &serial.Mode{BaudRate: *baud})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "hoplab:", err)
+			return 1
+		}
+		defer w.Close()
+		b.Wire = w
+		go func() {
+			var closed *serial.PortError
+			if err := b.ReadWire(); err != nil && !(errors.As(err, &closed) && closed.Code() == serial.PortClosed) {
+				fmt.Fprintln(os.Stderr, "hoplab: serial port:", err)
+			}
+		}()
+		fmt.Printf("Pretending to be the flight controller of a rocket on %s at %d baud.\n", *device, *baud)
+	} else {
+		fmt.Println("Pretending to be a rocket with an ESP32. In HopLab open Fly, \"Connect a real rocket\", and enter one of these addresses:")
+	}
 	for _, ip := range ips {
 		if *port == link.WiFiPort {
 			fmt.Println(" ", ip)

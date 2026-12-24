@@ -65,5 +65,11 @@ hoplab esp32 -loss 20    # and loses 20 % of the packets
 
 Run it on a second computer in the same network and enter the address it prints.
 
+With a real ESP32 but no flight controller, send the simulated flights through its serial port. You need a USB-UART adapter with 3.3 V levels (TX to RX, RX to TX, GND to GND):
+
+```bash
+hoplab esp32 -serial /dev/ttyUSB0 -baud 115200
+```
+
 Sources: [ArduPilot](https://ardupilot.org/copter/docs/common-esp32-telemetry.html), [DroneBridge for ESP32](https://github.com/DroneBridge/ESP32) (Apache-2.0, behaviour checked against version 2.4.1),
 [ExpressLRS](https://www.expresslrs.org/software/mavlink/).

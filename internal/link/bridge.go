@@ -19,6 +19,9 @@ import (
 type Bridge struct {
 	Loss float64 // share of packets that get lost, 0-1
 
+	// Wire, if set, carries the data to a real ESP32, as the serial port of a flight controller does.
+	Wire io.ReadWriter
+
 	conns   []*net.UDPConn
 	mu      sync.Mutex
 	clients []client
@@ -89,6 +92,23 @@ func (b *Bridge) uplink(conn *net.UDPConn) {
 	}
 }
 
+// ReadWire passes on what the ground sends through the real ESP32, until the wire closes.
+func (b *Bridge) ReadWire() error {
+	buf := make([]byte, 512)
+	for {
+		n, err := b.Wire.Read(buf)
+		if err != nil {
+			return err
+		}
+		b.mu.Lock()
+		r := b.rocket
+		b.mu.Unlock()
+		if r != nil && n > 0 {
+			r.Write(buf[:n])
+		}
+	}
+}
+
 // Serve passes on the data of a rocket at a TCP address until it stops or the context ends.
 func (b *Bridge) Serve(ctx context.Context, address string, see func(message []byte)) {
 	var r net.Conn
@@ -128,6 +148,11 @@ func (b *Bridge) Serve(ctx context.Context, address string, see func(message []b
 			continue
 		}
 		if rand.Float64() >= b.Loss {
+			if b.Wire != nil {
+				if _, err := b.Wire.Write(packet); err != nil {
+					return
+				}
+			}
 			b.mu.Lock()
 			for _, c := range b.clients {
 				c.conn.WriteToUDPAddrPort(packet, c.addr)
