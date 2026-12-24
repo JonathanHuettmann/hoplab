@@ -31,16 +31,17 @@ type Sample struct {
 	Values map[string]float64 `json:"values,omitempty"`
 }
 
-// session is one connection to a rocket, simulated or by cable or radio.
+// session is one connection to a rocket, simulated or real.
 type session struct {
-	kind     string // sim or usb
+	kind     string // sim or real
 	link     *link.Link
 	flight   *sim.Flight
 	cancel   context.CancelFunc
 	channels []wiring.Channel
 
 	mu       sync.Mutex
-	stage    string // starting, ready, flying, finished, failed
+	stage    string    // starting, ready, flying, finished, failed
+	begun    time.Time // real rockets: when the connection was opened
 	launched time.Time
 	bootT    float64
 	track    []Sample
@@ -73,7 +74,9 @@ func (s *session) status() Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	t := 0.
-	if !s.launched.IsZero() {
+	if s.kind == "real" {
+		t = time.Since(s.begun).Seconds()
+	} else if !s.launched.IsZero() {
 		t = st.Time - s.bootT
 		if s.stage == "finished" && len(s.track) > 0 {
 			t = s.track[len(s.track)-1].T
@@ -85,6 +88,12 @@ func (s *session) status() Status {
 func (s *session) onEvent(e link.Event) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.kind == "real" { // display only: no stages, time since connecting
+		if e.Time = time.Since(s.begun).Seconds(); len(s.events) < 2000 {
+			s.events = append(s.events, e)
+		}
+		return
+	}
 	if e.Kind == "phase" && e.Text == "READY" {
 		if s.flight != nil {
 			s.flight.Realtime.Store(true)
@@ -122,6 +131,7 @@ func (s *session) launch() error {
 func (s *session) record(ctx context.Context) {
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
+	seen := -1.
 	for {
 		select {
 		case <-ctx.Done():
@@ -129,9 +139,16 @@ func (s *session) record(ctx context.Context) {
 		case <-tick.C:
 		}
 		s.mu.Lock()
-		if s.link != nil && (s.stage == "flying" || s.kind == "usb") && len(s.track) < 72000 {
+		if s.link != nil && (s.stage == "flying" || s.kind == "real") && len(s.track) < 72000 {
 			st := s.link.State()
 			t := st.Time - s.bootT
+			if s.kind == "real" {
+				if st.Time == seen {
+					s.mu.Unlock()
+					continue
+				}
+				seen, t = st.Time, time.Since(s.begun).Seconds()
+			}
 			if n := len(s.track); st.Connected && (n == 0 || t > s.track[n-1].T) {
 				s.track = append(s.track, Sample{t, st.Phase, st.Height, st.Climb, st.North, st.East, st.Roll, st.Pitch, st.Yaw, st.Volts, st.Amps, st.Values})
 			}
@@ -177,7 +194,7 @@ func (s *session) runSim(ctx context.Context) {
 
 func (s *session) close() {
 	s.cancel()
-	if s.kind == "usb" && s.link != nil {
+	if s.kind == "real" && s.link != nil {
 		s.link.Close()
 	}
 }

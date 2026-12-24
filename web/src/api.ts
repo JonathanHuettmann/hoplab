@@ -32,11 +32,11 @@ export type FlightResult = {
   maxTilt: number; time: number; energy: number; error?: string; payload?: string
 }
 export type State = {
-  connected: boolean; time: number; phase: string; armed: boolean; height: number; climb: number; north: number; east: number
+  connected: boolean; age: number; loss: number; time: number; phase: string; armed: boolean; height: number; climb: number; north: number; east: number
   roll: number; pitch: number; yaw: number; volts: number; amps: number; sats: number; fix: number; values: Record<string, number>
 }
 export type Status = {
-  kind: 'sim' | 'usb'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
+  kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
   result: FlightResult | null; error: string
 }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }

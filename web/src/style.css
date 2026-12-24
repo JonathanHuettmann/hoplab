@@ -181,6 +181,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
   .charts { grid-template-columns: 1fr }.log ol { max-height: 220px }.count { position: fixed }
   .flights td, .flights th { padding: 7px 8px }
 }
+.connect, .connect form { display: flex; flex-direction: column; gap: 8px }.connect h3 { margin: 6px 0 0 }
+.steps { margin: 0; padding-left: 20px }.telemetry.stale dd { opacity: .4 }
 .field { display: grid; gap: 6px; font-weight: 600 }
 .import { width: 100%; height: auto; min-height: 60px; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-style: dashed; padding: 12px }.import small { font-weight: 400 }
 .build.dropping .import { border-color: var(--deep); outline: 3px solid color-mix(in srgb, var(--deep) 45%, transparent) }

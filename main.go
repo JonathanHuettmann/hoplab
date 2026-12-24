@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -19,9 +20,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mainlydesign/hoplab/internal/link"
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/server"
 	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/internal/wiring"
 	"github.com/mainlydesign/hoplab/parts"
 	"github.com/mainlydesign/hoplab/web"
 )
@@ -37,11 +40,14 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "part" {
 		os.Exit(checkParts(os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "esp32" {
+		os.Exit(pretend(ctx, os.Args[2:]))
+	}
 	port := flag.Int("port", 8711, "port of the control centre")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -243,4 +249,65 @@ func inspect(path string) ([]parts.Part, error) {
 	}
 	defer os.RemoveAll(dir)
 	return parts.Import(dir, path, data)
+}
+
+// pretend flies simulated rockets and sends their data over the network like an ESP32 on a real rocket.
+func pretend(ctx context.Context, args []string) int {
+	fs := flag.NewFlagSet("hoplab esp32", flag.ExitOnError)
+	port := fs.Int("port", link.WiFiPort, "UDP port")
+	loss := fs.Float64("loss", 0, "packets that get lost, in %")
+	n := fs.Int("n", 0, "number of flights, 0 repeats until Ctrl+C")
+	fs.Parse(args)
+	var ips []net.IP
+	list, _ := net.InterfaceAddrs()
+	for _, a := range list {
+		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
+			ips = append(ips, n.IP)
+		}
+	}
+	b, err := link.NewBridge(*port, ips...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "hoplab:", err)
+		return 1
+	}
+	defer b.Close()
+	b.Loss = *loss / 100
+	fmt.Println("Pretending to be a rocket with an ESP32. In HopLab open Fly, \"Connect a real rocket\", and enter one of these addresses:")
+	for _, ip := range ips {
+		if *port == link.WiFiPort {
+			fmt.Println(" ", ip)
+		} else {
+			fmt.Printf("  %s:%d\n", ip, *port)
+		}
+	}
+	all, _ := parts.Load("")
+	motor, _ := parts.Motor(all, "d9")
+	air := parts.Find(all, parts.Payload, "air")
+	cfg := rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}
+	base := sim.NewCase(cfg, rocket.Compute(cfg, &motor, []rocket.Load{{Name: air.Name, Mass: air.Mass, Height: air.Height}}))
+	prog := wiring.Compile(wiring.Graph{}, []wiring.Placed{{UID: "m1", Module: "air"}}, all, true)
+	for i := 1; (*n == 0 || i <= *n) && ctx.Err() == nil; i++ {
+		f := &sim.Flight{Case: base.Vary(uint64(i), 5), Values: map[string]float64{"ASSIST": cfg.Assist}, Scripts: map[string]string{"payload.lua": prog.Lua}, Auto: true}
+		if err := f.Reserve(); err != nil {
+			fmt.Fprintln(os.Stderr, "hoplab:", err)
+			return 1
+		}
+		flying, stop := context.WithCancel(ctx)
+		go b.Serve(flying, fmt.Sprintf("127.0.0.1:%d", f.TelemetryPort()), func(m []byte) {
+			if bytes.Contains(m, []byte("HOP READY")) {
+				f.Realtime.Store(true) // start-up runs faster than real time
+			}
+		})
+		r := f.Run(ctx)
+		stop()
+		if ctx.Err() != nil {
+			break
+		}
+		fmt.Printf("flight %d: %s %s, receivers: %v\n", i, r.Outcome, r.Error, b.Clients())
+		select {
+		case <-ctx.Done():
+		case <-time.After(3 * time.Second):
+		}
+	}
+	return 0
 }

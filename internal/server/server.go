@@ -189,7 +189,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		}
 		reply(w, p)
 	})
-	mux.HandleFunc("POST /api/usb/connect", s.connect)
+	mux.HandleFunc("POST /api/connect", s.connect)
 	mux.HandleFunc("POST /api/session/{do}", s.sessionCommand)
 	mux.HandleFunc("GET /api/session/log", s.log)
 	mux.HandleFunc("GET /api/session/log.csv", s.logCSV)
@@ -404,32 +404,47 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	reply(w, true)
 }
 
+// connect opens a connection to a real rocket, by cable, serial radio or Wi-Fi. It only shows data.
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Port string `json:"port"`
-		Baud int    `json:"baud"`
+		Via     string  `json:"via"` // serial or wifi
+		Port    string  `json:"port"`
+		Baud    int     `json:"baud"`
+		Address string  `json:"address"`
+		Project Project `json:"project"` // names of the payload values
 	}
 	if !read(w, r, &q) {
 		return
 	}
-	if q.Baud == 0 {
-		q.Baud = 115200
-	}
-	// Only ports the system lists, so a request cannot open arbitrary files
-	ports, _ := serial.GetPortsList()
-	if !slices.Contains(ports, q.Port) {
-		problem(w, 400, errors.New("unknown port"))
+	_, prog := q.Project.plan(false)
+	n := &session{kind: "real", stage: "ready", begun: time.Now(), channels: append([]wiring.Channel{}, prog.Channels...)}
+	var open func() (*link.Link, error)
+	switch q.Via {
+	case "wifi":
+		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.onEvent) }
+	case "serial":
+		if q.Baud < 1200 || q.Baud > 3e6 {
+			problem(w, 400, errors.New("unknown speed"))
+			return
+		}
+		// Only ports the system lists, so a request cannot open arbitrary files
+		if ports, _ := serial.GetPortsList(); !slices.Contains(ports, q.Port) {
+			problem(w, 400, errors.New("unknown port"))
+			return
+		}
+		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.onEvent) }
+	default:
+		problem(w, 400, errors.New("unknown connection"))
 		return
 	}
-	ctx, cancel := context.WithCancel(s.ctx)
-	n := &session{kind: "usb", cancel: cancel, stage: "ready", channels: []wiring.Channel{}}
-	l, err := link.Serial(q.Port, q.Baud, n.onEvent)
+	s.replace(nil) // frees the port of the old connection
+	l, err := open()
 	if err != nil {
-		cancel()
 		problem(w, 502, err)
 		return
 	}
-	n.link = l
+	ctx, cancel := context.WithCancel(s.ctx)
+	n.link, n.cancel = l, cancel
 	s.replace(n)
 	go n.record(ctx)
 	reply(w, true)
@@ -449,7 +464,9 @@ func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		l := c.link
 		c.mu.Unlock()
-		if l == nil {
+		if c.kind != "sim" {
+			err = errors.New("commands to real rockets are disabled in this version")
+		} else if l == nil {
 			err = errors.New("not connected")
 		} else {
 			err = l.Abort()

@@ -1,0 +1,69 @@
+# Live data from the rocket
+
+HopLab shows height, attitude, position, battery, flight phase and payload values while the rocket flies.
+It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink works.
+
+| Link | Range as stated by the project | Use it for |
+|---|---|---|
+| USB cable | - | setup on the bench |
+| **ESP32 with Wi-Fi** | up to 150 m | **start here**: cheap, no receiver on the ground |
+| ESP32 as receiver on the ground (ESP-NOW) | up to 1 km, about 250 kbit/s | longer range, connects over USB |
+| Serial radio (SiK, ExpressLRS in MAVLink mode) | depends on the radio | connects over USB |
+
+**Tested so far:** simulated rocket and a stand-in for the ESP32 on one computer, HopLab on another, over a real Wi-Fi; also with 30 % lost packets, a restart of the flight
+controller and with HopLab disconnecting in the middle of the flight (the rocket landed every time). A real ESP32, a real flight controller, USB and serial radios are untested.
+
+## Set up the ESP32
+
+1. **Board:** DroneBridge recommends the ESP32-C6 and sells tested boards. Other boards work too but are not supported by the project.
+2. **Firmware:** open the [DroneBridge flasher](https://drone-bridge.com/flasher/) in Chrome or Edge, choose the latest stable version and flash the board over USB.
+3. **Join its Wi-Fi:** the network is called "DroneBridge for ESP32" or similar, the password is `dronebridge`. Open `http://192.168.2.1`.
+4. **Check these settings:**
+
+| Setting | Value |
+|---|---|
+| Mode | Wi-Fi access point |
+| Password | **your own**, anyone who knows it can send commands to the flight controller |
+| UART protocol | MAVLink |
+| UART baud | 115200 |
+| UART TX / RX | the pins you use, see the [pin list](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring) |
+| UART RTS / CTS | 0 (not connected) |
+| Disable radio when armed (`RADIO_DIS_ON_ARM`) | **off**, otherwise the Wi-Fi stops exactly when the rocket flies |
+
+## Connect it to the flight controller
+
+| Flight controller, second telemetry port | ESP32 |
+|---|---|
+| TX | RX |
+| RX | TX |
+| GND | GND |
+| 5 V | 5 V |
+
+The ESP32 needs 3.3 V signals. Do not use the pins labelled TX and RX on development boards, they belong to its USB port. Some boards do not like 5 V and USB at the same time.
+
+ArduPilot settings: `SERIAL2_PROTOCOL 2`, `SERIAL2_BAUD 115`, `BRD_SER2_RTSCTS 0`. Payload boards need a different port.
+
+## Connect HopLab
+
+Join the Wi-Fi of the rocket, open **Fly, "Connect a real rocket"**, keep `192.168.2.1` and press "Connect over Wi-Fi".
+
+HopLab asks again after a restart of the flight controller, shows the share of messages that arrive and greys out old values. If QGroundControl or Mission Planner
+already uses UDP port 14550 on the same computer, HopLab takes another port and both work.
+
+## Rules
+
+- **The rocket must land without the radio link.** The flight script runs on board. Never let the landing depend on data from the ground.
+- **Record on board.** The log on the memory card of the flight controller is the complete record, the live data is a copy with gaps.
+- HopLab does not launch or steer real rockets in this version. It only asks for data.
+
+## Test without hardware
+
+```bash
+hoplab esp32             # flies simulated rockets and sends their data like an ESP32
+hoplab esp32 -loss 20    # and loses 20 % of the packets
+```
+
+Run it on a second computer in the same network and enter the address it prints.
+
+Sources: [ArduPilot](https://ardupilot.org/copter/docs/common-esp32-telemetry.html), [DroneBridge for ESP32](https://github.com/DroneBridge/ESP32) (Apache-2.0, behaviour checked against version 2.4.1),
+[ExpressLRS](https://www.expresslrs.org/software/mavlink/).

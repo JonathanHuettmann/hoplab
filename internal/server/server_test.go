@@ -40,9 +40,9 @@ func TestGuard(t *testing.T) {
 		{"other site", "GET", "/api/info", map[string]string{"Origin": "http://evil.example"}, 403},
 		{"no header", "POST", "/api/session/launch", nil, 403},
 		{"no rocket", "POST", "/api/session/launch", own, 409},
-		{"unknown port", "POST", "/api/usb/connect", own, 400},
+		{"unknown port", "POST", "/api/connect", own, 400},
 	} {
-		body := `{"port":"/etc/passwd"}`
+		body := `{"via":"serial","baud":115200,"port":"/etc/passwd"}`
 		if w := do(t, c.method, c.path, body, c.header); w.Code != c.want {
 			t.Errorf("%s: %d, want %d: %s", c.name, w.Code, c.want, w.Body)
 		}

@@ -3,7 +3,7 @@
 Control centre for a model rocket that lifts off on a solid motor and lands on four propellers.
 Build it, wire its payload, check it in simulated wind, and fly it, all in the browser. Working title, early prototype.
 
-**Real launches are disabled.** The program flies simulated rockets. A real flight controller can be connected over USB or radio to show its data.
+**Real launches are disabled.** The program flies simulated rockets. A real flight controller can be connected over Wi-Fi, USB or radio to [show its data](docs/live-data.md).
 
 ## Start
 
@@ -12,6 +12,7 @@ hoplab                     # opens http://localhost:8711
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case
 hoplab sim -h              # all options
+hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
 ```
 
 Build it yourself with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
@@ -31,7 +32,7 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 | Linux on ARM | same script, untested |
 | Windows | not yet |
 
-Build, Wire and the USB display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
+Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
 ## Your own parts
 
@@ -50,7 +51,7 @@ Drop a file into Build, "Import parts":
 | `internal/sim` | flight model, ArduPilot simulator, batch flights, failure cases |
 | `internal/onboard` | flight script and parameters that run on the flight controller |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
-| `internal/link` | MAVLink connection |
+| `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |
 | `internal/server` | local web server, reachable from this computer only |
 | `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |

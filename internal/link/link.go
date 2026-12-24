@@ -22,6 +22,8 @@ const launchKey = 4711
 // State is what the rocket itself reports.
 type State struct {
 	Connected bool               `json:"connected"`
+	Age       float64            `json:"age"`  // s since the last message, -1 before the first
+	Loss      float64            `json:"loss"` // % of messages lost in the last seconds
 	Time      float64            `json:"time"` // s since boot
 	Phase     string             `json:"phase"`
 	Armed     bool               `json:"armed"`
@@ -49,29 +51,37 @@ type Event struct {
 
 type Link struct {
 	node  *mav.Node
-	mu    sync.Mutex
-	st    State
-	last  time.Time
-	ch    *mav.Channel
-	sys   uint8
+	real  bool // a real rocket: messages can get lost and it can restart
 	event func(Event)
+
+	mu        sync.Mutex
+	st        State
+	last      time.Time // last message
+	pose      time.Time // last attitude
+	asked     time.Time // last request for messages
+	turned    time.Time // last change of the phase
+	ch        *mav.Channel
+	sys, comp uint8
+	seq       uint8
+	counted   bool
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
 func TCP(addr string, event func(Event)) (*Link, error) {
-	return open(&mav.EndpointTCPClient{Address: addr}, event)
+	return open(&mav.EndpointTCPClient{Address: addr}, event, false)
 }
 
 func Serial(device string, baud int, event func(Event)) (*Link, error) {
-	return open(&mav.EndpointSerial{Device: device, Baud: baud}, event)
+	return open(&mav.EndpointSerial{Device: device, Baud: baud}, event, true)
 }
 
-func open(e mav.Endpoint, event func(Event)) (*Link, error) {
-	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: 255, HeartbeatPeriod: time.Second}
+func open(e mav.Endpoint, event func(Event), real bool) (*Link, error) {
+	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: 255, HeartbeatPeriod: time.Second,
+		HeartbeatSystemType: int(ardupilotmega.MAV_TYPE_GCS), HeartbeatAutopilotType: int(ardupilotmega.MAV_AUTOPILOT_INVALID)}
 	if err := n.Initialize(); err != nil {
 		return nil, err
 	}
-	l := &Link{node: n, event: event, st: State{Values: map[string]float64{}}}
+	l := &Link{node: n, event: event, real: real, st: State{Values: map[string]float64{}}}
 	go l.read()
 	return l, nil
 }
@@ -82,7 +92,10 @@ func (l *Link) State() State {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	s := l.st
-	s.Connected = time.Since(l.last) < 3*time.Second
+	if s.Age = -1; !l.last.IsZero() {
+		s.Age = time.Since(l.last).Seconds()
+	}
+	s.Connected = s.Age >= 0 && s.Age < 3
 	s.Values = make(map[string]float64, len(l.st.Values))
 	for k, v := range l.st.Values {
 		s.Values[k] = v
@@ -114,20 +127,37 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	s := &l.st
-	if h, ok := f.Message().(*ardupilotmega.MessageHeartbeat); ok && h.Autopilot != ardupilotmega.MAV_AUTOPILOT_INVALID && l.ch != f.Channel {
-		l.ch, l.sys = f.Channel, f.SystemID()
-		go l.subscribe(l.ch, l.sys)
+	now := time.Now()
+	// Other ground stations send heartbeats too, and ArduPilot passes them on
+	if h, ok := f.Message().(*ardupilotmega.MessageHeartbeat); ok && h.Autopilot != ardupilotmega.MAV_AUTOPILOT_INVALID && h.Type != ardupilotmega.MAV_TYPE_GCS {
+		if l.ch != f.Channel {
+			l.ch, l.sys, l.comp, l.counted = f.Channel, f.SystemID(), f.ComponentID(), false
+			l.asked = time.Time{}
+		}
+		// Ask again if the request got lost or the rocket restarted
+		if l.asked.IsZero() || l.real && now.Sub(l.pose) > 2*time.Second && now.Sub(l.asked) > 2*time.Second {
+			l.asked = now
+			go l.subscribe(l.ch, l.sys)
+		} else if l.real {
+			go l.askPhase(l.ch, l.sys)
+		}
 	}
-	if l.ch == nil || f.SystemID() != l.sys {
+	// Radios send status messages of their own, sometimes under the number of the rocket
+	if l.ch == nil || f.SystemID() != l.sys || f.ComponentID() != l.comp {
 		return nil
 	}
-	l.last = time.Now()
+	l.last = now
+	l.count(f.Frame.GetSequenceNumber())
 	switch m := f.Message().(type) {
 	case *ardupilotmega.MessageHeartbeat:
 		if m.Autopilot != ardupilotmega.MAV_AUTOPILOT_INVALID {
 			s.Armed = m.BaseMode&ardupilotmega.MAV_MODE_FLAG_SAFETY_ARMED != 0
 		}
 	case *ardupilotmega.MessageAttitude:
+		l.pose = now
+		if t := float64(m.TimeBootMs) / 1000; l.real && t < s.Time-1 { // the rocket restarted
+			s.Phase = ""
+		}
 		s.Time, s.Roll, s.Pitch, s.Yaw = float64(m.TimeBootMs)/1000, num(m.Roll), num(m.Pitch), num(m.Yaw)
 	case *ardupilotmega.MessageGlobalPositionInt:
 		s.Height, s.Climb = float64(m.RelativeAlt)/1000, -float64(m.Vz)/100
@@ -144,8 +174,16 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 			s.Values[m.Name] = num(m.Value)
 		}
 	case *ardupilotmega.MessageParamValue:
-		if i := int(m.ParamValue); m.ParamId == "HOP_PHASE" && s.Phase == "" && i >= 0 && i < len(onboard.Phases) {
+		i := int(m.ParamValue)
+		if m.ParamId != "HOP_PHASE" || i < 0 || i >= len(onboard.Phases) {
+			break
+		}
+		if s.Phase == "" {
 			s.Phase = onboard.Phases[i]
+		} else if p := onboard.Phases[i]; l.real && p != s.Phase && now.Sub(l.turned) > 1500*time.Millisecond {
+			// The announcement got lost
+			s.Phase, l.turned = p, now
+			return &Event{Time: s.Time, Height: s.Height, Kind: "phase", Text: p}
 		}
 	case *ardupilotmega.MessageStatustext:
 		return l.text(m)
@@ -161,7 +199,7 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
 		w := strings.TrimPrefix(m.Text, "HOP ")
 		for _, p := range onboard.Phases {
 			if w == p {
-				s.Phase = p
+				s.Phase, l.turned = p, time.Now()
 				e.Kind, e.Text = "phase", p
 				return e
 			}
@@ -190,7 +228,25 @@ func (l *Link) subscribe(ch *mav.Channel, sys uint8) {
 		l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 			Command: common.MAV_CMD(ardupilotmega.MAV_CMD_SET_MESSAGE_INTERVAL), Param1: float32(id), Param2: 1e6 / hz})
 	}
-	// The phase may have been announced before we connected
+	l.askPhase(ch, sys)
+}
+
+// count estimates the share of lost messages from their numbers, over roughly the last 200 messages.
+func (l *Link) count(seq uint8) {
+	gap := seq - l.seq - 1
+	l.seq = seq
+	if !l.counted {
+		l.counted, l.st.Loss = true, 0
+		return
+	}
+	for range gap {
+		l.st.Loss += (100 - l.st.Loss) / 200
+	}
+	l.st.Loss -= l.st.Loss / 200
+}
+
+// askPhase reads the flight phase, which may have been announced before we connected or got lost.
+func (l *Link) askPhase(ch *mav.Channel, sys uint8) {
 	l.node.WriteMessageTo(ch, &ardupilotmega.MessageParamRequestRead{TargetSystem: sys, TargetComponent: 1, ParamId: "HOP_PHASE", ParamIndex: -1})
 }
 
