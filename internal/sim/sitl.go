@@ -38,6 +38,9 @@ var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "
 
 var fetch sync.Mutex
 
+// HasOverride reports whether the user provides a simulator.
+func HasOverride() bool { return os.Getenv("HOPLAB_SITL") != "" }
+
 // Simulator returns the path of the ArduPilot simulator and downloads it on first use.
 func Simulator(ctx context.Context) (string, error) {
 	if p := os.Getenv("HOPLAB_SITL"); p != "" {
@@ -98,6 +101,8 @@ type Result struct {
 	Energy    float64  `json:"energy"`    // Wh
 	Phases    []string `json:"phases"`
 	Error     string   `json:"error,omitempty"`
+	Payload   string   `json:"payload,omitempty"` // error of the payload program
+	Record    string   `json:"-"`                 // payload.csv
 }
 
 // Flight is one run of the simulator.
@@ -204,6 +209,18 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	f.fly(ctx, conn, done, &res)
 	if d, err := os.ReadFile(filepath.Join(dir, "phases.txt")); err == nil {
 		res.Phases = strings.Fields(string(d))
+	}
+	if d, err := os.ReadFile(filepath.Join(dir, "payload.csv")); err == nil {
+		res.Record = string(d)
+	}
+	if f.Scripts["payload.lua"] != "" && res.Outcome != "error" {
+		if _, err := os.Stat(filepath.Join(dir, "payload.ok")); err != nil {
+			res.Payload = "the payload program did not start"
+		}
+		if d, err := os.ReadFile(filepath.Join(dir, "payload.err")); err == nil {
+			res.Payload = string(d)
+		}
+		res.OK = res.OK && res.Payload == ""
 	}
 	return res
 }

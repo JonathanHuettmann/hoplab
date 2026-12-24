@@ -8,14 +8,22 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io/fs"
+	"net"
+	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
+	"runtime"
 	"slices"
 	"sort"
 	"syscall"
+	"time"
 
 	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
+	"github.com/mainlydesign/raketenbausatz/hoplab/internal/server"
 	"github.com/mainlydesign/raketenbausatz/hoplab/internal/sim"
+	"github.com/mainlydesign/raketenbausatz/hoplab/web"
 )
 
 var version = "dev"
@@ -26,6 +34,57 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "sim" {
 		os.Exit(simulate(ctx, os.Args[2:]))
 	}
+	port := flag.Int("port", 8711, "port of the control centre")
+	quiet := flag.Bool("no-browser", false, "do not open the browser")
+	show := flag.Bool("version", false, "print the version")
+	flag.Usage = func() {
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line")
+		flag.PrintDefaults()
+	}
+	flag.Parse()
+	if *show {
+		fmt.Println("hoplab", version)
+		return
+	}
+	if err := serve(ctx, *port, !*quiet); err != nil {
+		fmt.Fprintln(os.Stderr, "hoplab:", err)
+		os.Exit(1)
+	}
+}
+
+func serve(ctx context.Context, port int, browser bool) error {
+	ui, err := fs.Sub(web.Dist, "dist")
+	if err != nil {
+		return err
+	}
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return err
+	}
+	url := "http://localhost:" + fmt.Sprint(port)
+	fmt.Println("HopLab", version, "-", url, "- Ctrl+C to quit")
+	srv := &http.Server{Handler: server.New(ctx, version).Handler(ui), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		<-ctx.Done()
+		c, stop := context.WithTimeout(context.Background(), 2*time.Second)
+		defer stop()
+		srv.Shutdown(c)
+	}()
+	if browser {
+		name, args := "xdg-open", []string{url}
+		switch runtime.GOOS {
+		case "darwin":
+			name = "open"
+		case "windows":
+			name, args = "rundll32", []string{"url.dll,FileProtocolHandler", url}
+		}
+		exec.Command(name, args...).Start()
+	}
+	if err := srv.Serve(l); err != http.ErrServerClosed {
+		return err
+	}
+	time.Sleep(300 * time.Millisecond) // let simulators stop and clean up
+	return nil
 }
 
 func simulate(ctx context.Context, args []string) int {

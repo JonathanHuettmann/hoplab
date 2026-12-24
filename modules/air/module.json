@@ -1,0 +1,10 @@
+{
+  "id": "air", "version": "1", "color": "#2f7f86", "mass": 18, "height": 16, "connection": "serial",
+  "name": {"de": "Luftsensor", "en": "Air sensor"},
+  "about": {"de": "Misst Temperatur, Luftfeuchte und CO2.", "en": "Measures temperature, humidity and CO2."},
+  "signals": [
+    {"id": "temp", "name": {"de": "Temperatur", "en": "Temperature"}, "unit": "°C", "sim": {"base": 14, "perMetre": -0.0065, "noise": 0.1}},
+    {"id": "hum", "name": {"de": "Luftfeuchte", "en": "Humidity"}, "unit": "%", "sim": {"base": 62, "perMetre": -0.05, "noise": 0.4}},
+    {"id": "co2", "name": {"de": "CO2", "en": "CO2"}, "unit": "ppm", "sim": {"base": 428, "perMetre": -0.12, "noise": 1.5}}
+  ]
+}

@@ -102,9 +102,12 @@ local function step()
   local pos, v = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED()
 
   if phase == "BOOT" then
+    -- Check in the mode we fly in: it needs a valid position
     if t > 1 then
       t0 = now()
-      if ahrs:healthy() and pos and arming:pre_arm_checks() then enter("READY") end
+      if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) return end
+      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks()) and calm + 1 or 0
+      if calm >= 2 then calm = 0; enter("READY") end
     end
     return
   elseif phase == "READY" then
