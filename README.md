@@ -5,24 +5,51 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 **Real launches are disabled.** The program flies simulated rockets. A real flight controller can be connected over Wi-Fi, USB or radio to [show its data](docs/live-data.md).
 
+![The Build page: a rocket in 3D with its parts, weight and expected height](docs/images/build.png)
+
+Two ways to use it:
+
+- **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed.
+- **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list and building steps.
+
+![The Measure page: live curves of a simulated sensor board](docs/images/measure.png)
+
+## Install
+
+There is no public release yet. These commands work from the first one on. They install for your user only, without administrator rights, and update when you run them again.
+
+**Linux and macOS**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.sh | sh
+```
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.ps1 | iex
+```
+
+Or download a package for your system from the releases: `.tar.gz`, `.zip`, `.deb` or `.rpm`.
+
+**From source**, with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
+
+```bash
+cd web && npm ci && npm run build && cd .. && go build -o hoplab .
+```
+
 ## Start
 
 ```bash
 hoplab                     # opens http://localhost:8711
 hoplab -lan                # also for other computers in the local network, see docs/team.md
+hoplab sensors             # show and record the values of a sensor board on USB
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case
 hoplab sim -count 2 -stages 2   # two pairs of solid motors, one after the other
-hoplab sim -h              # all options
 hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
 hoplab wind                # pretend to be a wind sensor
-hoplab sensors             # show and record the values of a sensor board on USB
-```
-
-Build it yourself with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
-
-```bash
-cd web && npm ci && npm run build && cd .. && go build -o hoplab .
+hoplab -h                  # all commands and options
 ```
 
 ## Simulator
@@ -32,8 +59,9 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 | System | Simulator |
 |---|---|
 | Linux on Intel/AMD | downloaded on first use (7 MB, checksum verified) |
-| macOS on Apple silicon | build it once: `./build-sitl.sh`, about 5 minutes, then put `arducopter` next to the `hoplab` program |
-| Linux on ARM | same script, untested |
+| macOS on Apple silicon | included in the package. From source: `./build-sitl.sh`, about 5 minutes, then put `arducopter` next to the `hoplab` program |
+| Linux on ARM | the same, untested |
+| macOS on Intel | with the same script, untested |
 | Windows | not yet |
 
 Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
@@ -106,7 +134,25 @@ the parachute are assumptions until the test bench has run. Simulated GPS is mor
 - Three solid motors make the rocket too fast for the propellers to control. HopLab rejects this setup.
 - ArduPilot 4.7.3 ignores the range sensor of external flight models. `internal/sim/sitl.go` works around it.
 
+## Take part
+
+Parts you measured, printed pieces that did not fit, sensors you tried: all of it helps. [How to contribute](CONTRIBUTING.md). Please report security and safety problems [privately](SECURITY.md).
+
+Using HopLab in research or teaching? [CITATION.cff](CITATION.cff) says how to cite it.
+
 ## Licence
 
-GPL-3.0-or-later. `internal/onboard/copter.parm` comes from [ArduPilot](https://github.com/ArduPilot/ardupilot/tree/Copter-4.7.3) (GPL-3.0). HopLab is not affiliated with ArduPilot.
-Motor curves: [ThrustCurve](https://www.thrustcurve.org).
+| What | Licence |
+|---|---|
+| Programs: everything that is code, including the code that shapes the printed parts | [GPL-3.0-or-later](LICENSE) |
+| Hardware: printed parts, drill templates, building steps and other designs HopLab produces from it | [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt) |
+| Documents in `docs`, including the part format | [CC-BY-4.0](LICENSES/CC-BY-4.0.txt) |
+| Parts | the `license` in their `part.json`; the library is CC0 |
+| Work of others inside the programs | [THIRD-PARTY.txt](THIRD-PARTY.txt), [firmware/THIRD-PARTY.txt](firmware/THIRD-PARTY.txt), or `hoplab -licence` |
+
+You may use, change, build and sell all of it. Whoever passes on a changed version shares the changes under the same terms (not needed for documents and CC0 parts). Your own projects, measurements and recordings belong to you.
+
+`internal/onboard/copter.parm` comes from [ArduPilot](https://github.com/ArduPilot/ardupilot/tree/Copter-4.7.3) (GPL-3.0). Some packages contain its simulator, built from the unchanged version 4.7.3 with `build-sitl.sh`, except for one linker option on macOS.
+Motor curves come from [ThrustCurve](https://www.thrustcurve.org), where they are marked as public domain. The curve of the AeroTech E20W is our own rough one. HopLab is not affiliated with any of the projects and manufacturers it names.
+
+**No warranty.** This is an experiment. You are responsible for safety, permission and insurance wherever you fly.

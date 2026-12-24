@@ -1,0 +1,6 @@
+name: Idea
+description: Something you need for your lab, class or team
+body:
+  - type: textarea
+    attributes: {label: "What do you want to do, and what is in the way today?"}
+    validations: {required: true}

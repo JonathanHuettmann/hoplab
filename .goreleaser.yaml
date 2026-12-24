@@ -1,9 +1,11 @@
+# Packages for a release. .github/workflows/release.yml runs it, docs/release.md explains it.
 version: 2
 project_name: hoplab
 before:
   hooks:
     - npm --prefix web ci
     - npm --prefix web run build
+    - ./notices.sh
 builds:
   - env: [CGO_ENABLED=0]
     goos: [linux, darwin, windows]
@@ -13,12 +15,49 @@ builds:
 archives:
   - formats: [tar.gz]
     format_overrides: [{goos: windows, formats: [zip]}]
-    files: [LICENSE, README.md, build-sitl.sh, docs/*, examples/**/*]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - LICENSES/*
+      - THIRD-PARTY.txt
+      - README.md
+      - build-sitl.sh
+      - docs/*
+      - examples/**/*
+      # The ArduPilot simulator, where HopLab cannot download it. Built by build-sitl.sh
+      - src: "sitl/{{ .Os }}_{{ .Arch }}/*"
+        strip_parent: true
 nfpms:
   - formats: [deb, rpm]
-    maintainer: HopLab
+    maintainer: HopLab contributors
+    homepage: https://github.com/mainlydesign/hoplab
     description: Control centre for a self-landing model rocket
     license: GPL-3.0-or-later
-# Homebrew and winget follow once downloads are public.
+    contents:
+      - {src: LICENSE, dst: /usr/share/doc/hoplab/LICENSE}
+      - {src: THIRD-PARTY.txt, dst: /usr/share/doc/hoplab/THIRD-PARTY.txt}
+# Homebrew and winget need public downloads. Until then the files are only written to dist/, see docs/release.md
+brews:
+  - homepage: https://github.com/mainlydesign/hoplab
+    description: Control centre for a self-landing model rocket
+    license: GPL-3.0-or-later
+    repository: {owner: mainlydesign, name: homebrew-tap}
+    skip_upload: true
+    install: |
+      libexec.install Dir["*"]
+      bin.install_symlink libexec/"hoplab"
+    test: |
+      assert_match version.to_s, shell_output("#{bin}/hoplab -version")
+winget:
+  - publisher: HopLab contributors
+    package_identifier: HopLab.HopLab
+    short_description: Control centre for a self-landing model rocket
+    license: GPL-3.0-or-later
+    homepage: https://github.com/mainlydesign/hoplab
+    repository: {owner: mainlydesign, name: winget-pkgs}
+    skip_upload: true
+checksum: {name_template: checksums.txt}
+changelog: {use: git, sort: asc}
 release:
-  disable: true
+  draft: true  # somebody reads and publishes it by hand
+  prerelease: auto

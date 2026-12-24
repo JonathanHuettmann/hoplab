@@ -26,12 +26,12 @@ func TestLAN(t *testing.T) {
 		lan                bool
 		want               int
 	}{
-		{"local only", "192.168.178.24:8711", "192.168.178.50:1000", false, 403},
-		{"by address", "192.168.178.24:8711", "192.168.178.50:1000", true, 200},
+		{"local only", "192.168.1.24:8711", "192.168.1.50:1000", false, 403},
+		{"by address", "192.168.1.24:8711", "192.168.1.50:1000", true, 200},
 		{"by Tailscale address", "100.92.1.2:8711", "100.92.1.3:1000", true, 200},
 		{"still local", "localhost:8711", "127.0.0.1:1000", true, 200},
-		{"from the internet", "192.168.178.24:8711", "8.8.8.8:1000", true, 403},
-		{"rebinding", "evil.example:8711", "192.168.178.50:1000", true, 403},
+		{"from the internet", "192.168.1.24:8711", "8.8.8.8:1000", true, 403},
+		{"rebinding", "evil.example:8711", "192.168.1.50:1000", true, 403},
 	} {
 		s := New(context.Background(), "test")
 		s.LAN = c.lan

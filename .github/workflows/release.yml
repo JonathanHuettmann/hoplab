@@ -1,0 +1,44 @@
+# A tag like v0.1.0 builds all packages and puts them into a draft release. Somebody reads and publishes it by hand.
+name: Release
+on:
+  push: {tags: ["v*"]}
+permissions: {contents: read}
+jobs:
+  # HopLab downloads the simulator on Linux/amd64. For these systems it comes with the package.
+  simulator:
+    strategy:
+      matrix:
+        include:
+          - {os: macos-latest, name: darwin_arm64}
+          - {os: ubuntu-22.04-arm, name: linux_arm64}  # an old system, so that it also runs on others
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache-dependency-path: go.sum}
+      - run: ./build-sitl.sh
+      - name: Fly with it
+        run: go build -o hoplab . && ./hoplab sim -n 5
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: arducopter, if-no-files-found: error}
+  packages:
+    needs: simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache-dependency-path: go.sum}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {path: sitl}
+      - run: chmod +x sitl/*/arducopter
+      - uses: goreleaser/goreleaser-action@v6
+        with: {version: "~> v2", args: release --clean}
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
+      - uses: actions/upload-artifact@v4
+        with: {name: homebrew-and-winget, path: "dist/homebrew\ndist/winget"}

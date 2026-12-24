@@ -1,0 +1,11 @@
+name: Test report
+description: You printed, built, measured or flew something. Good and bad results both count
+body:
+  - type: input
+    attributes: {label: "What did you test?", placeholder: "arm hub printed in PETG, SHT45 on a QT Py, thrust of drive F2004"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Result, description: "Measured values with units, how you measured, what broke. Attach recordings and photos."}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Version, placeholder: hoplab 0.1.0}

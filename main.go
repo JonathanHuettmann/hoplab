@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -35,6 +36,12 @@ import (
 
 var version = "dev"
 
+//go:embed LICENSE
+var licence string
+
+//go:embed THIRD-PARTY.txt
+var thirdParty string
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -58,6 +65,7 @@ func main() {
 	code := flag.String("code", "", "use this team code from now on, \"none\" lets everybody in")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
+	terms := flag.Bool("licence", false, "print the licences of HopLab and of everything inside it")
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB")
 		flag.PrintDefaults()
@@ -65,6 +73,10 @@ func main() {
 	flag.Parse()
 	if *show {
 		fmt.Println("hoplab", version)
+		return
+	}
+	if *terms {
+		fmt.Println(licence + "\n" + thirdParty)
 		return
 	}
 	if err := serve(ctx, *port, *lan, *code, !*quiet); err != nil {

@@ -33,6 +33,10 @@ We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure
 
 The weights assume solid parts, so real ones come out a little lighter. Weigh the finished rocket and compare it with Build.
 
+## Licence
+
+The printed parts, the drill template and the building steps are open hardware under [CERN-OHL-S-2.0](../LICENSES/CERN-OHL-S-2.0.txt). You may build and sell them. If you pass on changed parts, share the changed files too. The ZIP contains a note about this.
+
 ## Change the parts
 
 The parts are described in [`web/src/make/cad.ts`](../web/src/make/cad.ts), with dimensions in millimetres above the ground. After a change run `npm test` in `web`.

@@ -1,7 +1,10 @@
 name: HopLab
 on:
-  push:
+  push: {branches: [main]}
+  pull_request:
   workflow_dispatch:
+    inputs:
+      all: {type: boolean, default: true, description: "Also all sensors, macOS and Windows, not only the packages"}
 permissions: {contents: read}
 concurrency: {group: "hoplab-${{ github.ref }}", cancel-in-progress: true}
 jobs:
@@ -17,6 +20,8 @@ jobs:
       - run: npm ci && npm run build && npm test
         working-directory: web
       - run: go vet ./... && go test ./...
+      - name: Licence notices are current
+        run: ./notices.sh && git diff --exit-code THIRD-PARTY.txt
       - run: go build -o hoplab .
       - name: Sensor board in the chip emulator
         run: npm ci && node run.mjs bay && node run.mjs pico
@@ -27,7 +32,7 @@ jobs:
         run: for t in darwin/arm64 darwin/amd64 windows/amd64 linux/arm64; do GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null . || exit 1; done
   # These cost more minutes, so only on request
   sensors:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.all
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -37,7 +42,7 @@ jobs:
       - run: npm ci && node run.mjs
         working-directory: firmware/test
   desktop:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.all
     strategy: {matrix: {os: [macos-latest, windows-latest]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -51,3 +56,40 @@ jobs:
         working-directory: web
       - run: go test ./...
       - run: go build -o hoplab-test .
+  # Build the packages and run the installers with them
+  packages:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache-dependency-path: go.sum}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: goreleaser/goreleaser-action@v6
+        with: {version: "~> v2", args: release --snapshot --clean --skip=publish}
+      - run: |
+          cd dist && v=$(ls hoplab_*_linux_amd64.tar.gz | sed 's/hoplab_\(.*\)_linux.*/\1/')
+          HOPLAB_VERSION=$v HOPLAB_DOWNLOAD=file://$PWD sh < ../install.sh && ~/.local/bin/hoplab -version
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: "dist/*windows_amd64.zip\ndist/checksums.txt"}
+  windows:
+    needs: packages
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: windows, path: dl}
+      - shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList '-m http.server 8123 --bind 127.0.0.1 --directory dl' -PassThru -WindowStyle Hidden
+          Start-Sleep 3
+          $env:HOPLAB_VERSION = (Get-ChildItem dl\*.zip).Name -replace '^hoplab_(.*)_windows_amd64.zip$', '$1'
+          $env:HOPLAB_DOWNLOAD = 'http://127.0.0.1:8123'
+          1..2 | ForEach-Object { Get-Content -Raw install.ps1 | Invoke-Expression }
+          hoplab -version
+          if ($LASTEXITCODE) { exit 1 }
+          Stop-Process $server

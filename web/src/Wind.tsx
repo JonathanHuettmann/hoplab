@@ -36,7 +36,7 @@ function Connect({ lan, go }: { lan: boolean; go: (q: { via: string; address?: s
   useEffect(() => { look() }, [])
   return <div className="connect">
     <form onSubmit={e => { e.preventDefault(); localStorage.setItem('hoplab-wind', address.trim()); go({ via: 'network', address }) }}>
-      <label className="field" htmlFor="wind-address">{L('Adresse im Netzwerk', 'Address in the network')}<input id="wind-address" value={address} placeholder="192.168.178.50" onChange={e => setAddress(e.target.value)} spellCheck={false} autoComplete="off" /></label>
+      <label className="field" htmlFor="wind-address">{L('Adresse im Netzwerk', 'Address in the network')}<input id="wind-address" value={address} placeholder="192.168.1.50" onChange={e => setAddress(e.target.value)} spellCheck={false} autoComplete="off" /></label>
       <button type="submit" disabled={!address.trim()}>{L('Windmesser verbinden', 'Connect wind sensor')}</button>
     </form>
     <h3>{remote ? L(`USB an ${location.hostname}`, `USB at ${location.hostname}`) : 'USB'}</h3>

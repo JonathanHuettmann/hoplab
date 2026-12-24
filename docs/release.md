@@ -1,0 +1,30 @@
+# Release
+
+## Every release
+
+1. All checks of `main` are green. Start the workflow "HopLab" once by hand: it also tests macOS, Windows, all sensors, the packages and both installers.
+2. Bring the results and dates in `README.md` up to date.
+3. `git tag v0.1.0 && git push origin v0.1.0`. The workflow "Release" builds the simulator for macOS and Linux on ARM, flies with it, builds all packages and creates a **draft**.
+4. Read the draft on GitHub, try one package, publish. From then on `install.sh` and `install.ps1` install this version.
+5. Homebrew: copy `hoplab.rb` from the artifact `homebrew-and-winget` into `Formula/` of the repository `mainlydesign/homebrew-tap`. Then `brew install mainlydesign/tap/hoplab` works.
+6. winget: send the three files as a pull request to `microsoft/winget-pkgs`. Microsoft checks every version.
+
+Try the packages without a release: `goreleaser release --snapshot --clean --skip=publish`, then
+
+```bash
+HOPLAB_VERSION=<version in the file names> HOPLAB_DOWNLOAD=file://$PWD/dist ./install.sh
+```
+
+The packages are not signed. macOS and Windows warn about programs that were downloaded with a browser, not after the installers above.
+
+## Before the repository becomes public
+
+Once, in this order. Everything that has been public for a moment has to be treated as public forever.
+
+- [ ] Name decided. "HopLab" is a working title. There is a US company "Hop Labs", and the usual domains are taken. A search in trademark registers is still missing
+- [ ] Commit history decided: it contains the e-mail address of the author, five German titles and an old thrust curve (`parts/e20`) without a clear licence
+- [ ] Licences confirmed by the people who own the project, see `README.md`
+- [ ] Results of the first real sensor board and the first printed deck in the documents
+- [ ] In the settings of the repository: private vulnerability reporting on, `main` protected, Discussions on if somebody answers there
+- [ ] Repository public, first release published, the install commands tried on a fresh computer
+- [ ] For a DOI: switch the repository on in Zenodo **before** the first release. Add the DOI to `CITATION.cff`

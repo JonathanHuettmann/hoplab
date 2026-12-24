@@ -54,7 +54,7 @@ func TestTeamCode(t *testing.T) {
 			t.Errorf("%s: %d, want %d: %s", what, w.Code, code, w.Body)
 		}
 	}
-	const lan, me = "192.168.178.24:8711", "192.168.178.50"
+	const lan, me = "192.168.1.24:8711", "192.168.1.50"
 	want("this computer", ask("127.0.0.1", "localhost:8711", "/api/info", ""), 200)
 	want("proxy on this computer", ask("127.0.0.1", "localhost:8711", "/api/info", "", "X-Forwarded-For", me), 401)
 	want("page itself", ask(me, lan, "/", ""), 200)
@@ -70,9 +70,9 @@ func TestTeamCode(t *testing.T) {
 	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
 	want("member", ask(me, lan, "/api/info", "", "Cookie", cookie), 200)
 	for range perMinute {
-		want("wrong code", ask("192.168.178.66", lan, "/api/login", `{"code":"AAAA-AAAA"}`), 403)
+		want("wrong code", ask("192.168.1.66", lan, "/api/login", `{"code":"AAAA-AAAA"}`), 403)
 	}
-	want("guessing", ask("192.168.178.66", lan, "/api/login", string(right)), 429)
+	want("guessing", ask("192.168.1.66", lan, "/api/login", string(right)), 429)
 	want("others are not affected", ask(me, lan, "/api/login", string(right)), 200)
 
 	s.Team, _ = LoadTeam(dir, "ROCKET-2027")

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the ArduPilot simulator for this computer (macOS or Linux) and puts it next to this script.
 # Needs git, Python 3 and a C++ compiler (macOS: xcode-select --install). Installs nothing outside ./.sitl
 set -euo pipefail

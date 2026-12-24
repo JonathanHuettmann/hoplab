@@ -5,5 +5,6 @@
   "version": "1",
   "name": "Klima D9-P",
   "curve": "motor.eng",
-  "source": "https://www.thrustcurve.org"
+  "source": "https://www.thrustcurve.org",
+  "license": "CC0-1.0"
 }

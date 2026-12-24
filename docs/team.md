@@ -6,7 +6,7 @@ HopLab normally answers only the computer it runs on. For a team, start it on th
 hoplab -lan
 ```
 
-It prints its addresses, for example `http://192.168.178.24:8711`. Every computer in the same network opens that address in a browser and enters the **team code**, nothing has to be installed there.
+It prints its addresses, for example `http://192.168.1.24:8711`. Every computer in the same network opens that address in a browser and enters the **team code**, nothing has to be installed there.
 The code is printed at the start and shown under "Team". A computer has to enter it only once. The HopLab computer itself needs no code.
 
 | | |

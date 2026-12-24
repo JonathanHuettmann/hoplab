@@ -1,0 +1,13 @@
+name: Something does not work
+description: An error in the program, a part that does not fit, a wrong number
+body:
+  - type: textarea
+    attributes: {label: "What happened, and what did you expect?", description: Steps to repeat it help the most. Screenshots are welcome.}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Version and system, placeholder: "hoplab 0.1.0, Fedora 43"}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: Tested with, options: [the simulator or without hardware, real hardware on the desk, a real flight]}
+  - type: textarea
+    attributes: {label: Project file or recording, description: Attach the .hoplab.json file or the ZIP of a recording if you can.}
