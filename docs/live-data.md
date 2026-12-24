@@ -10,8 +10,9 @@ It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink wo
 | ESP32 as receiver on the ground (ESP-NOW) | up to 1 km, about 250 kbit/s | longer range, connects over USB |
 | Serial radio (SiK, ExpressLRS in MAVLink mode) | depends on the radio | connects over USB |
 
-**Tested so far:** simulated rocket and a stand-in for the ESP32 on one computer, HopLab on another, over a real Wi-Fi; also with 30 % lost packets, a restart of the flight
-controller and with HopLab disconnecting in the middle of the flight (the rocket landed every time). A real ESP32, a real flight controller, USB and serial radios are untested.
+**Tested so far:** simulated flights through a real ESP32-S2 with DroneBridge 2.4.1 (serial port at 115200 baud, then Wi-Fi) into HopLab, on a desk, 98 % of the messages arrived.
+With a stand-in for the ESP32 also 30 % lost packets, a restart of the flight controller and HopLab disconnecting in the middle of the flight; the rocket landed every time.
+A real flight controller, the range outdoors, USB and serial radios are untested.
 
 ## Set up the ESP32
 

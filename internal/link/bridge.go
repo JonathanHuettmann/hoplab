@@ -5,11 +5,13 @@ package link
 import (
 	"bufio"
 	"context"
+	"errors"
 	"io"
 	"math/rand/v2"
 	"net"
 	"net/netip"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -19,13 +21,11 @@ import (
 type Bridge struct {
 	Loss float64 // share of packets that get lost, 0-1
 
-	// Wire, if set, carries the data to a real ESP32, as the serial port of a flight controller does.
-	Wire io.ReadWriter
-
 	conns   []*net.UDPConn
 	mu      sync.Mutex
 	clients []client
 	rocket  net.Conn
+	wire    chan []byte
 }
 
 // client is a receiver and the socket it wrote to. A computer with several addresses has to answer from the same one.
@@ -92,13 +92,42 @@ func (b *Bridge) uplink(conn *net.UDPConn) {
 	}
 }
 
-// ReadWire passes on what the ground sends through the real ESP32, until the wire closes.
-func (b *Bridge) ReadWire() error {
+// Wire also sends the data to a real ESP32 through a serial port, until the port closes. Like a flight controller
+// it leaves out messages when the port is too slow for all of them.
+func (b *Bridge) Wire(port io.ReadWriter, baud int) error {
+	wire := make(chan []byte, 20)
+	b.mu.Lock()
+	b.wire = wire
+	b.mu.Unlock()
+	failed := make(chan error, 1)
+	go func() {
+		free := time.Now()
+		for m := range wire {
+			time.Sleep(time.Until(free))
+			if now := time.Now(); free.Before(now) {
+				free = now
+			}
+			free = free.Add(time.Duration(len(m)) * 10 * time.Second / time.Duration(baud)) // 10 bits per byte
+			for len(m) > 0 {
+				n, err := port.Write(m)
+				if err != nil && !errors.Is(err, syscall.EINTR) {
+					failed <- err
+					return
+				}
+				m = m[n:]
+			}
+		}
+	}()
 	buf := make([]byte, 512)
 	for {
-		n, err := b.Wire.Read(buf)
+		n, err := port.Read(buf)
 		if err != nil {
 			return err
+		}
+		select {
+		case err := <-failed:
+			return err
+		default:
 		}
 		b.mu.Lock()
 		r := b.rocket
@@ -144,15 +173,16 @@ func (b *Bridge) Serve(ctx context.Context, address string, see func(message []b
 		if see != nil {
 			see(m)
 		}
+		b.mu.Lock()
+		select {
+		case b.wire <- m: // never ready without a wire
+		default:
+		}
+		b.mu.Unlock()
 		if packet = append(packet, m...); in.Buffered() > 0 && len(packet) < 1000 {
 			continue
 		}
 		if rand.Float64() >= b.Loss {
-			if b.Wire != nil {
-				if _, err := b.Wire.Write(packet); err != nil {
-					return
-				}
-			}
 			b.mu.Lock()
 			for _, c := range b.clients {
 				c.conn.WriteToUDPAddrPort(packet, c.addr)

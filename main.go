@@ -286,10 +286,9 @@ func pretend(ctx context.Context, args []string) int {
 			return 1
 		}
 		defer w.Close()
-		b.Wire = w
 		go func() {
 			var closed *serial.PortError
-			if err := b.ReadWire(); err != nil && !(errors.As(err, &closed) && closed.Code() == serial.PortClosed) {
+			if err := b.Wire(w, *baud); err != nil && !(errors.As(err, &closed) && closed.Code() == serial.PortClosed) {
 				fmt.Fprintln(os.Stderr, "hoplab: serial port:", err)
 			}
 		}()
