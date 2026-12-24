@@ -40,7 +40,9 @@ export type Status = {
   result: FlightResult | null; error: string
 }
 /** The real rocket is shared by all computers that use this HopLab */
-export type Room = { rocket: string; watchers: number }
+export type Room = { rocket: string; watchers: number; saves: number }
+/** One version of a project on the HopLab computer */
+export type Saved = { id: string; rev: number; name: string; by: string; time: string; project?: Project }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }
 export type Sample = { t: number; phase: string; height: number; climb: number; north: number; east: number; roll: number; pitch: number; yaw: number; volts: number; amps: number; values?: Record<string, number> }
 export type CheckStatus = {
@@ -48,10 +50,12 @@ export type CheckStatus = {
   flights: { fault: string; name: Text; done: boolean; passed: boolean; result: FlightResult | null }[]
 }
 
+export class ApiError extends Error { constructor(message: string, readonly status: number, readonly data: unknown) { super(message) } }
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch('/api/' + path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-HopLab': '1' }, body: JSON.stringify(body) })
   const d = await r.json().catch(() => ({ error: r.statusText }))
-  if (!r.ok) throw new Error(d.error || r.statusText)
+  if (!r.ok) throw new ApiError(d.error || r.statusText, r.status, d)
   return d
 }
 export const get = <T,>(path: string) => call<T>(path)

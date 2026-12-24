@@ -46,7 +46,8 @@ func main() {
 		os.Exit(pretend(ctx, os.Args[2:]))
 	}
 	port := flag.Int("port", 8711, "port of the control centre")
-	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, without a password")
+	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, with a team code")
+	code := flag.String("code", "", "use this team code from now on, \"none\" lets everybody in")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
@@ -58,13 +59,13 @@ func main() {
 		fmt.Println("hoplab", version)
 		return
 	}
-	if err := serve(ctx, *port, *lan, !*quiet); err != nil {
+	if err := serve(ctx, *port, *lan, *code, !*quiet); err != nil {
 		fmt.Fprintln(os.Stderr, "hoplab:", err)
 		os.Exit(1)
 	}
 }
 
-func serve(ctx context.Context, port int, lan, browser bool) error {
+func serve(ctx context.Context, port int, lan bool, code string, browser bool) error {
 	ui, err := fs.Sub(web.Dist, "dist")
 	if err != nil {
 		return err
@@ -80,13 +81,17 @@ func serve(ctx context.Context, port int, lan, browser bool) error {
 	url := "http://localhost:" + fmt.Sprint(port)
 	fmt.Println("HopLab", version, "-", url, "- Ctrl+C to quit")
 	s := server.New(ctx, version)
-	if s.LAN = lan; lan {
-		fmt.Println("Open to every computer in the local network, without a password:")
-		list, _ := net.InterfaceAddrs()
-		for _, a := range list {
-			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() {
-				fmt.Printf("  http://%s:%d\n", n.IP, port)
+	if s.LAN, s.Port = lan, port; lan {
+		if code != "none" {
+			if s.Team, err = server.LoadTeam(server.Settings(), code); err != nil {
+				return err
 			}
+			fmt.Println("Team code for other computers:", s.Team.Code)
+		} else {
+			fmt.Println("Everybody in the local network can use this HopLab, without a code.")
+		}
+		for _, a := range server.Addresses(port) {
+			fmt.Println(" ", a)
 		}
 	}
 	srv := &http.Server{Handler: s.Handler(ui), ReadHeaderTimeout: 10 * time.Second}

@@ -133,19 +133,19 @@ func TestDesks(t *testing.T) {
 	connect := `{"via":"wifi","address":"` + at + `"}`
 	a.post("watch", "", 409)
 	a.post("connect", connect, 200)
-	b.sees(room{at, 1})
+	b.sees(room{at, 1, 0})
 	b.post("session/abort", "", 409) // not watching yet
 	b.post("watch", "", 200)
-	c.sees(room{at, 2})
+	c.sees(room{at, 2, 0})
 	c.post("connect", `{"via":"wifi","address":"127.0.0.1:9"}`, 409) // others are watching this one
 	c.post("connect", connect, 200)                                  // the same rocket: join
-	a.sees(room{at, 3})
+	a.sees(room{at, 3, 0})
 	first := s.rocket
 
 	a.post("session/end", "", 200)
-	b.sees(room{at, 2})
+	b.sees(room{at, 2, 0})
 	c.post("session/end", "", 200)
-	b.sees(room{at, 1})
+	b.sees(room{at, 1, 0})
 	if s.mu.Lock(); s.rocket != first {
 		t.Error("the rocket was disconnected while someone was watching")
 	}

@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,7 +41,10 @@ type Project struct {
 
 type Server struct {
 	Version string
-	LAN     bool // serve other computers in the local network
+	LAN     bool   // serve other computers in the local network
+	Team    *Team  // nil lets everybody in
+	Store   *Store // projects of the team
+	Port    int
 	ctx     context.Context
 	files   sync.Mutex // imported parts
 
@@ -54,7 +58,7 @@ type Server struct {
 }
 
 func New(ctx context.Context, version string) *Server {
-	return &Server{Version: version, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
+	return &Server{Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
 }
 
 // check is a series of test flights.
@@ -135,6 +139,9 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("POST /api/login", s.login)
+	mux.HandleFunc("GET /api/team", s.team)
+	s.projects(mux)
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
@@ -245,6 +252,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		}
 		if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("X-HopLab") != "1" {
 			problem(w, 403, errors.New("missing header"))
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/login" && !s.inside(r) {
+			problem(w, 401, errors.New("team code needed"))
 			return
 		}
 		h := w.Header()

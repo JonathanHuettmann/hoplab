@@ -3,13 +3,15 @@ import '@fontsource-variable/archivo/wdth.css'
 import './style.css'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { get, post, save, type Info, type Plan, type Project } from './api'
+import { get, post, save, type Info, type Plan, type Project, type Saved } from './api'
 import { Build } from './Build'
 import { Check } from './Check'
 import { Fly } from './Fly'
 import { LangContext, useLang, type Lang } from './lang'
-import { connect, useLive } from './live'
+import { start, useLive } from './live'
 import { example, load, parse, store } from './project'
+import { loadLink, Login, OpenDialog, SaveDialog, storeLink, TeamDialog, useWhen, who, type Link } from './Projects'
+import { Mark } from './ui'
 import { Wire } from './Wire'
 
 type Step = 'build' | 'wire' | 'check' | 'fly'
@@ -23,9 +25,19 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const [opened, setOpened] = useState(0), [checkedKey, setCheckedKey] = useState(() => localStorage.getItem('hoplab-checked') ?? '')
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
   const file = useRef<HTMLInputElement>(null)
+  const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), when = useWhen()
+  const [link, setLinkState] = useState<Link | null>(loadLink), [dialog, setDialog] = useState<'' | 'open' | 'save' | 'team'>(''), [newer, setNewer] = useState<Saved | null>(null), [note, setNote] = useState('')
+  const setLink = (l: Link | null) => { setLinkState(l); storeLink(l); setNewer(null) }
+  const dirty = link ? JSON.stringify(project) !== link.content : true
   const reload = () => get<Info>('info').then(setInfo).catch(e => setError(e.message))
 
-  useEffect(() => { connect(); reload() }, [])
+  useEffect(() => { start() }, [])
+  useEffect(() => { if (online && !locked) reload() }, [online, locked])
+  // Somebody else has saved the project that is open here
+  useEffect(() => {
+    if (link && online && !locked) get<Saved[]>('projects').then(l => { const p = l.find(p => p.id === link.id); setNewer(p && p.rev > link.rev ? p : null) }).catch(() => {})
+  }, [saves, link, online, locked])
+  useEffect(() => { if (note) { const id = setTimeout(() => setNote(''), 3500); return () => clearTimeout(id) } }, [note])
   useEffect(() => { const f = () => setStep(step0()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { store(project) }, [project])
 
@@ -39,10 +51,21 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
 
   const change = (p: Partial<Project>) => setProject(o => ({ ...o, ...p }))
   const replace = (p: Project) => { setProject(p); setOpened(n => n + 1) }
-  const open = async (f?: File) => { if (f) try { replace(parse(await f.text())) } catch { alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } }
+  const showStored = (v: Saved) => { const content = JSON.stringify(v.project); replace(parse(content)); setLink({ id: v.id, rev: v.rev, content }); setDialog('') }
+  const openLatest = (id: string) => get<{ saved: Saved }>('projects/' + id).then(d => showStored(d.saved)).catch(e => alert(e.message))
+  const saved = (v: Saved, content: string) => { setProject(JSON.parse(content)); setLink({ id: v.id, rev: v.rev, content }); setDialog(''); setNote(L('Gespeichert, Version ', 'Saved, version ') + v.rev) }
+  const quickSave = async () => {
+    if (!link || !who() || !project.name.trim()) return setDialog('save')
+    const content = JSON.stringify(project)
+    try { saved(await post<Saved>('projects/save', { ...link, content: undefined, by: who(), project }), content) } catch { setDialog('save') }
+  }
+  const toFile = () => save((project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab') + '.hoplab.json', JSON.stringify(project, null, 2), 'application/json')
+  const open = async (f?: File) => { if (f) try { replace(parse(await f.text())); setLink(null); setDialog('') } catch { alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } }
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
   const fresh = checkedKey === key, passed = fresh && check?.verdict === 'passed'
   const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', fly: '' }
+
+  if (locked) return <><header className="top"><strong className="brand">HopLab</strong><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
   return <>
     <header className="top">
@@ -50,15 +73,21 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       <nav>{STEPS.map(([s, de, en]) => <a key={s} href={'#' + s} aria-current={s === step ? 'step' : undefined}>{L(de, en)}{state[s] && <i className={state[s]} title={{ bad: L('Fehler', 'Error'), good: L('bestanden', 'passed'), busy: L('läuft', 'running') }[state[s]]} />}</a>)}</nav>
       <input className="name" id="project-name" aria-label={L('Name des Projekts', 'Project name')} value={project.name} maxLength={60} onChange={e => change({ name: e.target.value })} />
       <div className="menu">
-        <button onClick={() => { if (confirm(L('Neues Projekt mit dem Beispiel beginnen? Der jetzige Stand geht verloren, wenn du ihn nicht gespeichert hast.', 'Start a new project from the example? Unsaved work will be lost.'))) replace(example(lang === 'de')) }}>{L('Neu', 'New')}</button>
-        <button onClick={() => file.current?.click()}>{L('Öffnen', 'Open')}</button>
-        <button onClick={() => save((project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab') + '.hoplab.json', JSON.stringify(project, null, 2), 'application/json')}>{L('Speichern', 'Save')}</button>
+        <button onClick={() => { if (confirm(L('Neues Projekt mit dem Beispiel beginnen? Der jetzige Stand geht verloren, wenn du ihn nicht gespeichert hast.', 'Start a new project from the example? Unsaved work will be lost.'))) { replace(example(lang === 'de')); setLink(null) } }}>{L('Neu', 'New')}</button>
+        <button onClick={() => setDialog('open')}>{L('Öffnen', 'Open')}</button>
+        <button onClick={quickSave}>{L('Speichern', 'Save')}{link && dirty && <i title={L('nicht gespeicherte Änderungen', 'unsaved changes')} />}</button>
+        {info?.lan && <button onClick={() => setDialog('team')}>{L('Team', 'Team')}</button>}
         <input ref={file} type="file" accept=".json" hidden onChange={e => { open(e.target.files?.[0]); e.target.value = '' }} />
         <button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')} aria-label={lang === 'de' ? 'Switch to English' : 'Auf Deutsch umschalten'}>{lang === 'de' ? 'EN' : 'DE'}</button>
       </div>
     </header>
     {!online && <p className="offline" role="alert">{L('HopLab läuft nicht mehr. Starte das Programm neu, die Seite verbindet sich dann von selbst.', 'HopLab is no longer running. Restart the program and this page reconnects by itself.')}</p>}
     {online && kind === 'sim' && linked && step !== 'fly' && <a className="onpad" href="#fly">{L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
+    {newer && <p className="onpad">{L('Neuere Version von', 'Newer version from')} {when(newer)}. <button onClick={() => { if (!dirty || confirm(L('Deine nicht gespeicherten Änderungen gehen dabei verloren. Trotzdem öffnen?', 'Your unsaved changes will be lost. Open it anyway?'))) openLatest(newer.id) }}>{L('Öffnen', 'Open it')}</button></p>}
+    {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
+    {dialog === 'open' && <OpenDialog current={link} saves={saves} open={v => { if (!dirty || (!link && [true, false].some(de => JSON.stringify(example(de)) === JSON.stringify(project))) || confirm(L('Deine nicht gespeicherten Änderungen gehen dabei verloren. Trotzdem öffnen?', 'Your unsaved changes will be lost. Open it anyway?'))) showStored(v) }} fromFile={() => file.current?.click()} close={() => setDialog('')} />}
+    {dialog === 'save' && <SaveDialog project={project} link={link} saved={saved} toFile={toFile} openTheirs={v => openLatest(v.id)} close={() => setDialog('')} />}
+    {dialog === 'team' && <TeamDialog close={() => setDialog('')} />}
     <main>
       {!info && <p className="loading">{error || L('Lädt ...', 'Loading ...')}</p>}
       {info && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
