@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "own-board",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#3f6b3a",
+  "mass": 25,
+  "height": 20,
+  "connection": "serial",
+  "name": {"en": "Your own board", "de": "Eigene Platine"},
+  "about": {"en": "Arduino, ESP32 or Raspberry Pi Pico. Sends values as lines name=value.", "de": "Arduino, ESP32 oder Raspberry Pi Pico. Schickt Werte als Zeile name=wert."},
+  "outputs": [
+    {
+      "id": "out",
+      "name": {"en": "Switched output", "de": "Schaltausgang"}
+    }
+  ],
+  "signals": [
+    {
+      "id": "value",
+      "name": {"en": "Value", "de": "Messwert"},
+      "unit": "",
+      "sim": {
+        "base": 10,
+        "perMetre": 0.5,
+        "noise": 0.3
+      }
+    }
+  ]
+}

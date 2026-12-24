@@ -1,0 +1,19 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "beacon",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#d6a013",
+  "mass": 9,
+  "height": 10,
+  "connection": "switch",
+  "name": {"en": "Beacon", "de": "Blinklicht"},
+  "about": {"en": "Bright light and buzzer so you can find the rocket again.", "de": "Helles Licht und Summer, damit ihr die Rakete wiederfindet."},
+  "outputs": [
+    {
+      "id": "light",
+      "name": {"en": "Light", "de": "Licht"}
+    }
+  ]
+}

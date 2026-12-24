@@ -42,8 +42,7 @@ type Case struct {
 
 // NewCase returns ideal conditions for a rocket.
 func NewCase(c rocket.Config, r rocket.Report) Case {
-	m, _ := rocket.MotorByID(c.Motor)
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: m, Count: c.Count, Fins: c.Fins,
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Fins: c.Fins,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -187,7 +186,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	// Solid motors
 	if b.fired >= 0 {
 		if s := c.Motor.Thrust(b.t-b.fired-c.LateFire) * c.Solid; s > 0 {
-			for i, o := range rocket.Offsets(c.Count) {
+			for i, o := range rocket.Offsets(c.Count, c.Motor.Diameter) {
 				if i < c.Duds {
 					continue
 				}

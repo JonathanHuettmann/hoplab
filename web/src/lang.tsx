@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 import type { Text } from './api'
 
 export type Lang = 'de' | 'en'
-export const LangContext = createContext<Lang>('de')
+export const LangContext = createContext<Lang>('en')
 
 export function useLang() {
   const lang = useContext(LangContext)

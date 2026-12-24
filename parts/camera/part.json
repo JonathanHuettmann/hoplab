@@ -1,0 +1,23 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "camera",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#2b3a42",
+  "mass": 32,
+  "height": 26,
+  "connection": "switch",
+  "name": {"en": "Camera", "de": "Kamera"},
+  "about": {"en": "Records on its own and gets its trigger from the rocket.", "de": "Zeichnet selbst auf und bekommt Auslöser von der Rakete."},
+  "outputs": [
+    {
+      "id": "shutter",
+      "name": {"en": "Shutter", "de": "Auslöser"}
+    },
+    {
+      "id": "video",
+      "name": {"en": "Video", "de": "Video"}
+    }
+  ]
+}

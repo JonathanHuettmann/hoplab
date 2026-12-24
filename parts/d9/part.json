@@ -1,0 +1,9 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "d9",
+  "version": "1",
+  "name": "Klima D9-P",
+  "curve": "motor.eng",
+  "source": "https://www.thrustcurve.org"
+}

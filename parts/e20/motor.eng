@@ -1,0 +1,10 @@
+; AeroTech E20W. Not a measurement: a simple curve drawn by the HopLab project from the published
+; key figures (35 Ns, 1.6 s, peak about 34 N), because no measured curve with a free licence was found.
+E20W 24 70 4-7 0.0162 0.049 AeroTech
+   0.05 20
+   0.12 34
+   0.3 33
+   0.9 24.8
+   1.4 8.7
+   1.6 0
+;

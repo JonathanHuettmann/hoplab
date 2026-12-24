@@ -22,6 +22,7 @@ import (
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/server"
 	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/parts"
 	"github.com/mainlydesign/hoplab/web"
 )
 
@@ -33,11 +34,14 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "sim" {
 		os.Exit(simulate(ctx, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "part" {
+		os.Exit(checkParts(os.Args[2:]))
+	}
 	port := flag.Int("port", 8711, "port of the control centre")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -91,7 +95,7 @@ func simulate(ctx context.Context, args []string) int {
 	n := fs.Int("n", 1, "number of flights; 1 flies in ideal conditions")
 	from := fs.Uint64("from", 1, "first random seed")
 	wind := fs.Float64("wind", 6, "strongest mean wind in m/s")
-	motor := fs.String("motor", "d9", "solid motor: d9 or e20")
+	motor := fs.String("motor", "d9", "id of the solid motor, for example d9 or e20")
 	count := fs.Int("count", 1, "number of solid motors")
 	fins := fs.Bool("fins", true, "tail fins")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
@@ -103,22 +107,28 @@ func simulate(ctx context.Context, args []string) int {
 	fs.Parse(args)
 
 	cfg := rocket.Config{Motor: *motor, Count: *count, Fins: *fins, Assist: *assist}
-	rep := rocket.Compute(cfg, []rocket.Load{{Mass: *payload, Height: 85}})
+	list, _ := parts.Load(parts.Dir())
+	solid, ok := parts.Motor(list, *motor)
+	if !ok {
+		fmt.Fprintf(os.Stderr, "unknown solid motor %q\n", *motor)
+		return 2
+	}
+	rep := rocket.Compute(cfg, &solid, []rocket.Load{{Mass: *payload, Height: 85}})
 	base := sim.NewCase(cfg, rep)
-	list := []*sim.Fault{nil}
+	cases := []*sim.Fault{nil}
 	if *only != "" {
 		*faults = true
 	}
 	if *faults {
-		list = nil
+		cases = nil
 		for i := range sim.Faults {
 			if (sim.Faults[i].ID != "one-dud" || *count > 1) && (*only == "" || *only == sim.Faults[i].ID) {
-				list = append(list, &sim.Faults[i])
+				cases = append(cases, &sim.Faults[i])
 			}
 		}
 	}
 	var jobs []sim.Job
-	for _, f := range list {
+	for _, f := range cases {
 		for i := range *n {
 			c := base
 			if *n > 1 {
@@ -146,7 +156,7 @@ func simulate(ctx context.Context, args []string) int {
 	})
 	bad := 0
 	if *faults {
-		for k, f := range list {
+		for k, f := range cases {
 			got, ok, hits := map[string]int{}, 0, []float64{}
 			for _, r := range res[k**n : (k+1)**n] {
 				got[r.Outcome]++
@@ -188,4 +198,49 @@ func simulate(ctx context.Context, args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// checkParts validates part folders, zip files and .eng files without storing them.
+func checkParts(args []string) int {
+	if len(args) == 0 {
+		fmt.Println("usage: hoplab part <folder, .zip, .eng or part.json> ...")
+		return 2
+	}
+	bad := 0
+	for _, a := range args {
+		list, err := inspect(a)
+		if err != nil {
+			fmt.Printf("%s: %v\n", a, err)
+			bad = 1
+		}
+		for _, p := range list {
+			fmt.Printf("%s: ok, %s %q, %g g, %g mm\n", a, p.Kind, p.Name.EN, p.Mass, p.Height)
+			if p.Motor != nil {
+				fmt.Printf("  %.1f Ns in %.2f s, %g g propellant, %g mm wide\n", p.Motor.Impulse(), p.Motor.BurnTime(), p.Motor.Propellant, p.Motor.Diameter)
+			}
+		}
+	}
+	return bad
+}
+
+func inspect(path string) ([]parts.Part, error) {
+	if i, err := os.Stat(path); err != nil {
+		return nil, err
+	} else if i.IsDir() {
+		p, err := parts.Read(os.DirFS(path), ".")
+		if err != nil {
+			return nil, err
+		}
+		return []parts.Part{p}, nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	dir, err := os.MkdirTemp("", "hoplab-part-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	return parts.Import(dir, path, data)
 }

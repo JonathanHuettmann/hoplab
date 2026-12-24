@@ -1,0 +1,19 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "zero-g",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#7b5ea7",
+  "mass": 40,
+  "height": 38,
+  "connection": "switch",
+  "name": {"en": "Free-fall box", "de": "Fallbox"},
+  "about": {"en": "Small chamber for reduced-gravity experiments, with a switched output.", "de": "Kleiner Raum für Versuche mit verringerter Schwere, mit Schaltausgang."},
+  "outputs": [
+    {
+      "id": "start",
+      "name": {"en": "Experiment", "de": "Versuch"}
+    }
+  ]
+}

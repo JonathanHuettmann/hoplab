@@ -86,7 +86,7 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
       { value: 'load', label: L('Beschleunigung', 'Acceleration'), unit: 'g' }, { value: 'battery', label: L('Akkuspannung', 'Battery voltage'), unit: 'V' }]
     const outputs: Option[] = []
     for (const p of project.payload) {
-      const m = info.modules.find(x => x.id === p.module)
+      const m = info.parts.find(x => x.id === p.module)
       if (!m) continue
       const n = (seen[m.id] = (seen[m.id] ?? 0) + 1), name = L(m.name) + (n > 1 ? ' ' + n : '')
       m.signals?.forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))

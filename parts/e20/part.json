@@ -1,0 +1,9 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "e20",
+  "version": "1",
+  "name": "AeroTech E20W",
+  "curve": "motor.eng",
+  "source": "https://www.thrustcurve.org"
+}

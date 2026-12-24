@@ -181,5 +181,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
   .charts { grid-template-columns: 1fr }.log ol { max-height: 220px }.count { position: fixed }
   .flights td, .flights th { padding: 7px 8px }
 }
+.field { display: grid; gap: 6px; font-weight: 600 }
+.import { width: 100%; height: auto; min-height: 60px; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-style: dashed; padding: 12px }.import small { font-weight: 400 }
+.build.dropping .import { border-color: var(--deep); outline: 3px solid color-mix(in srgb, var(--deep) 45%, transparent) }
+.own { margin: 0; padding: 0; list-style: none }.own li { display: flex; align-items: center; gap: 8px; padding: 4px 0 }.own span { flex: 1; font-weight: 600; line-height: 1.2 }.own small { display: block; font-weight: 400 }
 @media (max-width: 500px) { .top .name { display: none }.menu { margin-left: auto } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

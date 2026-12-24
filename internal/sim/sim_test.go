@@ -9,11 +9,14 @@ import (
 
 	"github.com/mainlydesign/hoplab/internal/onboard"
 	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/parts"
 )
 
 func base() Case {
 	c := rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}
-	return NewCase(c, rocket.Compute(c, []rocket.Load{{Mass: 100, Height: 85}}))
+	list, _ := parts.Load("")
+	m, _ := parts.Motor(list, "d9")
+	return NewCase(c, rocket.Compute(c, &m, []rocket.Load{{Mass: 100, Height: 85}}))
 }
 
 // Standing on its legs the model must stay where it is.

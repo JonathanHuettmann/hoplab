@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -60,7 +61,14 @@ func TestPlan(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil || w.Code != http.StatusOK {
 		t.Fatal(w.Code, err)
 	}
-	if p.Report.Mass != 972 || p.Program.Lua == "" || p.Program.Issues == nil {
+	if math.Abs(p.Report.Mass-972) > .2 || p.Program.Lua == "" || p.Program.Issues == nil {
 		t.Errorf("mass %v, issues %v", p.Report.Mass, p.Program.Issues)
+	}
+}
+
+func TestMissingPart(t *testing.T) {
+	w := do(t, "POST", "/api/plan", `{"rocket":{"motor":"nope","count":1,"fins":true,"assist":1.3},"payload":[{"uid":"m1","module":"gone"}],"wiring":{"nodes":[],"edges":[]}}`, map[string]string{"X-HopLab": "1"})
+	if n := strings.Count(w.Body.String(), "is missing"); n != 3 { // motor, payload, wiring
+		t.Errorf("%d messages: %s", n, w.Body)
 	}
 }

@@ -1,7 +1,0 @@
-{
-  "id": "own-board", "version": "1", "color": "#3f6b3a", "mass": 25, "height": 20, "connection": "serial",
-  "name": {"de": "Eigene Platine", "en": "Your own board"},
-  "about": {"de": "Arduino, ESP32 oder Raspberry Pi Pico. Schickt Werte als Zeile name=wert.", "en": "Arduino, ESP32 or Raspberry Pi Pico. Sends values as lines name=value."},
-  "outputs": [{"id": "out", "name": {"de": "Schaltausgang", "en": "Switched output"}}],
-  "signals": [{"id": "value", "name": {"de": "Messwert", "en": "Value"}, "unit": "", "sim": {"base": 10, "perMetre": 0.5, "noise": 0.3}}]
-}

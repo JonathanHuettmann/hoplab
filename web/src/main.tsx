@@ -23,8 +23,9 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const [opened, setOpened] = useState(0), [checkedKey, setCheckedKey] = useState(() => localStorage.getItem('hoplab-checked') ?? '')
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
   const file = useRef<HTMLInputElement>(null)
+  const reload = () => get<Info>('info').then(setInfo).catch(e => setError(e.message))
 
-  useEffect(() => { connect(); get<Info>('info').then(setInfo).catch(e => setError(e.message)) }, [])
+  useEffect(() => { connect(); reload() }, [])
   useEffect(() => { const f = () => setStep(step0()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { store(project) }, [project])
 
@@ -34,7 +35,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     let alive = true
     const id = setTimeout(() => post<Plan>('plan', project).then(p => alive && setPlan(p)).catch(() => {}), 80)
     return () => { alive = false; clearTimeout(id) }
-  }, [key]) // eslint-disable-line
+  }, [key, info]) // eslint-disable-line
 
   const change = (p: Partial<Project>) => setProject(o => ({ ...o, ...p }))
   const replace = (p: Project) => { setProject(p); setOpened(n => n + 1) }
@@ -60,7 +61,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     {online && kind === 'sim' && linked && step !== 'fly' && <a className="onpad" href="#fly">{L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
     <main>
       {!info && <p className="loading">{error || L('Lädt ...', 'Loading ...')}</p>}
-      {info && step === 'build' && <Build {...{ project, change, info, plan }} />}
+      {info && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
       {info && step === 'wire' && <Wire key={opened} {...{ project, change, info, plan }} />}
       {info && step === 'check' && <Check {...{ project, info, plan, fresh }} started={() => { setCheckedKey(key); localStorage.setItem('hoplab-checked', key) }} go={() => { location.hash = 'fly' }} />}
       {info && step === 'fly' && <Fly {...{ project, info, plan }} checked={passed} />}
@@ -69,7 +70,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
 }
 
 function Root() {
-  const [lang, set] = useState<Lang>(() => { const s = localStorage.getItem('hoplab-lang'); return s === 'de' || s === 'en' ? s : navigator.language.startsWith('de') ? 'de' : 'en' })
+  const [lang, set] = useState<Lang>(() => { const s = localStorage.getItem('hoplab-lang'); return s === 'de' ? 'de' : 'en' })
   useEffect(() => { document.documentElement.lang = lang; localStorage.setItem('hoplab-lang', lang) }, [lang])
   return <LangContext.Provider value={lang}><App setLang={set} /></LangContext.Provider>
 }

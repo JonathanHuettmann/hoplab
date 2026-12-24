@@ -6,13 +6,15 @@ export type Report = {
   parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; tipAngle: number
   propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; issues: Issue[]
 }
-export type Module = {
-  id: string; name: Text; about: Text; color: string; mass: number; height: number; connection: string; own: boolean
+export type Motor = { id: string; name: string; diameter: number; length: number; mass: number; propellant: number }
+/** A part in the open part format, see docs/part-format.md */
+export type HopPart = {
+  kind: 'payload' | 'solid-motor'; id: string; version: string; name: Text; about: Text; author?: string; license?: string; source?: string
+  color: string; mass: number; height: number; model?: string; connection?: string; own: boolean; motor?: Motor
   outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]
 }
-export type Motor = { id: string; name: string; mass: number; propellant: number }
 export type Info = {
-  version: string; system: string; simulator: boolean; motors: Motor[]; modules: Module[]; moduleProblems: string[]; moduleDir: string
+  version: string; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
   faults: { id: string; name: Text }[]; bay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
@@ -52,6 +54,13 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 }
 export const get = <T,>(path: string) => call<T>(path)
 export const post = <T,>(path: string, body: unknown = {}) => call<T>(path, body)
+
+export async function importPart(file: File): Promise<HopPart[]> {
+  const r = await fetch('/api/parts/import?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
+  const d = await r.json().catch(() => ({ error: r.statusText }))
+  if (!r.ok) throw new Error(d.error || r.statusText)
+  return d
+}
 
 export function save(name: string, content: string, type = 'text/plain') {
   const a = document.createElement('a')

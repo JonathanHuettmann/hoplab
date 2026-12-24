@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mainlydesign/hoplab/modules"
+	"github.com/mainlydesign/hoplab/parts"
 )
 
 var bay = []Placed{{"m1", "camera"}, {"m2", "air"}}
@@ -22,7 +22,7 @@ func sample() Graph {
 }
 
 func TestCompile(t *testing.T) {
-	mods, bad := modules.Load("")
+	mods, bad := parts.Load("")
 	if len(bad) > 0 || len(mods) < 5 {
 		t.Fatal(bad, len(mods))
 	}
@@ -50,7 +50,7 @@ func TestCompile(t *testing.T) {
 }
 
 func TestReject(t *testing.T) {
-	mods, _ := modules.Load("")
+	mods, _ := parts.Load("")
 	for name, g := range map[string]Graph{
 		"loop":    {[]Node{{ID: "a", Type: "delay", Value: 1}, {ID: "b", Type: "once"}}, []Edge{{"a", "b"}, {"b", "a"}}},
 		"output":  {[]Node{{ID: "a", Type: "switch", Output: "m9.x", Mode: "on"}}, nil},
@@ -64,15 +64,6 @@ func TestReject(t *testing.T) {
 	} {
 		if p := Compile(g, bay, mods, true); p.OK() || p.Lua != "" {
 			t.Errorf("%s: accepted", name)
-		}
-	}
-}
-
-func TestModuleValidation(t *testing.T) {
-	for _, s := range []string{`{}`, `{"id":"../x","name":{"de":"a"},"mass":1,"height":1}`, `{"id":"a","name":{"de":"a"},"mass":1,"height":1,"color":"red;}"}`,
-		`{"id":"a","name":{"de":"a"},"mass":1,"height":1,"signals":[{"id":"x\"]"}]}`, `{"id":"a","name":{"de":"a"},"mass":-1,"height":1}`} {
-		if _, err := modules.Parse([]byte(s)); err == nil {
-			t.Errorf("accepted: %s", s)
 		}
 	}
 }

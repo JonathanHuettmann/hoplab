@@ -15,7 +15,7 @@ import (
 
 	"github.com/mainlydesign/hoplab/internal/onboard"
 	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/modules"
+	"github.com/mainlydesign/hoplab/parts"
 )
 
 // Placed is a module in the payload bay. UID tells two modules of the same kind apart.
@@ -110,7 +110,7 @@ func quote(s string) string {
 }
 
 // Compile checks the diagram and generates the script. In simulated flights module values are generated instead of read.
-func Compile(g Graph, placed []Placed, mods []modules.Module, simulated bool) Program {
+func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Program {
 	p := Program{Issues: []rocket.Issue{}, Channels: []Channel{}}
 	add := func(level, de, en string) {
 		p.Issues = append(p.Issues, rocket.Issue{Level: level, Text: rocket.Text{DE: de, EN: en}, Area: "wire"})
@@ -128,12 +128,12 @@ func Compile(g Graph, placed []Placed, mods []modules.Module, simulated bool) Pr
 	counts := map[string]int{}
 	n := 0
 	for _, pl := range placed {
-		i := slices.IndexFunc(mods, func(m modules.Module) bool { return m.ID == pl.Module })
-		if i < 0 {
-			add("error", "Unbekanntes Modul: "+pl.Module, "Unknown module: "+pl.Module)
+		m := parts.Find(mods, parts.Payload, pl.Module)
+		if m == nil {
+			t := Missing(pl.Module)
+			add("error", t.DE, t.EN)
 			continue
 		}
-		m := mods[i]
 		counts[m.ID]++
 		suffix := ""
 		if counts[m.ID] > 1 {
@@ -394,4 +394,10 @@ end
 return start, 500
 `, defs.String(), setup, fires.String(), source, watch.String(), loop)
 	return p
+}
+
+// Missing is the message for a part that is not on this computer.
+func Missing(id string) rocket.Text {
+	return rocket.Text{EN: "A part of this project is missing: " + id + ". Import it or take it out of the payload bay.",
+		DE: "Ein Teil dieses Projekts fehlt: " + id + ". Importiere es oder nimm es aus dem Nutzlastfach."}
 }

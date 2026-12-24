@@ -17,7 +17,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const [cond, setCond] = useState({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
   const [replay, setReplay] = useState<number | null>(null), [playing, setPlaying] = useState(false), [cursor, setCursor] = useState<number | null>(null)
   const [ports, setPorts] = useState<string[] | null>(null)
-  const mods = useMemo(() => project.payload.map(p => info.modules.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
+  const mods = useMemo(() => project.payload.map(p => info.parts.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
   const stage = status?.stage, s = status?.state, usb = status?.kind === 'usb'
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])].filter(i => i.level === 'error')
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } }
@@ -76,7 +76,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
     if (e.kind === 'phase') return L(PHASES[e.text] ?? e.text)
     if (e.kind === 'payload') {
       const m = /^(\S+)\.(\S+) (on|off)$/.exec(e.text)
-      if (m) { const mod = info.modules.find(x => x.id === project.payload.find(p => p.uid === m[1])?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${L(mod.name)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
+      if (m) { const mod = info.parts.find(x => x.id === project.payload.find(p => p.uid === m[1])?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${L(mod.name)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
       if (e.text === 'recording on') return L('Aufzeichnung läuft', 'Recording')
       if (e.text === 'recording off') return L('Aufzeichnung beendet', 'Recording stopped')
     }
@@ -92,7 +92,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length])
 
   return <div className={'fly' + (status ? ' active' : '')}>
-    <View flying scene={scene} look={{ config: project.rocket, modules: mods, cutaway: false }} />
+    <View flying scene={scene} look={{ config: project.rocket, motor: info.parts.find(p => p.id === project.rocket.motor)?.motor, modules: mods, cutaway: false }} />
     {count !== null && <div className="count" role="status">{count}</div>}
 
     <section className="control">

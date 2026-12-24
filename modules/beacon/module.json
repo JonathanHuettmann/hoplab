@@ -1,6 +1,0 @@
-{
-  "id": "beacon", "version": "1", "color": "#d6a013", "mass": 9, "height": 10, "connection": "switch",
-  "name": {"de": "Blinklicht", "en": "Beacon"},
-  "about": {"de": "Helles Licht und Summer, damit ihr die Rakete wiederfindet.", "en": "Bright light and buzzer so you can find the rocket again."},
-  "outputs": [{"id": "light", "name": {"de": "Licht", "en": "Light"}}]
-}

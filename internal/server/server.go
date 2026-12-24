@@ -9,10 +9,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
@@ -25,7 +27,7 @@ import (
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/sim"
 	"github.com/mainlydesign/hoplab/internal/wiring"
-	"github.com/mainlydesign/hoplab/modules"
+	"github.com/mainlydesign/hoplab/parts"
 )
 
 // Project is everything a team sets up. The browser stores it and sends it along.
@@ -40,6 +42,7 @@ type Server struct {
 	Version string
 	ctx     context.Context
 	mu      sync.Mutex
+	files   sync.Mutex // imported parts
 	session *session
 	check   *check
 }
@@ -77,23 +80,35 @@ func (c *check) status() CheckStatus {
 	return s
 }
 
-// plan resolves modules and computes report and payload program.
+// plan resolves parts and computes report and payload program.
 func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
-	mods, _ := modules.Load(modules.Dir())
+	list, _ := parts.Load(parts.Dir())
 	var loads []rocket.Load
+	var missing []rocket.Issue
 	for _, pl := range p.Payload {
-		for _, m := range mods {
-			if m.ID == pl.Module {
-				loads = append(loads, rocket.Load{Name: m.Name, Mass: m.Mass, Height: m.Height})
-			}
+		if m := parts.Find(list, parts.Payload, pl.Module); m != nil {
+			loads = append(loads, rocket.Load{Name: m.Name, Mass: m.Mass, Height: m.Height})
+		} else {
+			missing = append(missing, rocket.Issue{Level: "error", Text: wiring.Missing(pl.Module), Area: "build"})
 		}
 	}
-	return rocket.Compute(p.Rocket, loads), wiring.Compile(p.Wiring, p.Payload, mods, simulated)
+	var motor *rocket.Motor
+	if m := parts.Find(list, parts.SolidMotor, p.Rocket.Motor); m != nil {
+		motor = m.Motor
+	}
+	rep := rocket.Compute(p.Rocket, motor, loads)
+	rep.Issues = append(rep.Issues, missing...)
+	return rep, wiring.Compile(p.Wiring, p.Payload, list, simulated)
 }
 
 func (p *Project) flight() (*sim.Flight, wiring.Program, []rocket.Issue) {
 	r, prog := p.plan(true)
-	issues := append(slices.Clone(r.Issues), prog.Issues...)
+	issues := slices.Clone(r.Issues)
+	for _, i := range prog.Issues { // a missing part shows up in both
+		if !slices.ContainsFunc(issues, func(o rocket.Issue) bool { return o.Text == i.Text }) {
+			issues = append(issues, i)
+		}
+	}
 	return &sim.Flight{Case: sim.NewCase(p.Rocket, r), Values: map[string]float64{"ASSIST": p.Rocket.Assist}, Scripts: map[string]string{"payload.lua": prog.Lua}}, prog, issues
 }
 
@@ -105,9 +120,50 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(ui))
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
-		mods, problems := modules.Load(modules.Dir())
-		reply(w, map[string]any{"version": s.Version, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(), "motors": rocket.Motors,
-			"modules": mods, "moduleProblems": problems, "moduleDir": modules.Dir(), "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}})
+		list, problems := parts.Load(parts.Dir())
+		reply(w, map[string]any{"version": s.Version, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
+			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}})
+	})
+	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
+		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, parts.MaxImport))
+		if err != nil {
+			problem(w, 413, errors.New("the file is larger than 30 MB"))
+			return
+		}
+		s.files.Lock()
+		defer s.files.Unlock()
+		list, err := parts.Import(parts.Dir(), r.URL.Query().Get("name"), data)
+		if err != nil {
+			problem(w, 400, err)
+			return
+		}
+		reply(w, list)
+	})
+	mux.HandleFunc("POST /api/parts/remove", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			ID string `json:"id"`
+		}
+		if !read(w, r, &q) {
+			return
+		}
+		s.files.Lock()
+		defer s.files.Unlock()
+		if err := parts.Remove(parts.Dir(), q.ID); err != nil {
+			problem(w, 400, err)
+			return
+		}
+		reply(w, true)
+	})
+	mux.HandleFunc("GET /api/parts/{id}/model", func(w http.ResponseWriter, r *http.Request) {
+		list, _ := parts.Load(parts.Dir())
+		i := slices.IndexFunc(list, func(p parts.Part) bool { return p.ID == r.PathValue("id") && p.Own && p.Model != "" })
+		if i < 0 {
+			problem(w, 404, errors.New("this part has no 3D model"))
+			return
+		}
+		w.Header().Set("Content-Type", "model/stl")
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, filepath.Join(parts.Dir(), list[i].ID, list[i].Model))
 	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var p Project

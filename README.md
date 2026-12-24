@@ -33,22 +33,14 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 
 Build, Wire and the USB display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
-## Your own payload module
+## Your own parts
 
-Create a folder with a `module.json`. HopLab shows where your module folder is (Build, "Create your own module").
+Drop a file into Build, "Import parts":
 
-```json
-{
-  "id": "my-sensor", "version": "1", "color": "#2f7f86", "mass": 18, "height": 16, "connection": "serial",
-  "name": {"de": "Mein Sensor", "en": "My sensor"},
-  "about": {"de": "Misst Licht.", "en": "Measures light."},
-  "outputs": [{"id": "led", "name": {"de": "LED", "en": "LED"}}],
-  "signals": [{"id": "lux", "name": {"de": "Licht", "en": "Light"}, "unit": "lx", "sim": {"base": 800, "perMetre": 2, "noise": 10}}]
-}
-```
+- **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
+- **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
-`mass` in g, `height` in mm. A module with signals sends them to the rocket as text lines at 115200 baud, for example `lux=812.5`.
-`sim` replaces the sensor in simulated flights. Outputs switch between 1000 and 2000 µs PWM.
+`hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
 
 ## How it is built
 
@@ -60,7 +52,7 @@ Create a folder with a `module.json`. HopLab shows where your module folder is (
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
 | `internal/link` | MAVLink connection |
 | `internal/server` | local web server, reachable from this computer only |
-| `modules` | built-in payload modules |
+| `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |
 
 **Safety boundary:** wiring can read values, switch payload outputs, record and report. It cannot reach propulsion, ignition or the parachute.

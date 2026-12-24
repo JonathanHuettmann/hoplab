@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package rocket describes the rocket and derives mass, balance and expected performance.
-// Dimensions and masses follow the concept drawing (zeichnungen/prototyp.py), draft D.
+// Dimensions and masses follow the concept drawing, draft D.
 package rocket
 
-import "math"
+import (
+	"encoding/json"
+	"math"
+)
 
 const (
 	G   = 9.81
@@ -20,39 +23,50 @@ const (
 	BayFloor     = 699.0 // mm above ground
 	BayHeight    = 85.0  // mm
 	BayMass      = 100.0 // g
+	MountLength  = 80.0  // mm, space for solid motors
+	MountRadius  = 32.0  // mm
 	BatteryWh    = 1.5 * 14.8
 	Volts        = 14.8
 	Efficiency   = 0.55 // overall, assumption
 )
 
-// Text is a message in all supported languages.
+// Text is a message in all supported languages. English is the base language.
 type Text struct {
-	DE string `json:"de"`
 	EN string `json:"en"`
+	DE string `json:"de"`
 }
 
-// Motor is a commercial solid motor. Curves: thrustcurve.org.
+// UnmarshalJSON accepts plain English text or an object with translations.
+func (t *Text) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		if err := json.Unmarshal(data, &t.EN); err != nil {
+			return err
+		}
+		t.DE = t.EN
+		return nil
+	}
+	type plain Text
+	if err := json.Unmarshal(data, (*plain)(t)); err != nil {
+		return err
+	}
+	if t.EN == "" {
+		t.EN = t.DE
+	}
+	if t.DE == "" {
+		t.DE = t.EN
+	}
+	return nil
+}
+
+// Motor is a commercial solid motor.
 type Motor struct {
 	ID         string       `json:"id"`
 	Name       string       `json:"name"`
+	Diameter   float64      `json:"diameter"`   // mm
+	Length     float64      `json:"length"`     // mm
 	Mass       float64      `json:"mass"`       // g
 	Propellant float64      `json:"propellant"` // g
-	Curve      [][2]float64 `json:"-"`
-}
-
-var Motors = []Motor{
-	{"d9", "Klima D9-P", 27, 16.1, [][2]float64{{0, 0}, {.04, 2.111}, {.116, 9.685}, {.213, 25}, {.286, 15.738}, {.329, 12.472},
-		{.369, 10.67}, {.42, 9.713}, {.495, 9.178}, {.597, 8.896}, {1.711, 8.925}, {1.826, 8.699}, {1.917, 8.052}, {1.975, 6.954}, {2.206, 1.07}, {2.242, 0}}},
-	{"e20", "AeroTech E20W", 49, 16.2, [][2]float64{{0, 0}, {.05, 20}, {.12, 34}, {.3, 33}, {.9, 24.8}, {1.4, 8.7}, {1.6, 0}}}, // simple curve from the published key figures
-}
-
-func MotorByID(id string) (Motor, bool) {
-	for _, m := range Motors {
-		if m.ID == id {
-			return m, true
-		}
-	}
-	return Motor{}, false
+	Curve      [][2]float64 `json:"curve"`      // s, N
 }
 
 // Thrust returns the thrust in N at t seconds after ignition.
@@ -76,16 +90,17 @@ func (m Motor) Impulse() float64 {
 	return s
 }
 
-// Offsets returns the position of every motor relative to the centre line, in m.
-func Offsets(n int) [][2]float64 {
+// Offsets returns the position of n motors with a diameter in mm relative to the centre line, in m.
+func Offsets(n int, diameter float64) [][2]float64 {
+	space := (diameter + 3) / 1000 // between two axes
 	switch n {
 	case 2:
-		return [][2]float64{{0, .0105}, {0, -.0105}}
+		return [][2]float64{{0, space / 2}, {0, -space / 2}}
 	case 3:
 		o := make([][2]float64, 3)
 		for i := range o {
 			a := float64(i) * 2 * math.Pi / 3
-			o[i] = [2]float64{.0125 * math.Cos(a), .0125 * math.Sin(a)}
+			o[i] = [2]float64{space / math.Sqrt(3) * math.Cos(a), space / math.Sqrt(3) * math.Sin(a)}
 		}
 		return o
 	}
@@ -137,6 +152,7 @@ type Report struct {
 	HoverPower  float64 `json:"hoverPower"` // W
 	HoverTime   float64 `json:"hoverTime"`  // s, 80 % of the battery
 	Issues      []Issue `json:"issues"`
+	Motor       Motor   `json:"-"`
 }
 
 func HoverPower(massKg float64) float64 {
@@ -153,13 +169,14 @@ func Throttle(share float64) float64 {
 	return (-.35 + math.Sqrt(.35*.35+4*.65*share)) / 1.3
 }
 
-// Compute derives the report for a configuration.
-func Compute(c Config, loads []Load) Report {
-	m, ok := MotorByID(c.Motor)
+// Compute derives the report for a configuration. The motor is nil if the part is missing.
+func Compute(c Config, motor *Motor, loads []Load) Report {
 	r := Report{}
-	if !ok {
-		m = Motors[0]
-		r.add("error", "build", "Unbekannter Feststoffmotor.", "Unknown solid motor.")
+	m := Motor{Name: "?", Diameter: 18, Length: 70, Mass: 27, Propellant: 16, Curve: [][2]float64{{0, 0}, {.1, 10}, {2, 0}}}
+	if motor != nil {
+		m = *motor
+	} else {
+		r.add("error", "build", "Der Feststoffmotor dieses Projekts fehlt. Importiere ihn oder wähle einen anderen.", "The solid motor of this project is missing. Import it or choose another one.")
 	}
 	if c.Count < 1 || c.Count > 3 {
 		c.Count = min(3, max(1, c.Count))
@@ -171,18 +188,18 @@ func Compute(c Config, loads []Load) Report {
 	}
 	n := float64(c.Count)
 	r.Parts = []Part{
-		{Text{"Spitze", "Nose cone"}, 28, 835, .12}, {Text{"Rumpfrohr", "Body tube"}, 85, 420, .54},
-		{Text{"Notfallschirm", "Emergency parachute"}, 50, 600, .13}, {Text{"GPS und Funk", "GPS and radio"}, 20, 640, .04},
-		{Text{"Flugregler", "Flight controller"}, 7, 497, .01}, {Text{"Akku 4S 1500 mAh", "Battery 4S 1500 mAh"}, 174, 415, .076},
-		{Text{"Motorregler", "Motor controller"}, 20, 305, .01}, {Text{"Träger und Hitzeschott", "Frame and heat shield"}, 80, 260, .2},
-		{Text{"4 Motoren mit Propellern", "4 motors with propellers"}, 150, 349, .02}, {Text{"Auslegerkreuz", "Arm cross"}, 60, 331, .01},
-		{Text{"4 Landebeine", "4 landing legs"}, 130, 140, .24}, {Text{"Abstandssensor", "Range sensor"}, 5, 100, 0},
-		{Text{"Nutzlastfach", "Payload bay"}, 35, 735, .1}, {Text{"Kabel und Stecker", "Cables and connectors"}, 45, 350, .3},
+		{Text{"Nose cone", "Spitze"}, 28, 835, .12}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54},
+		{Text{"Emergency parachute", "Notfallschirm"}, 50, 600, .13}, {Text{"GPS and radio", "GPS und Funk"}, 20, 640, .04},
+		{Text{"Flight controller", "Flugregler"}, 7, 497, .01}, {Text{"Battery 4S 1500 mAh", "Akku 4S 1500 mAh"}, 174, 415, .076},
+		{Text{"Motor controller", "Motorregler"}, 20, 305, .01}, {Text{"Frame and heat shield", "Träger und Hitzeschott"}, 80, 260, .2},
+		{Text{"4 motors with propellers", "4 Motoren mit Propellern"}, 150, 349, .02}, {Text{"Arm cross", "Auslegerkreuz"}, 60, 331, .01},
+		{Text{"4 landing legs", "4 Landebeine"}, 130, 140, .24}, {Text{"Range sensor", "Abstandssensor"}, 5, 100, 0},
+		{Text{"Payload bay", "Nutzlastfach"}, 35, 735, .1}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3},
 	}
 	if c.Fins {
-		r.Parts = append(r.Parts, Part{Text{"4 Heckflossen", "4 tail fins"}, 24, 185, .06})
+		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 24, 185, .06})
 	}
-	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 185, .07})
+	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 1000*NozzleHeight + m.Length/2, m.Length / 1000})
 	z := BayFloor
 	for _, l := range loads {
 		r.Parts = append(r.Parts, Part{l.Name, l.Mass, z + l.Height/2, l.Height / 1000})
@@ -190,7 +207,7 @@ func Compute(c Config, loads []Load) Report {
 		r.PayloadMass += l.Mass
 	}
 	r.PayloadUsed = z - BayFloor
-	r.Propellant = m.Propellant * n
+	r.Propellant, r.Motor = m.Propellant*n, m
 	for _, p := range r.Parts {
 		r.Mass += p.Mass
 		r.CG += p.Mass * p.Height
@@ -219,17 +236,20 @@ func Compute(c Config, loads []Load) Report {
 }
 
 func (r *Report) add(level, area, de, en string) {
-	r.Issues = append(r.Issues, Issue{level, Text{de, en}, area})
+	r.Issues = append(r.Issues, Issue{level, Text{EN: en, DE: de}, area})
 }
 
 func (r *Report) check(c Config, m Motor) {
+	if o := Offsets(c.Count, m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
+		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 80 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 80 mm long, together up to 64 mm wide).")
+	}
 	if r.PayloadMass > BayMass {
 		r.add("error", "build", "Die Nutzlast ist schwerer als 100 g.", "The payload is heavier than 100 g.")
 	}
 	if r.PayloadUsed > BayHeight {
 		r.add("error", "build", "Die Module sind zusammen höher als das Nutzlastfach (85 mm).", "The modules are taller than the payload bay (85 mm).")
 	}
-	strong := c.Assist > 1.4 || c.Count > 1 || c.Motor == "e20"
+	strong := c.Assist > 1.4 || c.Count > 1 || m.Impulse()/m.BurnTime() > 12
 	if !c.Fins && strong {
 		r.add("error", "build", "Mit so viel Schub braucht die Rakete Heckflossen, sonst kippt sie bei Wind um.", "With this much thrust the rocket needs tail fins, otherwise wind can tip it over.")
 	} else if !c.Fins {

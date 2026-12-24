@@ -1,6 +1,0 @@
-{
-  "id": "camera", "version": "1", "color": "#2b3a42", "mass": 32, "height": 26, "connection": "switch",
-  "name": {"de": "Kamera", "en": "Camera"},
-  "about": {"de": "Zeichnet selbst auf und bekommt Auslöser von der Rakete.", "en": "Records on its own and gets its trigger from the rocket."},
-  "outputs": [{"id": "shutter", "name": {"de": "Auslöser", "en": "Shutter"}}, {"id": "video", "name": {"de": "Video", "en": "Video"}}]
-}

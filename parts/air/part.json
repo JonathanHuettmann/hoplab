@@ -1,0 +1,45 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "air",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#2f7f86",
+  "mass": 18,
+  "height": 16,
+  "connection": "serial",
+  "name": {"en": "Air sensor", "de": "Luftsensor"},
+  "about": {"en": "Measures temperature, humidity and CO2.", "de": "Misst Temperatur, Luftfeuchte und CO2."},
+  "signals": [
+    {
+      "id": "temp",
+      "name": {"en": "Temperature", "de": "Temperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 14,
+        "perMetre": -0.0065,
+        "noise": 0.1
+      }
+    },
+    {
+      "id": "hum",
+      "name": {"en": "Humidity", "de": "Luftfeuchte"},
+      "unit": "%",
+      "sim": {
+        "base": 62,
+        "perMetre": -0.05,
+        "noise": 0.4
+      }
+    },
+    {
+      "id": "co2",
+      "name": {"en": "CO2", "de": "CO2"},
+      "unit": "ppm",
+      "sim": {
+        "base": 428,
+        "perMetre": -0.12,
+        "noise": 1.5
+      }
+    }
+  ]
+}

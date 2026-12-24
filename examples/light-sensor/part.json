@@ -1,0 +1,41 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "light-sensor",
+  "version": "1",
+  "name": {
+    "en": "Light sensor",
+    "de": "Lichtsensor"
+  },
+  "about": {
+    "en": "Measures brightness during the flight.",
+    "de": "Misst die Helligkeit im Flug."
+  },
+  "license": "CERN-OHL-S-2.0",
+  "color": "#c98a1b",
+  "mass": 18,
+  "height": 16,
+  "model": "case.stl",
+  "connection": "serial",
+  "outputs": [
+    {
+      "id": "led",
+      "name": "LED"
+    }
+  ],
+  "signals": [
+    {
+      "id": "lux",
+      "name": {
+        "en": "Light",
+        "de": "Licht"
+      },
+      "unit": "lx",
+      "sim": {
+        "base": 800,
+        "perMetre": 2,
+        "noise": 10
+      }
+    }
+  ]
+}

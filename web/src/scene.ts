@@ -2,10 +2,11 @@
 // 3D view of the rocket. Dimensions follow the concept drawing, in metres. three.js: x east, y up, z south.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { Module, RocketConfig } from './api'
+import { STLLoader } from 'three/addons/loaders/STLLoader.js'
+import type { HopPart, Motor, RocketConfig } from './api'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
-export type Look = { config: RocketConfig; modules: Module[]; cutaway: boolean; selected?: number }
+export type Look = { config: RocketConfig; motor?: Motor; modules: HopPart[]; cutaway: boolean; selected?: number }
 
 const R = 0.035, ORANGE = 0xfe3a04
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
@@ -148,8 +149,29 @@ export class RocketScene {
     this.chute.visible = false
   }
 
+  private look?: Look
+  private models = new Map<string, THREE.BufferGeometry | null>()
+
+  /** 3D model of a part in metres, standing centred on its base. Loads in the background, then builds the rocket again. */
+  private model(p: HopPart) {
+    const key = p.id + ' ' + p.version
+    if (!this.models.has(key)) {
+      this.models.set(key, null)
+      new STLLoader().load(`/api/parts/${p.id}/model`, g => {
+        g.rotateX(-Math.PI / 2); g.scale(0.001, 0.001, 0.001); g.computeVertexNormals(); g.computeBoundingBox()
+        const b = g.boundingBox!
+        g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2)
+        this.models.set(key, g)
+        if (this.look) this.build(this.look)
+      }, undefined, () => { /* the plain cylinder stays */ })
+    }
+    return this.models.get(key)?.clone()
+  }
+
   /** Rebuilds the model for a configuration. */
-  build({ config, modules, cutaway, selected }: Look) {
+  build(look: Look) {
+    const { config, motor, modules, cutaway, selected } = look
+    this.look = look
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
     this.body.clear(); this.props = []
     const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
@@ -186,16 +208,18 @@ export class RocketScene {
     modules.forEach((m, i) => {
       const h = m.height / 1000
       if (cutaway) {
-        const o = add(new THREE.CylinderGeometry(0.03, 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
+        const own = m.model ? this.model(m) : undefined
+        const o = own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(0.03, 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
         if (i === selected) { (o.material as THREE.MeshStandardMaterial).emissive.set(m.color); (o.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.45 }
       }
       y += h
     })
 
     // Solid motors, see rocket.Offsets
-    const off = config.count === 2 ? [[0, 0.0105], [0, -0.0105]] : config.count === 3 ? [0, 1, 2].map(i => [0.0125 * Math.cos((i * 2 * Math.PI) / 3), 0.0125 * Math.sin((i * 2 * Math.PI) / 3)]) : [[0, 0]]
+    const D = (motor?.diameter ?? 18) / 1000, len = (motor?.length ?? 70) / 1000, space = D + 0.003
+    const off = config.count === 2 ? [[0, space / 2], [0, -space / 2]] : config.count === 3 ? [0, 1, 2].map(i => [(space / Math.sqrt(3)) * Math.cos((i * 2 * Math.PI) / 3), (space / Math.sqrt(3)) * Math.sin((i * 2 * Math.PI) / 3)]) : [[0, 0]]
     for (const [n, e] of off) {
-      add(new THREE.CylinderGeometry(0.009, 0.009, 0.07, 24), mat('#c9853d'), 0.182, e, -n)
+      add(new THREE.CylinderGeometry(D / 2, D / 2, len, 24), mat('#c9853d'), 0.147 + len / 2, e, -n)
       add(new THREE.CylinderGeometry(0.004, 0.006, 0.006, 20), carbon(), 0.146, e, -n)
     }
 

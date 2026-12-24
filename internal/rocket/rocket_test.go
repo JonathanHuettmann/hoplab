@@ -1,12 +1,23 @@
-package rocket
+package rocket_test
 
 import (
 	"math"
 	"testing"
+
+	. "github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/parts"
 )
 
+func motor(id string) *Motor {
+	list, _ := parts.Load("")
+	if m, ok := parts.Motor(list, id); ok {
+		return &m
+	}
+	return nil
+}
+
 func TestDraftD(t *testing.T) {
-	r := Compute(Config{"d9", 1, true, 1.3}, []Load{{Mass: 100, Height: 85}})
+	r := Compute(Config{"d9", 1, true, 1.3}, motor("d9"), []Load{{Mass: 100, Height: 85}})
 	if math.Abs(r.Mass-1040) > .5 || math.Abs(r.CG-404) > 1.5 {
 		t.Fatalf("mass %.1f g, CG %.1f mm: does not match the drawing (1040 g, 404 mm)", r.Mass, r.CG)
 	}
@@ -30,7 +41,7 @@ func TestLimits(t *testing.T) {
 		"no fins": {Config{"d9", 1, false, 1.5}, nil}, "count": {Config{"d9", 9, true, 1}, nil}, "motor": {Config{"x", 1, true, 1}, nil}, "assist": {Config{"d9", 1, true, 9}, nil},
 	} {
 		found := false
-		for _, i := range Compute(tc.c, tc.l).Issues {
+		for _, i := range Compute(tc.c, motor(tc.c.Motor), tc.l).Issues {
 			found = found || i.Level == "error"
 		}
 		if !found {
@@ -41,7 +52,7 @@ func TestLimits(t *testing.T) {
 
 func TestImpulse(t *testing.T) {
 	for id, want := range map[string]float64{"d9": 20, "e20": 35} {
-		m, _ := MotorByID(id)
+		m := motor(id)
 		if math.Abs(m.Impulse()-want) > 1.5 {
 			t.Errorf("%s: %.1f Ns, want about %.0f", id, m.Impulse(), want)
 		}
