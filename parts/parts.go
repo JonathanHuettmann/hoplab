@@ -28,7 +28,12 @@ const (
 	Format     = "hoplab-part/0.1"
 	Payload    = "payload"
 	SolidMotor = "solid-motor"
+	Battery    = "battery"
+	Drive      = "propeller-drive"
+	Legs       = "legs"
 )
+
+var kinds = []string{Payload, SolidMotor, Battery, Drive, Legs}
 
 type Output struct {
 	ID   string      `json:"id"`
@@ -107,6 +112,11 @@ type Part struct {
 	Curve string        `json:"curve,omitempty"`
 	Motor *rocket.Motor `json:"motor,omitempty"` // read from the curve file
 
+	// battery, propeller-drive, legs
+	Battery *rocket.Battery `json:"battery,omitempty"`
+	Drive   *rocket.Drive   `json:"drive,omitempty"`
+	Legs    *rocket.Legs    `json:"legs,omitempty"`
+
 	Own bool `json:"own"` // from the user's folder
 }
 
@@ -152,7 +162,18 @@ func Read(f fs.FS, dir string) (Part, error) {
 			return p, fmt.Errorf("the file %s is missing", p.Model)
 		}
 	}
+	for kind, there := range map[string]bool{Battery: p.Battery != nil, Drive: p.Drive != nil, Legs: p.Legs != nil} {
+		if there != (p.Kind == kind) {
+			return p, fmt.Errorf("a part of kind %s needs its own section, and only that one", p.Kind)
+		}
+	}
 	switch p.Kind {
+	case Battery:
+		return p, p.checkBattery()
+	case Drive:
+		return p, p.checkDrive()
+	case Legs:
+		return p, p.checkLegs()
 	case Payload:
 		return p, p.checkPayload()
 	case SolidMotor:
@@ -172,7 +193,66 @@ func Read(f fs.FS, dir string) (Part, error) {
 		p.Motor, p.Mass, p.Height = &m, m.Mass, m.Length
 		return p, nil
 	}
-	return p, fmt.Errorf("kind %q: this version knows %s and %s", p.Kind, Payload, SolidMotor)
+	return p, fmt.Errorf("kind %q: this version knows %s", p.Kind, strings.Join(kinds, ", "))
+}
+
+// within reports the first value outside its range.
+func within(list ...limit) error {
+	for _, x := range list {
+		if !(x.v >= x.low && x.v <= x.high) {
+			return fmt.Errorf("%s must be between %g and %g", x.name, x.low, x.high)
+		}
+	}
+	return nil
+}
+
+type limit = struct {
+	name         string
+	v, low, high float64
+}
+
+func (p *Part) checkBattery() error {
+	b := p.Battery
+	b.Name, b.Mass, b.Height = p.Name, p.Mass, p.Height
+	return within(limit{"mass (g)", p.Mass, 10, 2000}, limit{"height (mm)", p.Height, 10, 300}, limit{"cells", float64(b.Cells), 1, 14}, limit{"capacity (mAh)", b.Capacity, 100, 30000},
+		limit{"maxCurrent (A)", b.MaxCurrent, 1, 1000}, limit{"width (mm)", b.Width, 5, 200}, limit{"depth (mm)", b.Depth, 5, 200})
+}
+
+func (p *Part) checkDrive() error {
+	d := p.Drive
+	d.Name, d.Mass = p.Name, p.Mass
+	if err := within(limit{"mass (g)", p.Mass, 2, 200}, limit{"diameter (mm)", d.Diameter, 50, 180}, limit{"pitch (mm)", d.Pitch, 10, 250}, limit{"kv", d.KV, 100, 10000}); err != nil {
+		return err
+	}
+	if len(d.Tests) == 0 || len(d.Tests) > 12 {
+		return errors.New("tests: 1 to 12 thrust tests are needed")
+	}
+	for i, t := range d.Tests {
+		if t.Cells < 1 || t.Cells > 14 || slices.ContainsFunc(d.Tests[:i], func(o rocket.Test) bool { return o.Cells == t.Cells }) {
+			return errors.New("tests: cells must be between 1 and 14, one test for each number")
+		}
+		if len(t.Rows) == 0 || len(t.Rows) > 50 || t.Rows[len(t.Rows)-1][0] != 100 {
+			return errors.New("tests: rows must end with 100 % throttle")
+		}
+		last := [4]float64{}
+		for _, r := range t.Rows {
+			if err := within(limit{"thrust (g)", r[1], 1, 20000}, limit{"voltage (V)", r[2], 1, 70}, limit{"current (A)", r[3], .01, 500}); err != nil {
+				return fmt.Errorf("tests: %w", err)
+			}
+			if r[0] <= last[0] || r[1] <= last[1] {
+				return errors.New("tests: throttle and thrust must rise from row to row")
+			}
+			last = r
+		}
+	}
+	return nil
+}
+
+func (p *Part) checkLegs() error {
+	l := p.Legs
+	l.Name, l.Mass = p.Name, p.Mass
+	return within(limit{"mass (g)", p.Mass, 5, 1000}, limit{"radius (mm)", l.Radius, 80, 600}, limit{"clearance (mm)", l.Clearance, 110, 400},
+		limit{"stiffness (N/m)", l.Stiffness, 100, 10000}, limit{"damping (N s/m)", l.Damping, 0, 200})
 }
 
 func (p *Part) checkPayload() error {
@@ -296,6 +376,29 @@ func Find(list []Part, kind, id string) *Part {
 		}
 	}
 	return nil
+}
+
+// Kit looks up the parts of a rocket. Those left open are the standard ones.
+func Kit(list []Part, c rocket.Config) (k rocket.Kit) {
+	or := func(id, standard string) string {
+		if id == "" {
+			return standard
+		}
+		return id
+	}
+	if p := Find(list, SolidMotor, c.Motor); p != nil {
+		k.Motor = p.Motor
+	}
+	if p := Find(list, Battery, or(c.Battery, rocket.StandardBattery)); p != nil {
+		k.Battery = p.Battery
+	}
+	if p := Find(list, Drive, or(c.Drive, rocket.StandardDrive)); p != nil {
+		k.Drive = p.Drive
+	}
+	if p := Find(list, Legs, or(c.Legs, rocket.StandardLegs)); p != nil {
+		k.Legs = p.Legs
+	}
+	return k
 }
 
 // Motor returns the solid motor with an id.

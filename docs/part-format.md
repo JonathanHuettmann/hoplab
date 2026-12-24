@@ -45,7 +45,7 @@ The limit is 30 MB per file to import. Importing the same `id` again replaces th
 | Field | Required | Meaning |
 |---|---|---|
 | `format` | yes | `hoplab-part/0.1` |
-| `kind` | yes | `payload` or `solid-motor` |
+| `kind` | yes | `payload`, `solid-motor`, `battery`, `propeller-drive` or `legs` |
 | `id` | yes | lower-case letters, digits, hyphens, up to 40 characters. Start with your team to stay unique: `tu-berlin-light-sensor` |
 | `version` | yes | any text |
 | `name`, `about` | name | English text, or translations: `{"en": "Light sensor", "de": "Lichtsensor"}` |
@@ -78,12 +78,51 @@ Outputs and signals appear in Wire. The part sends signals as text lines with 11
 `curve` names a file in the RASP `.eng` format that most rocket programs use. Diameter, length, mass, propellant and thrust come from this file, so do not repeat them.
 HopLab checks whether the motor fits the mount (80 mm long, 64 mm wide in total) and whether the rocket stays controllable.
 
+## `battery`
+
+```json
+{"format": "hoplab-part/0.1", "kind": "battery", "id": "my-battery", "version": "1", "name": "Battery 4S 1500 mAh",
+ "mass": 174, "height": 76, "battery": {"cells": 4, "capacity": 1500, "maxCurrent": 195, "width": 36, "depth": 33}}
+```
+
+`height` is the longest side, which points along the rocket. `cells` are in series, `capacity` is in mAh, `maxCurrent` is the continuous current in A (capacity in Ah times the C rating), `width` and `depth` are in mm.
+The compartment takes 110 mm of length and 64 mm across the diagonal.
+
+## `propeller-drive`
+
+One motor with its propeller. The rocket carries four of them. The interesting part is the thrust test: motor makers publish such tables, and a test bench gives better ones.
+
+```json
+{"format": "hoplab-part/0.1", "kind": "propeller-drive", "id": "my-drive", "version": "1", "name": "Motor 2207 with 5.1 inch propeller",
+ "mass": 37.5, "drive": {"diameter": 129, "pitch": 91.4, "kv": 2450, "estimate": false,
+  "tests": [{"cells": 4, "rows": [[50, 530, 15.96, 9.0], [75, 939, 15.39, 21.6], [100, 1264, 14.61, 37.3]]}]}}
+```
+
+| Field | Meaning |
+|---|---|
+| `mass` | g, one motor with cable, propeller and nut |
+| `diameter`, `pitch` | propeller in mm. A 5.1 x 3.6 inch propeller has 129 and 91.4 |
+| `kv` | turns per minute and volt |
+| `tests` | one table for each number of battery cells. Rows: throttle in %, thrust in g, voltage in V, current in A. The last row is full throttle |
+| `estimate` | `true` if the table is not measured. HopLab says so |
+
+HopLab calculates thrust reserve, hover time, arm length, top speed and the control settings from this. It refuses a battery for which there is no test.
+
+## `legs`
+
+```json
+{"format": "hoplab-part/0.1", "kind": "legs", "id": "my-legs", "version": "1", "name": "Wide landing legs",
+ "mass": 165, "legs": {"radius": 340, "clearance": 180, "stiffness": 900, "damping": 14}}
+```
+
+`mass` is for all four legs. `radius` goes from the centre line to a foot, `clearance` from the ground to the nozzle, both in mm. `stiffness` (N/m) and `damping` (N s/m) are per leg.
+
 ## Not covered yet
 
 | Next | Idea |
 |---|---|
-| Batteries, propeller drives, electronics | mass, capacity, measured thrust table |
-| Body tubes, nose cones, fins, legs | dimensions, so other airframes than ours can be built |
+| Electronics, parachutes | mass, size, connections |
+| Body tubes, nose cones, fins | dimensions, so other airframes than ours can be built |
 | Import from [OpenRocket](https://openrocket.info) | read `.ork` designs and component databases |
 | Bill of materials, printing notes | reuse [Open Know-How](https://www.internetofproduction.org/openknowhow) instead of inventing fields |
 | Public part library | a repository where teams share parts through pull requests |

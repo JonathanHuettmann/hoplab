@@ -1,0 +1,37 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-2207-5in",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#555f66",
+  "mass": 37.5,
+  "source": "https://www.fpv24.com/de/iflight/iflight-xing-e-2207-pro-2450kv-4s-racing-motor",
+  "name": {
+    "en": "Motor 2207 with 5.1 inch propeller",
+    "de": "Motor 2207 mit 5,1-Zoll-Propeller"
+  },
+  "about": {
+    "en": "iFlight Xing E Pro 2207 2450KV with Gemfan 5.1 x 3.6. The standard drive. Its thrust is a careful estimate until our test bench has run.",
+    "de": "iFlight Xing E Pro 2207 2450KV mit Gemfan 5,1 x 3,6. Der Standardantrieb. Der Schub ist vorsichtig geschätzt, bis unser Prüfstand gelaufen ist."
+  },
+  "drive": {
+    "diameter": 129,
+    "pitch": 91.4,
+    "kv": 2450,
+    "estimate": true,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 462, 15.96, 7.3],
+          [60.0, 601, 15.78, 11.0],
+          [70.0, 753, 15.51, 15.4],
+          [80.0, 890, 15.25, 20.2],
+          [90.0, 1006, 14.98, 24.9],
+          [100.0, 1100, 14.61, 30.3]
+        ]
+      }
+    ]
+  }
+}

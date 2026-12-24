@@ -132,6 +132,9 @@ func simulate(ctx context.Context, args []string) int {
 	count := fs.Int("count", 1, "number of solid motors")
 	fins := fs.Bool("fins", true, "tail fins")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
+	battery := fs.String("battery", rocket.StandardBattery, "id of the battery")
+	drive := fs.String("drive", rocket.StandardDrive, "id of the propeller drive")
+	legs := fs.String("legs", rocket.StandardLegs, "id of the landing legs")
 	payload := fs.Float64("payload", 100, "payload in g")
 	faults := fs.Bool("faults", false, "fly every failure case, n times each")
 	only := fs.String("fault", "", "fly only this failure case")
@@ -139,14 +142,21 @@ func simulate(ctx context.Context, args []string) int {
 	asJSON := fs.Bool("json", false, "print every result as JSON")
 	fs.Parse(args)
 
-	cfg := rocket.Config{Motor: *motor, Count: *count, Fins: *fins, Assist: *assist}
+	cfg := rocket.Config{Motor: *motor, Count: *count, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs}
 	list, _ := parts.Load(parts.Dir())
-	solid, ok := parts.Motor(list, *motor)
-	if !ok {
-		fmt.Fprintf(os.Stderr, "unknown solid motor %q\n", *motor)
-		return 2
+	kit := parts.Kit(list, cfg)
+	for id, missing := range map[*string]bool{motor: kit.Motor == nil, battery: kit.Battery == nil, drive: kit.Drive == nil, legs: kit.Legs == nil} {
+		if missing {
+			fmt.Fprintf(os.Stderr, "unknown part %q\n", *id)
+			return 2
+		}
 	}
-	rep := rocket.Compute(cfg, &solid, []rocket.Load{{Mass: *payload, Height: 85}})
+	rep := rocket.Compute(cfg, kit, []rocket.Load{{Mass: *payload, Height: 85}})
+	for _, i := range rep.Issues {
+		if i.Level == "error" {
+			fmt.Fprintln(os.Stderr, "problem:", i.Text.EN)
+		}
+	}
 	base := sim.NewCase(cfg, rep)
 	cases := []*sim.Fault{nil}
 	if *only != "" {
@@ -329,10 +339,9 @@ func pretend(ctx context.Context, args []string) int {
 		}
 	}
 	all, _ := parts.Load("")
-	motor, _ := parts.Motor(all, "d9")
 	air := parts.Find(all, parts.Payload, "air")
 	cfg := rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}
-	base := sim.NewCase(cfg, rocket.Compute(cfg, &motor, []rocket.Load{{Name: air.Name, Mass: air.Mass, Height: air.Height}}))
+	base := sim.NewCase(cfg, rocket.Compute(cfg, parts.Kit(all, cfg), []rocket.Load{{Name: air.Name, Mass: air.Mass, Height: air.Height}}))
 	prog := wiring.Compile(wiring.Graph{}, []wiring.Placed{{UID: "m1", Module: "air"}}, all, true)
 	for i := 1; (*n == 0 || i <= *n) && ctx.Err() == nil; i++ {
 		f := &sim.Flight{Case: base.Vary(uint64(i), 5), Values: map[string]float64{"ASSIST": cfg.Assist}, Scripts: map[string]string{"payload.lua": prog.Lua}, Auto: true}

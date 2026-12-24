@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState } from 'react'
-import { importPart, post, type HopPart, type Info, type Plan, type Project } from './api'
+import { importPart, post, type HopPart, type Info, type Plan, type Project, type Text } from './api'
 import { Inspect, type Selection } from './Inspect'
 import { useLang } from './lang'
-import { freeId, moduleName } from './project'
+import { freeId, kitOf, moduleName } from './project'
 import { removeModule } from './rules'
 import { Figure, Issues, Mark, Panel } from './ui'
 import { View } from './View'
+
+const PLACES: Record<HopPart['kind'], Text> = {
+  payload: { de: 'liegt jetzt unter Module.', en: 'now listed under Modules.' }, 'solid-motor': { de: 'liegt jetzt unter Feststoffmotor.', en: 'now listed under Solid motor.' },
+  battery: { de: 'liegt jetzt unter Akku.', en: 'now listed under Battery.' }, 'propeller-drive': { de: 'liegt jetzt unter Propeller.', en: 'now listed under Propellers.' }, legs: { de: 'liegt jetzt unter Landebeine.', en: 'now listed under Landing legs.' },
+}
 
 export function Build({ project, change, info, plan, reload }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay')
   const c = project.rocket, r = plan?.report
-  const payloads = info.parts.filter(p => p.kind === 'payload'), motors = info.parts.filter(p => p.motor)
-  const motor = motors.find(m => m.id === c.motor)?.motor
+  const payloads = info.parts.filter(p => p.kind === 'payload')
   // A part that is not on this computer stays visible, so it can be imported or removed
   const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
   const move = (i: number, d: number) => { const p = [...project.payload]; [p[i], p[i + d]] = [p[i + d], p[i]]; change({ payload: p }) }
@@ -24,7 +28,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
   const bring = async (files: File[]) => {
     const out: typeof news = []
     for (const f of files) try {
-      for (const p of await importPart(f)) out.push({ ok: true, text: L(p.name) + ': ' + (p.kind === 'payload' ? L('liegt jetzt unter Module.', 'now listed under Modules.') : L('liegt jetzt unter Feststoffmotor.', 'now listed under Solid motor.')) })
+      for (const p of await importPart(f)) out.push({ ok: true, text: L(p.name) + ': ' + L(PLACES[p.kind]) })
     } catch (e) { out.push({ ok: false, text: f.name + ': ' + (e as Error).message }) }
     setNews(out); reload()
   }
@@ -43,7 +47,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
 
   return <div className={'build' + (drag ? ' dropping' : '')} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }} onDrop={e => { e.preventDefault(); setDrag(false); bring([...e.dataTransfer.files]) }}>
-    <View look={{ config: c, motor, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} />
+    <View look={{ config: c, kit: kitOf(info.parts, c), modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} />
     <div className="cut"><label className="switch"><input type="checkbox" checked={cutaway} onChange={e => setCutaway(e.target.checked)} /><span>{L('Hineinsehen', 'See inside')}</span></label></div>
 
     <Panel title={L('Teile', 'Parts')} className="left">

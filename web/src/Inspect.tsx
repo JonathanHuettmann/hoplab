@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { HopPart, Info, Placed, Plan, Project, Setting } from './api'
 import { PHASES, useLang } from './lang'
-import { EVENTS, moduleName } from './project'
+import { About, PartPicker } from './PartPicker'
+import { EVENTS, kitOf, moduleName } from './project'
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
 import { Choice, Panel, Slider } from './ui'
 
@@ -73,8 +74,13 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
 }) {
   const { L, N } = useLang()
   const c = project.rocket, set = (p: Partial<typeof c>) => change({ rocket: { ...c, ...p } })
-  const motors = info.parts.filter(p => p.motor), motor = motors.find(m => m.id === c.motor)
-  const fuel = (m: HopPart) => `${N(m.motor!.propellant)} g ${L('Treibstoff', 'propellant')}`
+  const kit = kitOf(info.parts, c), of = (kind: HopPart['kind']) => info.parts.filter(p => p.kind === kind)
+  const figures = {
+    motor: (p: HopPart) => `${N(p.motor!.propellant)} g ${L('Treibstoff', 'propellant')}, ${N(p.motor!.diameter)} mm`,
+    battery: (p: HopPart) => `${p.battery!.cells}S, ${N(p.battery!.capacity)} mAh, ${N(p.mass)} g`,
+    drive: (p: HopPart) => { const t = p.drive!.tests.at(0)!; return `${N(t.rows.at(-1)![1])} g ${L('Schub', 'thrust')} (${t.cells}S${p.drive!.estimate ? L(', geschätzt', ', estimate') : ''}), ${N(p.mass)} g` },
+    legs: (p: HopPart) => `${L('Fuß', 'foot')} ${N(p.legs!.radius)} mm ${L('außen', 'out')}, ${N(p.mass)} g`,
+  }
   const lines = plan?.report.parts.filter(p => p.place === selected) ?? []
   const contents = lines.length > 0 && <table className="parts"><tbody>{lines.map((p, i) => <tr key={i}><td>{L(p.name)}</td><td>{N(p.mass)} g</td></tr>)}</tbody></table>
   const fixed = <p className="quiet">{L('Dieses Teil ist bei der ersten Rakete noch fest vorgegeben.', 'This part is still fixed for the first rocket.')}</p>
@@ -84,22 +90,26 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
   if (index >= 0) return panel(moduleName(project.payload, index, mods[index], L), <ModuleSettings {...{ project, change, index }} part={mods[index]} placed={project.payload[index]} removed={() => select('bay')} />)
   switch (selected) {
     case 'motor': return panel(L('Feststoffmotor', 'Solid motor'), <>
-      {motors.length <= 2
-        ? <Choice label={L('Typ', 'Type')} value={c.motor} onChange={motor => set({ motor })} options={motors.map(m => ({ value: m.id, label: L(m.name), note: fuel(m) }))} />
-        : <label className="field" htmlFor="motor">{L('Typ', 'Type')}<select id="motor" value={motor ? c.motor : ''} onChange={e => set({ motor: e.target.value })}>
-          {!motor && <option value="">{L('fehlt: ', 'missing: ') + c.motor}</option>}{motors.map(m => <option key={m.id} value={m.id}>{L(m.name)}, {fuel(m)}</option>)}</select></label>}
+      <PartPicker id="motor" label={L('Typ', 'Type')} parts={of('solid-motor')} value={kit.motor} missing={c.motor} onPick={motor => set({ motor })} figures={figures.motor} />
       <Choice label={L('Anzahl', 'Number')} value={c.count} onChange={count => set({ count })} options={[1, 2, 3].map(n => ({ value: n, label: String(n) }))} />{contents}
       <p className="quiet">{L('Weitere Motoren: links eine .eng-Datei von thrustcurve.org importieren.', 'More motors: import an .eng file from thrustcurve.org on the left.')}</p></>)
     case 'propellers': return panel(L('Propeller', 'Propellers'), <>
       <Slider id="assist" label={L('Schub beim Start', 'Thrust at launch')} min={0.8} max={1.9} step={0.1} value={c.assist} show={`${N(c.assist, 1)} × ${L('Gewicht', 'weight')}`} onChange={assist => set({ assist })} />
-      <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p>{contents}</>)
+      <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p>{contents}
+      <h3>{L('Antrieb', 'Drive')}</h3>
+      <PartPicker id="drive" label={L('Antrieb', 'Drive')} parts={of('propeller-drive')} value={kit.drive} missing={c.drive ?? ''} onPick={drive => set({ drive })} figures={figures.drive} />
+      <About part={kit.drive} /></>)
     case 'fins': return panel(L('Heckflossen', 'Tail fins'), <>
       <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
       <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 24 g.', 'They keep the rocket straight in wind and weigh 24 g.')}</p></>)
     case 'parachute': return panel(L('Notfallschirm', 'Emergency parachute'), <><p>{L('Öffnet sich von selbst, wenn die Rakete die Kontrolle verliert.', 'Opens by itself if the rocket loses control.')}</p>{contents}{fixed}</>)
-    case 'battery': return panel(L('Akku', 'Battery'), <><p>{L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')}</p>{contents}{fixed}</>)
+    case 'battery': return panel(L('Akku', 'Battery'), <><p>{L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')} {plan && L(`Bei Vollgas fließen etwa ${N(plan.report.fullCurrent)} A`, `Full throttle draws about ${N(plan.report.fullCurrent)} A`)}{kit.battery && L(`, dieser Akku liefert ${N(kit.battery.battery!.maxCurrent)} A.`, `, this battery delivers ${N(kit.battery.battery!.maxCurrent)} A.`)}</p>
+      <PartPicker id="battery" label={L('Akku', 'Battery')} parts={of('battery')} value={kit.battery} missing={c.battery ?? ''} onPick={battery => set({ battery })} figures={figures.battery} />
+      <About part={kit.battery} /></>)
     case 'electronics': return panel(L('Bordelektronik', 'Electronics'), <>{contents}{fixed}</>)
-    case 'legs': return panel(L('Landebeine', 'Landing legs'), <><p>{L('Kippt im Stand erst ab', 'Tips over only beyond')} {N(plan?.report.tipAngle ?? 0)}°.</p>{contents}{fixed}</>)
+    case 'legs': return panel(L('Landebeine', 'Landing legs'), <><p>{L('Kippt im Stand erst ab', 'Tips over only beyond')} {N(plan?.report.tipAngle ?? 0)}°.</p>
+      <PartPicker id="legs" label={L('Landebeine', 'Landing legs')} parts={of('legs')} value={kit.legs} missing={c.legs ?? ''} onPick={legs => set({ legs })} figures={figures.legs} />
+      <About part={kit.legs} /></>)
     case 'body': return panel(L('Rumpf und Spitze', 'Body and nose'), <>{contents}{fixed}</>)
   }
   return panel(L('Nutzlastfach', 'Payload bay'), bay)

@@ -4,7 +4,7 @@ import { get, post, type FlightEvent, type Info, type Plan, type Project, type S
 import { OUTCOMES, PHASES, useLang } from './lang'
 import { advance, now, useLive } from './live'
 import { sampleAt } from './playhead'
-import { moduleName } from './project'
+import { kitOf, moduleName } from './project'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
@@ -115,7 +115,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const shownTrack = moving ? [...thin(track.filter(p => p.t >= from && p.t <= head)), ...(shown ? [shown] : [])] : track
 
   return <div className={'fly' + (status ? ' active' : '')}>
-    <View flying scene={scene} look={{ config: project.rocket, motor: info.parts.find(p => p.id === project.rocket.motor)?.motor, modules: mods, cutaway: false }} />
+    <View flying scene={scene} look={{ config: project.rocket, kit: kitOf(info.parts, project.rocket), modules: mods, cutaway: false }} />
     {count !== null && <div className="count" role="status">{count}</div>}
 
     <section className="control">

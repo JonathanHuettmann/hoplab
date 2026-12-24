@@ -1,0 +1,37 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-p2207-5in",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#2f7f86",
+  "mass": 39,
+  "source": "https://www.ligpower.com/product/p2207-v2-kv2550-fpv-motor.html",
+  "name": {
+    "en": "Motor P2207 with 5.1 inch propeller",
+    "de": "Motor P2207 mit 5,1-Zoll-Propeller"
+  },
+  "about": {
+    "en": "T-Motor P2207 V2 KV2550 with T5146. More thrust, measured by the manufacturer.",
+    "de": "T-Motor P2207 V2 KV2550 mit T5146. Mehr Schub, vom Hersteller gemessen."
+  },
+  "drive": {
+    "diameter": 129.5,
+    "pitch": 116.8,
+    "kv": 2550,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 530.28, 15.96, 9.01],
+          [60.0, 691.06, 15.78, 13.53],
+          [70.0, 865.32, 15.51, 18.93],
+          [80.0, 1023.03, 15.25, 24.88],
+          [90.0, 1155.85, 14.98, 30.72],
+          [100.0, 1263.81, 14.61, 37.32]
+        ]
+      }
+    ]
+  }
+}

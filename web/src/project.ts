@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { HopPart, Placed, Project, Text } from './api'
+import type { HopPart, Placed, Project, RocketConfig, Text } from './api'
 
 export const EVENTS = ['BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
+
+/** The parts a rocket is built from. Those left open are the standard ones, see rocket.Standard... */
+export function kitOf(parts: HopPart[], c: RocketConfig) {
+  const find = (kind: HopPart['kind'], id: string) => parts.find(p => p.kind === kind && p.id === id)
+  return {
+    motor: find('solid-motor', c.motor), battery: find('battery', c.battery || 'battery-4s-1500'),
+    drive: find('propeller-drive', c.drive || 'drive-2207-5in'), legs: find('legs', c.legs || 'legs-damped'),
+  }
+}
+export type Kit = ReturnType<typeof kitOf>
 
 /** Name of a module, numbered if several have the same. Matches wiring.Compile. */
 export function moduleName(payload: Placed[], i: number, part: HopPart, L: (t: Text) => string) {

@@ -25,6 +25,10 @@ type Case struct {
 	Motor      rocket.Motor
 	Count      int
 	Fins       bool
+	Drive      rocket.Propulsion
+	Legs       rocket.Legs
+	Cells      int
+	Gain       [2]float64 // see rocket.Report
 	Thrust     [4]float64 // factor per propeller
 	Spool      float64    // s, time constant
 	WashLoss   float64    // thrust loss in the rocket's own downwash
@@ -42,7 +46,7 @@ type Case struct {
 
 // NewCase returns ideal conditions for a rocket.
 func NewCase(c rocket.Config, r rocket.Report) Case {
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Fins: c.Fins,
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -70,15 +74,12 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 }
 
 const (
-	propArea   = math.Pi * rocket.PropDiameter * rocket.PropDiameter / 4
 	axialArea  = math.Pi * .13 * .13 / 4 * .9 // drag area along the axis, m²
 	sideArea   = .078                         // drag area across, m²
 	sensorZ    = .100                         // range sensor above ground, m
 	chuteArea  = .55                          // drag area of the emergency parachute, m²
-	spring     = 900.
-	damper     = 14.
 	friction   = .6
-	yawPerLift = .013
+	yawPerLift = .013 / .129 // turning moment per thrust and propeller diameter
 )
 
 type body struct {
@@ -151,7 +152,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	// Propellers: 1 right, 2 left (counter-clockwise), 3 front, 4 back (clockwise)
 	var T [4]float64
 	b.amps = 0
-	full := rocket.PropThrust
+	full, propArea := c.Drive.Thrust, c.Drive.Area()
 	if c.WeakPack {
 		full *= .75
 	}
@@ -165,19 +166,19 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		t := full * c.Thrust[i] * (.35*u + .65*u*u)
 		b.noise[i] += -b.noise[i]*dt/.15 + math.Sqrt(2*dt/.15)*g()
 		if up > 0 {
-			t *= rocket.Climb(up, u)
+			t *= c.Drive.Climb(up, u)
 		} else if t > .05 { // vortex ring: strongest when sinking about as fast as the downwash
 			x := -up / math.Sqrt(t/(2*rocket.Rho*propArea))
 			e := (x - 1.2) / .6
 			t *= 1 - c.WashLoss*math.Exp(-e*e)*(1+.4*b.noise[i])
 		}
 		T[i] = math.Max(0, t)
-		b.amps += math.Pow(T[i], 1.5) / math.Sqrt(2*rocket.Rho*propArea) / rocket.Efficiency / rocket.Volts
+		b.amps += c.Drive.Current(T[i])
 	}
-	b.wattSec += b.amps * rocket.Volts * dt
-	r := rocket.MotorRadius
+	b.wattSec += b.amps * c.Drive.Volts * dt
+	r := c.Drive.Radius
 	F := vec{0, 0, -(T[0] + T[1] + T[2] + T[3])}
-	M := vec{r * (T[1] - T[0]), r * (T[2] - T[3]), yawPerLift * (T[0] + T[1] - T[2] - T[3])}
+	M := vec{r * (T[1] - T[0]), r * (T[2] - T[3]), yawPerLift * c.Drive.Diameter * (T[0] + T[1] - T[2] - T[3])}
 	add := func(at, f vec) {
 		m := cross(at, f)
 		for i := range F {
@@ -193,7 +194,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 				if i < c.Duds {
 					continue
 				}
-				add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - rocket.NozzleHeight}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
+				add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - c.Legs.Clearance/1000}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
 				b.mass -= c.Motor.Propellant / 1000 * s * dt / (c.Motor.Impulse() * c.Solid)
 			}
 		}
@@ -207,11 +208,11 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	if up > 0 {
 		zl = -.42
 	}
-	fin := 0.
+	fin, base := 0., c.CG-c.Legs.Lift() // base: down to the ground if it stood on the standard legs
 	if c.Fins {
 		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * math.Abs(va[2])
 	}
-	for _, x := range [][2]float64{{c.CG - .5, cd}, {zl, lift}, {c.CG - .185, fin}} {
+	for _, x := range [][2]float64{{base - .5, cd}, {zl, lift}, {base - .185, fin}} {
 		add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
 	}
 	F[2] -= .5 * rocket.Rho * axialArea * math.Abs(va[2]) * va[2]
@@ -234,7 +235,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	// Four feet on the ground
 	b.contact = false
 	if h < c.CG+.15 {
-		a := rocket.FootRadius / math.Sqrt2
+		a := c.Legs.Radius / 1000 / math.Sqrt2
 		for _, s := range [][2]float64{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 			foot := vec{s[0] * a, s[1] * a, c.CG}
 			deep := b.p[2] + toWorld(&R, foot)[2]
@@ -246,7 +247,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 			for i := range vf {
 				vf[i] += b.v[i]
 			}
-			N := math.Max(0, spring*deep+damper*vf[2])
+			N := math.Max(0, c.Legs.Stiffness*deep+c.Legs.Damping*vf[2])
 			kr := 12.
 			if s := math.Hypot(vf[0], vf[1]); s > 1e-6 {
 				kr = math.Min(12, friction*N/s)

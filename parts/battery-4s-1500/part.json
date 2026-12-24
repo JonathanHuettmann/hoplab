@@ -1,0 +1,26 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-4s-1500",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#36424a",
+  "mass": 174,
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-black-series-lipo-akku-1500mah-148v-4s-130c-xt60",
+  "height": 76,
+  "name": {
+    "en": "Battery 4S 1500 mAh",
+    "de": "Akku 4S 1500 mAh"
+  },
+  "about": {
+    "en": "CNHL Black Series 130C. The standard battery.",
+    "de": "CNHL Black Series 130C. Der Standardakku."
+  },
+  "battery": {
+    "cells": 4,
+    "capacity": 1500,
+    "maxCurrent": 195,
+    "width": 36,
+    "depth": 33
+  }
+}

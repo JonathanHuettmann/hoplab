@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 const example = `{"format":"hoplab-part/0.1","kind":"payload","id":"my-sensor","version":"1","name":"My sensor","mass":18,"height":16}`
@@ -28,7 +29,7 @@ func pack(t *testing.T, files map[string]string) []byte {
 
 func TestBuiltin(t *testing.T) {
 	list, bad := Load("")
-	if len(bad) > 0 || len(list) != 7 {
+	if len(bad) > 0 || len(list) != 16 {
 		t.Fatal(len(list), bad)
 	}
 	if m, ok := Motor(list, "d9"); !ok || m.Diameter != 18 || m.Propellant != 16.1 {
@@ -58,7 +59,7 @@ func TestImport(t *testing.T) {
 	}
 	list, bad := Load(dir)
 	own := Find(list, Payload, "my-sensor")
-	if len(bad) > 0 || len(list) != 10 || own == nil || own.Name.DE != "Renamed" || !own.Own || own.Model != "" {
+	if len(bad) > 0 || len(list) != 19 || own == nil || own.Name.DE != "Renamed" || !own.Own || own.Model != "" {
 		t.Fatal(len(list), bad, own)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "my-sensor", "docs", "notes.md")); err != nil {
@@ -106,5 +107,28 @@ func TestRefuse(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(dir); len(left) > 0 {
 		t.Error("files were left behind", left)
+	}
+}
+
+func TestKitPartsAreChecked(t *testing.T) {
+	const head = `{"format":"hoplab-part/0.1","id":"x","version":"1","name":"X","mass":50,"height":70,`
+	for name, tc := range map[string]struct {
+		json string
+		ok   bool
+	}{
+		"battery":        {`"kind":"battery","battery":{"cells":4,"capacity":1500,"maxCurrent":100,"width":30,"depth":30}}`, true},
+		"no section":     {`"kind":"battery"}`, false},
+		"wrong section":  {`"kind":"battery","legs":{"radius":270,"clearance":150,"stiffness":900,"damping":14}}`, false},
+		"no current":     {`"kind":"battery","battery":{"cells":4,"capacity":1500,"width":30,"depth":30}}`, false},
+		"legs":           {`"kind":"legs","legs":{"radius":270,"clearance":150,"stiffness":900,"damping":14}}`, true},
+		"drive":          {`"kind":"propeller-drive","drive":{"diameter":129,"pitch":90,"kv":2450,"tests":[{"cells":4,"rows":[[50,500,16,9],[100,1100,15,30]]}]}}`, true},
+		"falling thrust": {`"kind":"propeller-drive","drive":{"diameter":129,"pitch":90,"kv":2450,"tests":[{"cells":4,"rows":[[50,500,16,9],[100,400,15,30]]}]}}`, false},
+		"no full power":  {`"kind":"propeller-drive","drive":{"diameter":129,"pitch":90,"kv":2450,"tests":[{"cells":4,"rows":[[50,500,16,9]]}]}}`, false},
+		"no tests":       {`"kind":"propeller-drive","drive":{"diameter":129,"pitch":90,"kv":2450}}`, false},
+	} {
+		_, err := Read(fstest.MapFS{"part.json": {Data: []byte(head + tc.json)}}, ".")
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

@@ -3,10 +3,11 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
-import type { HopPart, Motor, RocketConfig } from './api'
+import type { HopPart, RocketConfig } from './api'
+import type { Kit } from './project'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
-export type Look = { config: RocketConfig; motor?: Motor; modules: HopPart[]; cutaway: boolean; ids?: string[] }
+export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway: boolean; ids?: string[] }
 
 const R = 0.035, ORANGE = 0xfe3a04
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
@@ -197,7 +198,9 @@ export class RocketScene {
 
   /** Rebuilds the model for a configuration. */
   build(look: Look) {
-    const { config, motor, modules, cutaway, ids } = look
+    const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor
+    const legs = kit.legs?.legs ?? { radius: 270, clearance: 150 }, lift = legs.clearance / 1000 - 0.15
+    this.body.position.y = this.flame.position.y = this.chute.position.y = lift // longer legs carry everything higher
     this.look = look
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
     this.body.clear(); this.props = []
@@ -218,7 +221,9 @@ export class RocketScene {
       for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787]) cyl(R - 0.002, h, h + 0.003, wall())
       part = 'parachute'; cyl(0.031, 0.535, 0.64, mat('#f2c84b'))
       const box = (w: number, a: number, b: number, d: number, c: string) => add(new THREE.BoxGeometry(w, b - a, d), mat(c), (a + b) / 2)
-      part = 'battery'; box(0.036, 0.377, 0.453, 0.033, '#3d6fb4')
+      part = 'battery'
+      const pack = kit.battery?.battery, tall = (kit.battery?.height ?? 76) / 2000
+      box((pack?.width ?? 36) / 1000, 0.415 - tall, 0.415 + tall, (pack?.depth ?? 33) / 1000, kit.battery?.color ?? '#3d6fb4')
       part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8, 0.808, 0.024, '#2f8f56')
     } else {
       add(new THREE.CylinderGeometry(R, R, 0.004, 48), mat('#30363a'), 0.152)
@@ -254,14 +259,14 @@ export class RocketScene {
     }
 
     // Arm cross, motors, propellers
+    const blades = (kit.drive?.drive?.diameter ?? 129) / 2000, arm = R + blades + 0.0085, can = 0.0143 * Math.cbrt((kit.drive?.mass ?? 37.5) / 37.5)
     part = 'propellers'; cyl(R + 0.004, 0.32, 0.34, carbon())
     for (let i = 0; i < 4; i++) {
       part = 'propellers'
       const a = (i * Math.PI) / 2, x = Math.sin(a), z = -Math.cos(a)
-      const arm = add(new THREE.BoxGeometry(0.01, 0.01, 0.088), carbon(), 0.331, x * 0.079, z * 0.079)
-      arm.rotation.y = -a
-      add(new THREE.CylinderGeometry(0.0143, 0.0143, 0.02, 32), mat('#4b5358', { metalness: 0.6, roughness: 0.35 }), 0.346, x * 0.108, z * 0.108)
-      const prop = new THREE.Group(); prop.position.set(x * 0.108, 0.361, z * 0.108)
+      add(new THREE.BoxGeometry(0.01, 0.01, arm - R + 0.015), carbon(), 0.331, x * (arm + R) / 2, z * (arm + R) / 2).rotation.y = -a
+      add(new THREE.CylinderGeometry(can, can, 0.02, 32), mat(kit.drive?.color ?? '#4b5358', { metalness: 0.6, roughness: 0.35 }), 0.346, x * arm, z * arm)
+      const prop = new THREE.Group(); prop.position.set(x * arm, 0.361, z * arm); prop.scale.setScalar(blades / 0.0645)
       const blade = new THREE.Shape(); blade.moveTo(0, -0.004); blade.quadraticCurveTo(0.035, -0.013, 0.0645, -0.002); blade.lineTo(0.0645, 0.002); blade.quadraticCurveTo(0.03, 0.007, 0, 0.004)
       for (let k = 0; k < 3; k++) {
         const b = new THREE.Mesh(new THREE.ExtrudeGeometry(blade, { depth: 0.0012, bevelEnabled: false }), mat(ORANGE))
@@ -280,16 +285,16 @@ export class RocketScene {
 
       // Damped leg, turned by 45 degrees
       part = 'legs'
-      const q = a + Math.PI / 4, foot = new THREE.Vector3(Math.sin(q) * 0.27, 0.01, -Math.cos(q) * 0.27)
+      const q = a + Math.PI / 4, foot = new THREE.Vector3(Math.sin(q) * legs.radius / 1000, 0.01 - lift, -Math.cos(q) * legs.radius / 1000), tube = () => mat(kit.legs?.color ?? '#2a2f33', { roughness: 0.45 })
       const rod = (from: THREE.Vector3, to: THREE.Vector3, r: number, m: THREE.Material) => {
         const d = to.clone().sub(from), o = add(new THREE.CylinderGeometry(r, r, d.length(), 16), m)
         o.position.copy(from).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())
       }
       const at = (h: number) => new THREE.Vector3(Math.sin(q) * R, h, -Math.cos(q) * R)
       const top = at(0.325), along = (t: number) => top.clone().lerp(foot, t)
-      rod(at(0.17), foot, 0.003, carbon()); rod(top, foot, 0.003, carbon())
-      rod(along(0.52), along(0.72), 0.008, mat('#e9ecec')); rod(along(0.72), along(0.745), 0.0095, carbon())
-      add(new THREE.CylinderGeometry(0.013, 0.016, 0.009, 28), carbon(), 0.0045, foot.x, foot.z)
+      rod(at(0.17), foot, 0.003, tube()); rod(top, foot, 0.003, tube())
+      if ((kit.legs?.legs?.damping ?? 14) > 10) { rod(along(0.52), along(0.72), 0.008, mat('#e9ecec')); rod(along(0.72), along(0.745), 0.0095, carbon()) }
+      add(new THREE.CylinderGeometry(0.013, 0.016, 0.009, 28), carbon(), 0.0045 - lift, foot.x, foot.z)
     }
     this.mark()
   }

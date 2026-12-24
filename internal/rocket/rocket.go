@@ -6,6 +6,7 @@ package rocket
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 )
 
@@ -14,20 +15,16 @@ const (
 	Rho = 1.225
 
 	PropCount    = 4
-	PropDiameter = 0.129
-	PropThrust   = 1.1 * G // N per propeller, static. Assumption until the test bench has run
-	MotorRadius  = 0.108
 	FinArea      = 0.006 // m², two opposite fins
-	FootRadius   = 0.270
-	NozzleHeight = 0.150
+	NozzleHeight = 0.150 // m above ground on the standard legs. All heights below refer to these legs
 	BayFloor     = 699.0 // mm above ground
 	BayHeight    = 85.0  // mm
 	BayMass      = 100.0 // g
 	MountLength  = 80.0  // mm, space for solid motors
 	MountRadius  = 32.0  // mm
-	BatteryWh    = 1.5 * 14.8
-	Volts        = 14.8
-	Efficiency   = 0.55 // overall, assumption
+	PackLength   = 110.0 // mm, space for the battery
+	PackWidth    = 64.0  // mm, diagonal
+	ESCCurrent   = 55.0  // A per motor
 )
 
 // Text is a message in all supported languages. English is the base language.
@@ -120,6 +117,11 @@ type Config struct {
 	Count  int     `json:"count"`
 	Fins   bool    `json:"fins"`
 	Assist float64 `json:"assist"` // propeller thrust while climbing, multiple of the weight
+
+	// ids of parts, empty for the standard part
+	Battery string `json:"battery"`
+	Drive   string `json:"drive"`
+	Legs    string `json:"legs"`
 }
 
 type Part struct {
@@ -153,16 +155,15 @@ type Report struct {
 	HoverPower  float64 `json:"hoverPower"` // W
 	HoverTime   float64 `json:"hoverTime"`  // s, 80 % of the battery
 	Issues      []Issue `json:"issues"`
-	Motor       Motor   `json:"-"`
-}
+	FullCurrent float64 `json:"fullCurrent"` // A, all propellers at full throttle
+	SpeedLimit  float64 `json:"speedLimit"`  // m/s, above it the propellers lose control
 
-func HoverPower(massKg float64) float64 {
-	a := PropCount * math.Pi * PropDiameter * PropDiameter / 4
-	return math.Pow(massKg*G, 1.5) / math.Sqrt(2*Rho*a) / Efficiency
+	Motor Motor      `json:"-"`
+	Drive Propulsion `json:"-"`
+	Legs  Legs       `json:"-"`
+	Cells int        `json:"-"`
+	Gain  [2]float64 `json:"-"` // on the control settings for tilting and turning, 1 for the standard rocket
 }
-
-// Climb returns the factor on propeller thrust when climbing at v with throttle u.
-func Climb(v, u float64) float64 { return math.Max(0, 1-v/(45*u+5)) }
 
 // Throttle inverts the thrust curve 0.35u + 0.65u² for a share of full thrust.
 func Throttle(share float64) float64 {
@@ -170,15 +171,13 @@ func Throttle(share float64) float64 {
 	return (-.35 + math.Sqrt(.35*.35+4*.65*share)) / 1.3
 }
 
+// Inertia of the standard rocket with 100 g of payload, kg m²
+const standardPitch, standardRoll = .044452, .005642
+
 // Compute derives the report for a configuration. The motor is nil if the part is missing.
-func Compute(c Config, motor *Motor, loads []Load) Report {
+func Compute(c Config, k Kit, loads []Load) Report {
 	r := Report{}
-	m := Motor{Name: "?", Diameter: 18, Length: 70, Mass: 27, Propellant: 16, Curve: [][2]float64{{0, 0}, {.1, 10}, {2, 0}}}
-	if motor != nil {
-		m = *motor
-	} else {
-		r.add("error", "build", "Der Feststoffmotor dieses Projekts fehlt. Importiere ihn oder wähle einen anderen.", "The solid motor of this project is missing. Import it or choose another one.")
-	}
+	m, pack, drive, legs := k.orPlaceholder(&r)
 	if c.Count < 1 || c.Count > 3 {
 		c.Count = min(3, max(1, c.Count))
 		r.add("error", "build", "Möglich sind 1 bis 3 Feststoffmotoren.", "Choose 1 to 3 solid motors.")
@@ -188,13 +187,15 @@ func Compute(c Config, motor *Motor, loads []Load) Report {
 		r.add("error", "build", "Der Propellerschub muss zwischen 0,5 und 2 liegen.", "Propeller thrust must be between 0.5 and 2.")
 	}
 	n := float64(c.Count)
+	tested := false
+	r.Drive, tested = drive.On(pack)
+	r.Legs, r.Cells = legs, pack.Cells
 	r.Parts = []Part{
 		{Text{"Nose cone", "Spitze"}, 28, 835, .12, "body"}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54, "body"},
 		{Text{"Emergency parachute", "Notfallschirm"}, 50, 600, .13, "parachute"}, {Text{"GPS and radio", "GPS und Funk"}, 20, 640, .04, "electronics"},
-		{Text{"Flight controller", "Flugregler"}, 7, 497, .01, "electronics"}, {Text{"Battery 4S 1500 mAh", "Akku 4S 1500 mAh"}, 174, 415, .076, "battery"},
+		{Text{"Flight controller", "Flugregler"}, 7, 497, .01, "electronics"}, {pack.Name, pack.Mass, 415, pack.Height / 1000, "battery"},
 		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Frame and heat shield", "Träger und Hitzeschott"}, 80, 260, .2, "body"},
-		{Text{"4 motors with propellers", "4 Motoren mit Propellern"}, 150, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60, 331, .01, "propellers"},
-		{Text{"4 landing legs", "4 Landebeine"}, 130, 140, .24, "legs"}, {Text{"Range sensor", "Abstandssensor"}, 5, 100, 0, "electronics"},
+		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60 * r.Drive.Radius / .108, 331, .01, "propellers"},
 		{Text{"Payload bay", "Nutzlastfach"}, 35, 735, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"},
 	}
 	if c.Fins {
@@ -209,6 +210,12 @@ func Compute(c Config, motor *Motor, loads []Load) Report {
 	}
 	r.PayloadUsed = z - BayFloor
 	r.Propellant, r.Motor = m.Propellant*n, m
+	lift := legs.Lift() * 1000
+	for i := range r.Parts {
+		r.Parts[i].Height += lift
+	}
+	// These two stand on the ground: the range sensor always sits 100 mm above it
+	r.Parts = append(r.Parts, Part{legs.Name, legs.Mass, .43 * (325 + lift), .24, "legs"}, Part{Text{"Range sensor", "Abstandssensor"}, 5, 100, 0, "electronics"})
 	for _, p := range r.Parts {
 		r.Mass += p.Mass
 		r.CG += p.Mass * p.Height
@@ -218,18 +225,28 @@ func Compute(c Config, motor *Motor, loads []Load) Report {
 		d := (p.Height - r.CG) / 1000
 		r.Pitch += p.Mass / 1000 * (d*d + p.length*p.length/12)
 	}
-	r.Pitch += .150*MotorRadius*MotorRadius/2 + .130*.15*.15/2 + .0002
-	r.Roll = .150*MotorRadius*MotorRadius + .130*.15*.15 + .0003 + (r.Mass/1000-.4)*.03*.03
+	props, feet := drive.Mass*PropCount/1000*r.Drive.Radius*r.Drive.Radius, legs.Mass/1000*math.Pow(legs.Radius/1000*.556, 2)
+	r.Pitch += props/2 + feet/2 + .0002
+	r.Roll = props + feet + .0003 + (r.Mass/1000-.4)*.03*.03
 	if c.Fins {
 		r.Roll += .024 * .06 * .06
 	}
 	kg := r.Mass / 1000
-	r.ThrustRatio = PropCount * PropThrust / G / kg
-	r.TipAngle = math.Atan(FootRadius*math.Sqrt2/2/(r.CG/1000)) * 180 / math.Pi
-	r.HoverPower = HoverPower(kg)
-	r.HoverTime = BatteryWh * .8 * 3600 / r.HoverPower
-	r.Apogee, r.TopSpeed = climb(c, m, kg)
-	r.check(c, m)
+	r.ThrustRatio = PropCount * r.Drive.Thrust / G / kg
+	r.TipAngle = math.Atan(legs.Radius*math.Sqrt2/2/r.CG) * 180 / math.Pi
+	r.HoverPower = PropCount * r.Drive.Power(kg*G/PropCount)
+	r.HoverTime = pack.Wh() * .8 * 3600 / r.HoverPower
+	r.FullCurrent = PropCount * r.Drive.Current(r.Drive.Thrust)
+	r.SpeedLimit = .52 * r.Drive.Zero
+	r.Apogee, r.TopSpeed = climb(c, m, kg, r.Drive)
+	// The control settings were tuned with the standard rocket. Same reaction for others: more inertia needs more, stronger
+	// propellers on longer arms need less.
+	r.Gain[0] = r.Pitch / standardPitch * (.108 * 1.1 * G) / (r.Drive.Radius * r.Drive.Thrust)
+	r.Gain[1] = r.Roll / standardRoll * (.129 * 1.1 * G) / (r.Drive.Diameter * r.Drive.Thrust)
+	if !tested {
+		r.add("error", "build", fmt.Sprintf("Für diesen Propellerantrieb gibt es keine Schubmessung mit %d Zellen. Wähle einen anderen Akku oder Antrieb.", pack.Cells), fmt.Sprintf("There is no thrust test of this propeller drive with %d cells. Choose another battery or drive.", pack.Cells))
+	}
+	r.check(c, m, pack)
 	if r.Issues == nil {
 		r.Issues = []Issue{}
 	}
@@ -240,7 +257,29 @@ func (r *Report) add(level, area, de, en string) {
 	r.Issues = append(r.Issues, Issue{level, Text{EN: en, DE: de}, area})
 }
 
-func (r *Report) check(c Config, m Motor) {
+func (r *Report) check(c Config, m Motor, pack Battery) {
+	if pack.Height > PackLength || math.Hypot(pack.Width, pack.Depth) > PackWidth {
+		r.add("error", "build", "Der Akku passt nicht ins Akkufach (höchstens 110 mm lang, Diagonale höchstens 64 mm).", "The battery does not fit its compartment (up to 110 mm long, 64 mm across the diagonal).")
+	}
+	if pack.Cells < 3 || pack.Cells > 6 {
+		r.add("error", "build", "Der Motorregler verträgt nur Akkus mit 3 bis 6 Zellen.", "The motor controller takes batteries with 3 to 6 cells only.")
+	}
+	if need := PropCount * r.Drive.Current(math.Min(r.Drive.Thrust, 2*r.Mass/1000*G/PropCount)); pack.MaxCurrent < need {
+		r.add("error", "build", "Der Akku liefert nicht genug Strom zum Bremsen.", "The battery cannot deliver enough current to brake.")
+	} else if pack.MaxCurrent < r.FullCurrent {
+		r.add("warning", "build", "Bei Vollgas wird der Akku überlastet.", "Full throttle overloads the battery.")
+	}
+	if r.FullCurrent > ESCCurrent*PropCount {
+		r.add("error", "build", "Der Antrieb zieht mehr Strom, als der Motorregler verträgt (55 A je Motor).", "The drive draws more current than the motor controller can take (55 A per motor).")
+	}
+	if r.HoverTime < 60 {
+		r.add("error", "build", "Der Akku ist zu klein: weniger als eine Minute Schwebezeit.", "The battery is too small: less than a minute of hovering.")
+	} else if r.HoverTime < 120 {
+		r.add("warning", "build", "Wenig Reserve im Akku: keine zwei Minuten Schwebezeit.", "Little reserve in the battery: less than two minutes of hovering.")
+	}
+	if r.TipAngle < 20 {
+		r.add("warning", "build", "Die Rakete steht wackelig. Breitere Beine helfen.", "The rocket stands on narrow legs and tips over easily. Wider legs help.")
+	}
 	if o := Offsets(c.Count, m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
 		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 80 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 80 mm long, together up to 64 mm wide).")
 	}
@@ -259,8 +298,8 @@ func (r *Report) check(c Config, m Motor) {
 	if r.ThrustRatio < 2 {
 		r.add("error", "build", "Zu schwer: Der Propellerschub reicht nicht sicher zum Bremsen.", "Too heavy: propeller thrust is not enough to brake safely.")
 	}
-	if r.TopSpeed > 26 {
-		r.add("error", "build", "Zu schnell: Über etwa 26 m/s verlieren die Propeller ihre Steuerwirkung. Weniger Motoren oder weniger Propellerschub wählen.", "Too fast: above about 26 m/s the propellers lose control. Choose fewer motors or less propeller thrust.")
+	if r.TopSpeed > r.SpeedLimit {
+		r.add("error", "build", fmt.Sprintf("Zu schnell: Über etwa %.0f m/s verlieren diese Propeller ihre Steuerwirkung. Weniger Motoren oder weniger Propellerschub wählen.", r.SpeedLimit), fmt.Sprintf("Too fast: above about %.0f m/s these propellers lose control. Choose fewer motors or less propeller thrust.", r.SpeedLimit))
 	}
 	if c.Count > 1 {
 		r.add("warning", "build", "Zündet einer der Motoren nicht, schiebt der Rest schief. Prüfe auch diesen Fall in der Simulation.", "If one motor fails to ignite, the others push off-centre. Simulate this case too.")
@@ -274,7 +313,7 @@ func (r *Report) check(c Config, m Motor) {
 }
 
 // climb integrates a vertical flight without wind until apogee.
-func climb(c Config, m Motor, kg float64) (h, vmax float64) {
+func climb(c Config, m Motor, kg float64, d Propulsion) (h, vmax float64) {
 	area := math.Pi * .13 * .13 / 4
 	const dt = .002
 	v, t := 0., 0.
@@ -287,8 +326,8 @@ func climb(c Config, m Motor, kg float64) (h, vmax float64) {
 				assist = .8
 			}
 		}
-		share := assist * kg / (PropCount * PropThrust / G)
-		f := m.Thrust(t)*float64(c.Count) + assist*kg*G*Climb(math.Max(0, v), Throttle(share)) - .5*Rho*.9*area*v*math.Abs(v)
+		share := assist * kg / (PropCount * d.Thrust / G)
+		f := m.Thrust(t)*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(share)) - .5*Rho*.9*area*v*math.Abs(v)
 		v += (f/kg - G) * dt
 		if h <= 0 && v < 0 {
 			v = 0

@@ -1,0 +1,23 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "legs",
+  "id": "legs-damped",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#2a2f33",
+  "mass": 130,
+  "name": {
+    "en": "Damped landing legs",
+    "de": "Gedämpfte Landebeine"
+  },
+  "about": {
+    "en": "Carbon tubes with syringe dampers and rubber bands. The standard legs. Stiffness and damping are design values.",
+    "de": "Carbonrohre mit Spritzen als Dämpfer und Gummibändern. Die Standardbeine. Federung und Dämpfung sind Entwurfswerte."
+  },
+  "legs": {
+    "radius": 270,
+    "clearance": 150,
+    "stiffness": 900,
+    "damping": 14
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "legs",
+  "id": "legs-rigid",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#6b6f3a",
+  "mass": 90,
+  "name": {
+    "en": "Rigid landing legs",
+    "de": "Starre Landebeine"
+  },
+  "about": {
+    "en": "Simple carbon rods without dampers, as on the first prototype. Light, but they need a soft landing. Design values.",
+    "de": "Einfache Carbonstäbe ohne Dämpfer wie beim ersten Prototyp. Leicht, brauchen aber eine sanfte Landung. Entwurfswerte."
+  },
+  "legs": {
+    "radius": 270,
+    "clearance": 150,
+    "stiffness": 3000,
+    "damping": 8
+  }
+}

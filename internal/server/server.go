@@ -113,11 +113,7 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 			missing = append(missing, rocket.Issue{Level: "error", Text: wiring.Missing(pl.Module), Area: "build"})
 		}
 	}
-	var motor *rocket.Motor
-	if m := parts.Find(list, parts.SolidMotor, p.Rocket.Motor); m != nil {
-		motor = m.Motor
-	}
-	rep := rocket.Compute(p.Rocket, motor, loads)
+	rep := rocket.Compute(p.Rocket, parts.Kit(list, p.Rocket), loads)
 	rep.Issues = append(rep.Issues, missing...)
 	return rep, wiring.Compile(p.Wiring, p.Payload, list, simulated)
 }

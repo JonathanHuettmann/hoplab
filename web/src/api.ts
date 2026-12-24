@@ -4,13 +4,16 @@ export type Issue = { level: 'error' | 'warning' | 'info'; text: Text; area: str
 export type Part = { name: Text; mass: number; height: number; place: string }
 export type Report = {
   parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; tipAngle: number
-  propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; issues: Issue[]
+  propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; fullCurrent: number; speedLimit: number; issues: Issue[]
 }
 export type Motor = { id: string; name: string; diameter: number; length: number; mass: number; propellant: number }
 /** A part in the open part format, see docs/part-format.md */
 export type HopPart = {
-  kind: 'payload' | 'solid-motor'; id: string; version: string; name: Text; about: Text; author?: string; license?: string; source?: string
+  kind: 'payload' | 'solid-motor' | 'battery' | 'propeller-drive' | 'legs'; id: string; version: string; name: Text; about: Text; author?: string; license?: string; source?: string
   color: string; mass: number; height: number; model?: string; connection?: string; own: boolean; motor?: Motor
+  battery?: { cells: number; capacity: number; maxCurrent: number; width: number; depth: number }
+  drive?: { diameter: number; pitch: number; kv: number; estimate: boolean; tests: { cells: number; rows: number[][] }[] }
+  legs?: { radius: number; clearance: number; stiffness: number; damping: number }
   outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]; settings: Setting[]
 }
 export type Setting = {
@@ -24,7 +27,7 @@ export type Info = {
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; fins: boolean; assist: number }
+export type RocketConfig = { motor: string; count: number; fins: boolean; assist: number; battery?: string; drive?: string; legs?: string }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>

@@ -17,7 +17,7 @@ button, .button { min-height: 38px; padding: 6px 14px; border: 1px solid #b9c0b3
 button:hover:not(:disabled), .button:hover { border-color: var(--ink) }
 button:disabled { opacity: .45; cursor: not-allowed }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
-select, input:not([type]), input[type=number] { min-height: 34px; border: 1px solid #b9c0b3; border-radius: 7px; background: var(--paper); padding: 4px 8px; width: 100% }
+select, input:not([type]), input[type=number], input[type=search] { min-height: 34px; border: 1px solid #b9c0b3; border-radius: 7px; background: var(--paper); padding: 4px 8px; width: 100% }
 .big { width: 100%; min-height: 50px; font-weight: 700; font-size: 17px }
 .go { background: var(--accent); border-color: var(--accent) }
 .go:hover:not(:disabled) { background: #ff5a2c }
@@ -213,3 +213,10 @@ dialog::backdrop { background: rgb(21 25 27 / .5) }
 input[type=text], input:not([type]) { font-weight: 400 }
 .wind { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px }.wind h2 { margin: 0; font-size: 15px }.wind .now { display: flex; align-items: center; gap: 12px }.wind .now strong { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums }.wind .now strong small { font-size: 14px; margin-left: 3px }
 .wind .now svg { width: 40px; height: 40px; flex: none }.wind .now p { margin: 0; font-variant-numeric: tabular-nums }.wind .rate { display: flex; gap: 8px; align-items: flex-start }.wind .row { display: flex; gap: 8px; flex-wrap: wrap }
+
+.picker ul { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 4px; max-height: 290px; overflow: auto }
+.picker li button { width: 100%; display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: center; text-align: left; padding: 8px 10px }
+.picker li button[aria-pressed=true] { outline: 2px solid var(--accent, #fe3a04); outline-offset: -2px }
+.picker li i { width: 10px; height: 26px; border-radius: 3px }
+.picker li b { display: block; font-weight: 600 }
+.picker li small { display: block }

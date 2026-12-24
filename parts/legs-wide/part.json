@@ -1,0 +1,23 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "legs",
+  "id": "legs-wide",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#1f4e79",
+  "mass": 165,
+  "name": {
+    "en": "Wide landing legs",
+    "de": "Breite Landebeine"
+  },
+  "about": {
+    "en": "Longer and wider, for wind and uneven ground. Design values, not built yet.",
+    "de": "Länger und breiter, für Wind und unebenen Boden. Entwurfswerte, noch nicht gebaut."
+  },
+  "legs": {
+    "radius": 340,
+    "clearance": 180,
+    "stiffness": 900,
+    "damping": 14
+  }
+}

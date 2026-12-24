@@ -1,0 +1,26 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-4s-1300",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#4b3f59",
+  "mass": 163,
+  "source": "https://www.getfpv.com/cnhl-black-series-100c-4s-lipo-battery-1300mah.html",
+  "height": 74,
+  "name": {
+    "en": "Battery 4S 1300 mAh",
+    "de": "Akku 4S 1300 mAh"
+  },
+  "about": {
+    "en": "CNHL Black Series 100C. A little lighter, for short flights.",
+    "de": "CNHL Black Series 100C. Etwas leichter, für kurze Flüge."
+  },
+  "battery": {
+    "cells": 4,
+    "capacity": 1300,
+    "maxCurrent": 130,
+    "width": 34,
+    "depth": 33.5
+  }
+}

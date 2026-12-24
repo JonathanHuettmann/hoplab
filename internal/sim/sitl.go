@@ -199,7 +199,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	}
 	defer os.RemoveAll(dir)
 	f.Dir = dir
-	share := c.Mass * rocket.G / (rocket.PropCount * rocket.PropThrust)
+	share := c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
 	values := map[string]float64{"WEIGHT": share}
 	for k, v := range f.Values {
 		values[k] = v
@@ -216,6 +216,13 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		files["scripts/"+n] = s
 	}
 	parm := onboard.Params + fmt.Sprintf("MOT_THST_HOVER %.4f\n", hoverSetting(share))
+	for _, axis := range []string{"RLL", "PIT", "YAW"} {
+		gain := c.Gain[0]
+		if axis == "YAW" {
+			gain = c.Gain[1]
+		}
+		parm += onboard.Tuning(axis, gain)
+	}
 	if c.Seed != 0 {
 		for k, v := range noise(c.Seed) {
 			parm += fmt.Sprintf("%s %.4f\n", k, v)
@@ -381,7 +388,7 @@ func (b *body) message() []byte {
 	if b.c.RangeStuck {
 		rng = .1
 	}
-	volts := 15.6 - .015*b.amps
+	volts := 3.9*float64(b.c.Cells) - .015*b.amps
 	if b.c.WeakPack {
 		volts *= .85
 	}

@@ -1,0 +1,26 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-4s-2200",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#7a4a1e",
+  "mass": 250,
+  "source": "https://www.fpv24.com/en/cnhl/cnhl-gplus-2200mah-4s-lipo-battery-70c-148v-xt60",
+  "height": 106,
+  "name": {
+    "en": "Battery 4S 2200 mAh",
+    "de": "Akku 4S 2200 mAh"
+  },
+  "about": {
+    "en": "CNHL G+Plus 70C. Longer flights, but 76 g heavier than the standard battery.",
+    "de": "CNHL G+Plus 70C. Längere Flüge, aber 76 g schwerer als der Standardakku."
+  },
+  "battery": {
+    "cells": 4,
+    "capacity": 2200,
+    "maxCurrent": 154,
+    "width": 38,
+    "depth": 35
+  }
+}
