@@ -138,6 +138,10 @@ func (b *Bridge) Wire(port io.ReadWriter, baud int) error {
 	}
 }
 
+// hello is a heartbeat of a ground station. ArduPilot sends its messages only after it has heard one, and without them
+// nobody notices that the start-up is over and the flight has to follow the clock.
+var hello = []byte{0xFE, 0x09, 0x00, 0xFE, 0xBE, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0x08, 0x00, 0x04, 0x03, 0xE4, 0x24}
+
 // Serve passes on the data of a rocket at a TCP address until it stops or the context ends.
 func (b *Bridge) Serve(ctx context.Context, address string, see func(message []byte)) {
 	var r net.Conn
@@ -164,6 +168,7 @@ func (b *Bridge) Serve(ctx context.Context, address string, see func(message []b
 		b.mu.Unlock()
 		r.Close()
 	}()
+	r.Write(hello)
 	in, packet := bufio.NewReaderSize(r, 4096), []byte{}
 	for {
 		m, err := readMessage(in)
