@@ -174,6 +174,8 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
 		e.Kind, e.Text = "message", strings.TrimPrefix(m.Text, "PL> ")
 	case strings.HasPrefix(m.Text, "PL "):
 		e.Kind, e.Text = "payload", strings.TrimPrefix(m.Text, "PL ")
+	case strings.HasPrefix(m.Text, "PreArm: Need Position") && (s.Phase == "" || s.Phase == "BOOT"):
+		return nil // normal while starting up
 	case strings.HasPrefix(m.Text, "Lua:"), m.Severity <= ardupilotmega.MAV_SEVERITY_ERROR:
 		e.Kind, e.Text = "warning", m.Text
 	default:

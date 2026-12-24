@@ -63,7 +63,7 @@ type Status struct {
 }
 
 func (s *session) status() Status {
-	var st link.State
+	st := link.State{Values: map[string]float64{}}
 	s.mu.Lock()
 	l := s.link
 	s.mu.Unlock()

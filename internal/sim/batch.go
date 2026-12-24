@@ -5,6 +5,7 @@ package sim
 import (
 	"context"
 	"runtime"
+	"slices"
 	"sync"
 
 	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
@@ -17,6 +18,20 @@ type Fault struct {
 	Want   []string          `json:"want"` // acceptable outcomes
 	Change func(*Case)       `json:"-"`
 	Script map[string]string `json:"-"`
+}
+
+// Passed reports whether the rocket coped with the fault. A nil fault is a normal flight.
+func (f *Fault) Passed(r Result) bool {
+	if r.Payload != "" {
+		return false
+	}
+	if f == nil {
+		return r.OK
+	}
+	if f.ID == "gps-loss" && r.Outcome == "hard" { // an emergency landing may be a little rough
+		return r.Touchdown < 2 && r.Sideways < 2.5
+	}
+	return slices.Contains(f.Want, r.Outcome)
 }
 
 // faultScript sets a simulator parameter some milliseconds after ignition.

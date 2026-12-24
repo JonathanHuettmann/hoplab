@@ -1,0 +1,24 @@
+version: 2
+project_name: hoplab
+before:
+  hooks:
+    - npm --prefix web ci
+    - npm --prefix web run build
+builds:
+  - env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+archives:
+  - formats: [tar.gz]
+    format_overrides: [{goos: windows, formats: [zip]}]
+    files: [LICENSE, README.md]
+nfpms:
+  - formats: [deb, rpm]
+    maintainer: HopLab
+    description: Control centre for a self-landing model rocket
+    license: GPL-3.0-or-later
+# Homebrew and winget follow once downloads are public.
+release:
+  disable: true

@@ -283,10 +283,7 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 			if ctx.Err() != nil {
 				return
 			}
-			f.Done, f.Result, f.Passed = true, &r, r.OK
-			if jobs[i].Fault != nil {
-				f.Passed = slices.Contains(jobs[i].Fault.Want, r.Outcome) && r.Payload == ""
-			}
+			f.Done, f.Result, f.Passed = true, &r, jobs[i].Fault.Passed(r)
 		})
 		c.mu.Lock()
 		defer c.mu.Unlock()

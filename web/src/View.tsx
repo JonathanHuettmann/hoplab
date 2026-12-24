@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { RocketScene, type Look } from './scene'
+import { useLang } from './lang'
+
+/** 3D view. Without WebGL it shows a note and the rest of the app keeps working. */
+export function View({ look, flying = false, scene }: { look: Look; flying?: boolean; scene?: RefObject<RocketScene | null> }) {
+  const { L } = useLang()
+  const host = useRef<HTMLDivElement>(null), own = useRef<RocketScene>(null)
+  const [broken, setBroken] = useState(false)
+  useEffect(() => {
+    try { own.current = new RocketScene(host.current!, flying) } catch { setBroken(true); return }
+    if (scene) scene.current = own.current
+    return () => { own.current?.dispose(); own.current = null; if (scene) scene.current = null }
+  }, [flying, scene])
+  const key = JSON.stringify(look)
+  useEffect(() => { own.current?.build(look) }, [key, flying]) // eslint-disable-line
+  return <div className="view" ref={host} role="img" aria-label={L('3D-Modell der Rakete', '3D model of the rocket')}>
+    {broken && <p className="view-note">{L('Dein Browser zeigt keine 3D-Grafik an. Alles andere funktioniert trotzdem.', 'Your browser cannot show 3D graphics. Everything else still works.')}</p>}
+  </div>
+}

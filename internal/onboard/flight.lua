@@ -130,8 +130,10 @@ local function step()
 
   -- Out of control in the air: motors off, parachute
   local tilt = math.deg(math.acos(math.max(-1, math.min(1, math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad())))))
-  tilted = tilt > 60 and tilted + 1 or 0
-  if tilted > 5 and phase ~= "SPOOL" and phase ~= "HOLD" then emergency("tilt") return end
+  local spin = math.abs(ahrs:get_gyro():z())                       -- a lost propeller shows as spin about the long axis
+  local lost = tilt > 50 or spin > 5
+  tilted = lost and tilted + 1 or 0
+  if tilted > 8 and phase ~= "SPOOL" and phase ~= "HOLD" then emergency(tilt > 50 and "tilt" or "spin") return end
   if not pos or not v then
     if phase == "SPOOL" or phase == "HOLD" then arming:disarm() return end
     if phase == "BOOST" and t < 2.5 then upright(ASSIST:get()) return end

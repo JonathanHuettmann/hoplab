@@ -90,7 +90,7 @@ type Result struct {
 	Seed      uint64   `json:"seed"`
 	Wind      float64  `json:"wind"`
 	OK        bool     `json:"ok"`
-	Outcome   string   `json:"outcome"` // landed, hard, far, tipped, parachute, no-ignition, no-start, timeout, error
+	Outcome   string   `json:"outcome"` // landed, hard, far, tipped, parachute, crash, no-ignition, no-start, timeout, error
 	Apogee    float64  `json:"apogee"`
 	TopSpeed  float64  `json:"topSpeed"`
 	Touchdown float64  `json:"touchdown"` // m/s
@@ -302,6 +302,9 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		switch {
 		case b.chute >= 0 && touched:
 			res.Outcome = "parachute"
+			if hit > 8 || b.t-b.chute < 1 { // not open in time
+				res.Outcome = "crash"
+			}
 		case tilt > 80 && b.contact && b.chute < 0 && still > .5:
 			res.Outcome = "tipped"
 		case still > 1.5 && !touched && t > 5:

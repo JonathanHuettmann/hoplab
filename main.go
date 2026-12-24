@@ -15,7 +15,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
-	"slices"
 	"sort"
 	"syscall"
 	"time"
@@ -151,7 +150,7 @@ func simulate(ctx context.Context, args []string) int {
 			got, ok, hits := map[string]int{}, 0, []float64{}
 			for _, r := range res[k**n : (k+1)**n] {
 				got[r.Outcome]++
-				if slices.Contains(f.Want, r.Outcome) {
+				if f.Passed(r) {
 					ok++
 				}
 				hits = append(hits, r.Touchdown)
