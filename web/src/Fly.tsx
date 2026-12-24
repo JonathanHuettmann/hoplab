@@ -11,7 +11,7 @@ const LIVE = ['SPOOL', 'BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND
 
 export function Fly({ project, info, plan, checked }: { project: Project; info: Info; plan: Plan | null; checked: boolean }) {
   const { L, N } = useLang()
-  const status = useLive(l => l.status), events = useLive(l => l.events), session = useLive(l => l.session)
+  const status = useLive(l => l.status), events = useLive(l => l.events), session = useLive(l => l.session), room = useLive(l => l.room)
   const scene = useRef<RocketScene>(null)
   const [track, setTrack] = useState<Sample[]>([]), [count, setCount] = useState<number | null>(null), [error, setError] = useState('')
   const [cond, setCond] = useState({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
@@ -99,13 +99,14 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
 
     <section className="control">
       {!status && <><h1>{L('Startplatz', 'Launch site')}</h1>
+        {room.rocket && <div className="shared"><p>{L(`Eine echte Rakete ist verbunden (${room.rocket}).`, `A real rocket is connected (${room.rocket}).`)}</p><button className="big go" onClick={() => run(() => post('watch'))}>{L('Live zusehen', 'Watch live')}</button></div>}
         <Slider id="flywind" label={L('Wind', 'Wind')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind })} />
         <label className="field">{L('Panne üben', 'Practise a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
           {info.faults.filter(f => f.id !== 'one-dud' || project.rocket.count > 1).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Rakete auf den Startplatz stellen', 'Put the rocket on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />
-        <details><summary>{L('Echte Rakete verbinden', 'Connect a real rocket')}</summary><Connect go={q => run(() => post('connect', { ...q, project }))} /></details></>}
+        <details><summary>{L('Echte Rakete verbinden', 'Connect a real rocket')}</summary><Connect lan={info.lan} go={q => run(() => post('connect', { ...q, project }))} /></details></>}
 
       {status && !over && stage !== 'flying' && !real && <><h1>{stage === 'ready' ? L('Startklar', 'Ready for launch') : L('Rakete prüft sich', 'Rocket checks itself')}</h1>
         <ul className="list"><li><Mark kind={issues.length ? 'bad' : 'good'} />{L('Aufbau ohne Fehler', 'Build has no errors')}</li>
@@ -124,8 +125,9 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
             <li><Mark kind="info" />{s.armed ? L('Motoren scharf', 'Motors armed') : L('Motoren gesichert', 'Motors disarmed')}</li>
             {s.phase && <li><Mark kind="info" />{L(PHASES[s.phase] ?? s.phase)}</li>}</ul>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
+        {room.watchers > 1 && <p>{L(`${N(room.watchers)} Computer sehen zu.`, `${N(room.watchers)} computers are watching.`)}</p>}
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}
-        <button onClick={() => run(() => post('session/end'))}>{L('Trennen', 'Disconnect')}</button></>}
+        <button onClick={() => run(() => post('session/end'))}>{room.watchers > 1 ? L('Nicht mehr zusehen', 'Stop watching') : L('Trennen', 'Disconnect')}</button></>}
 
       {over && <><h1 className="result"><Mark kind={res?.ok ? 'good' : stage === 'failed' || !['parachute', 'no-ignition'].includes(res?.outcome ?? '') ? 'bad' : 'warn'} />{L(OUTCOMES[res?.outcome ?? 'error'] ?? 'Ende')}</h1>
         {status?.error && <p className="problem">{status.error}</p>}
@@ -153,8 +155,8 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
 }
 
 /** Connection to a real rocket by Wi-Fi, cable or serial radio. */
-function Connect({ go }: { go: (q: { via: string; address?: string; port?: string; baud?: number }) => void }) {
-  const { L } = useLang()
+function Connect({ lan, go }: { lan: boolean; go: (q: { via: string; address?: string; port?: string; baud?: number }) => void }) {
+  const { L } = useLang(), remote = lan && !['localhost', '127.0.0.1'].includes(location.hostname)
   const [address, setAddress] = useState(() => localStorage.getItem('hoplab-rocket') ?? '192.168.2.1')
   const [ports, setPorts] = useState<string[] | null>(null), [baud, setBaud] = useState(115200)
   const look = () => get<string[]>('ports').then(setPorts).catch(() => setPorts([]))
@@ -162,11 +164,12 @@ function Connect({ go }: { go: (q: { via: string; address?: string; port?: strin
   return <div className="connect">
     <form onSubmit={e => { e.preventDefault(); localStorage.setItem('hoplab-rocket', address.trim()); go({ via: 'wifi', address }) }}>
       <h3>{L('WLAN (ESP32)', 'Wi-Fi (ESP32)')}</h3>
-      <p>{L('Verbinde diesen Computer zuerst mit dem WLAN der Rakete.', 'First join the Wi-Fi of the rocket with this computer.')}</p>
+      <p>{remote ? L(`HopLab läuft auf ${location.hostname}. Dieser Computer muss im WLAN der Rakete sein, deiner nicht.`, `HopLab runs on ${location.hostname}. That computer has to be in the Wi-Fi of the rocket, yours does not.`)
+        : L('Verbinde diesen Computer zuerst mit dem WLAN der Rakete.', 'First join the Wi-Fi of the rocket with this computer.')}</p>
       <label className="field" htmlFor="address">{L('Adresse der Rakete', 'Address of the rocket')}<input id="address" value={address} onChange={e => setAddress(e.target.value)} spellCheck={false} autoComplete="off" /></label>
       <button type="submit" disabled={!address.trim()}>{L('Über WLAN verbinden', 'Connect over Wi-Fi')}</button>
     </form>
-    <h3>{L('USB oder serielles Funkmodul', 'USB or serial radio')}</h3>
+    <h3>{remote ? L(`USB oder serielles Funkmodul an ${location.hostname}`, `USB or serial radio at ${location.hostname}`) : L('USB oder serielles Funkmodul', 'USB or serial radio')}</h3>
     <label className="field" htmlFor="baud">{L('Geschwindigkeit', 'Speed')}<select id="baud" value={baud} onChange={e => setBaud(+e.target.value)}>
       <option value={115200}>115200 (USB)</option><option value={57600}>57600 {L('(SiK-Funk)', '(SiK radio)')}</option><option value={460800}>460800 (ExpressLRS)</option><option value={921600}>921600</option></select></label>
     {ports?.length === 0 && <p className="quiet">{L('Kein Flugregler gefunden.', 'No flight controller found.')}</p>}

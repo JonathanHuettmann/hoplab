@@ -32,7 +32,7 @@ export function Check({ project, info, plan, fresh, started, go }: { project: Pr
     <section className="check-main" aria-live="polite">
       {!shown && <div className="check-empty"><FlightPath /><p>{L('Hier erscheinen die Ergebnisse der Testflüge.', 'The results of the test flights appear here.')}</p></div>}
       {shown && <>
-        <div className={'verdict ' + (verdict?.k ?? 'busy')}>{verdict ? <Mark kind={verdict.k} /> : <Mark kind="busy" />}<strong>{verdict?.t ?? L(`${N(done.length)} von ${N(list.length)} Flügen fertig`, `${N(done.length)} of ${N(list.length)} flights done`)}</strong>
+        <div className={'verdict ' + (verdict?.k ?? 'busy')}>{verdict ? <Mark kind={verdict.k} /> : <Mark kind="busy" />}<strong>{verdict?.t ?? (c.waiting ? L('Ein anderer Computer prüft gerade, danach bist du dran', 'Another computer is running a check, yours is next') : L(`${N(done.length)} von ${N(list.length)} Flügen fertig`, `${N(done.length)} of ${N(list.length)} flights done`))}</strong>
           {verdict?.k === 'good' && fresh && <button onClick={go}>{L('Weiter zum Fliegen', 'Go and fly')}</button>}
           {!c.running && !fresh && <span>{L('Gilt für einen älteren Stand. Prüfe noch einmal.', 'For an older version. Run the check again.')}</span>}</div>
         {c.error && <p className="problem">{c.error}</p>}

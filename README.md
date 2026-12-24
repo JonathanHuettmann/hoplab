@@ -9,6 +9,7 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 ```bash
 hoplab                     # opens http://localhost:8711
+hoplab -lan                # also for other computers in the local network, see docs/team.md
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case
 hoplab sim -h              # all options

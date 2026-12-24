@@ -46,6 +46,7 @@ func main() {
 		os.Exit(pretend(ctx, os.Args[2:]))
 	}
 	port := flag.Int("port", 8711, "port of the control centre")
+	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, without a password")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
@@ -57,24 +58,38 @@ func main() {
 		fmt.Println("hoplab", version)
 		return
 	}
-	if err := serve(ctx, *port, !*quiet); err != nil {
+	if err := serve(ctx, *port, *lan, !*quiet); err != nil {
 		fmt.Fprintln(os.Stderr, "hoplab:", err)
 		os.Exit(1)
 	}
 }
 
-func serve(ctx context.Context, port int, browser bool) error {
+func serve(ctx context.Context, port int, lan, browser bool) error {
 	ui, err := fs.Sub(web.Dist, "dist")
 	if err != nil {
 		return err
 	}
-	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	network, host := "tcp", "127.0.0.1"
+	if lan {
+		network, host = "tcp4", "0.0.0.0"
+	}
+	l, err := net.Listen(network, fmt.Sprintf("%s:%d", host, port))
 	if err != nil {
 		return err
 	}
 	url := "http://localhost:" + fmt.Sprint(port)
 	fmt.Println("HopLab", version, "-", url, "- Ctrl+C to quit")
-	srv := &http.Server{Handler: server.New(ctx, version).Handler(ui), ReadHeaderTimeout: 10 * time.Second}
+	s := server.New(ctx, version)
+	if s.LAN = lan; lan {
+		fmt.Println("Open to every computer in the local network, without a password:")
+		list, _ := net.InterfaceAddrs()
+		for _, a := range list {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLoopback() {
+				fmt.Printf("  http://%s:%d\n", n.IP, port)
+			}
+		}
+	}
+	srv := &http.Server{Handler: s.Handler(ui), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		c, stop := context.WithTimeout(context.Background(), 2*time.Second)

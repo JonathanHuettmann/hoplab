@@ -189,3 +189,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
 .own { margin: 0; padding: 0; list-style: none }.own li { display: flex; align-items: center; gap: 8px; padding: 4px 0 }.own span { flex: 1; font-weight: 600; line-height: 1.2 }.own small { display: block; font-weight: 400 }
 @media (max-width: 500px) { .top .name { display: none }.menu { margin-left: auto } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+.shared { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgb(0 0 0 / .14) }

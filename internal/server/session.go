@@ -192,6 +192,13 @@ func (s *session) runSim(ctx context.Context) {
 	}
 }
 
+// running tells whether a simulated rocket still needs the processor.
+func (s *session) running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stage != "finished" && s.stage != "failed"
+}
+
 func (s *session) close() {
 	s.cancel()
 	if s.kind == "real" && s.link != nil {

@@ -14,7 +14,7 @@ export type HopPart = {
   outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]
 }
 export type Info = {
-  version: string; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
+  version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
   faults: { id: string; name: Text }[]; bay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
@@ -39,10 +39,12 @@ export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
   result: FlightResult | null; error: string
 }
+/** The real rocket is shared by all computers that use this HopLab */
+export type Room = { rocket: string; watchers: number }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }
 export type Sample = { t: number; phase: string; height: number; climb: number; north: number; east: number; roll: number; pitch: number; yaw: number; volts: number; amps: number; values?: Record<string, number> }
 export type CheckStatus = {
-  running: boolean; verdict: '' | 'passed' | 'failed' | 'stopped'; error: string; issues: Issue[]
+  running: boolean; waiting: boolean; verdict: '' | 'passed' | 'failed' | 'stopped'; error: string; issues: Issue[]
   flights: { fault: string; name: Text; done: boolean; passed: boolean; result: FlightResult | null }[]
 }
 

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Live data from the server. Kept outside React state so that 20 updates a second only redraw what shows them.
 import { useSyncExternalStore } from 'react'
-import type { CheckStatus, FlightEvent, Status } from './api'
+import type { CheckStatus, FlightEvent, Room, Status } from './api'
 
-type Live = { online: boolean; session: number; status: Status | null; events: FlightEvent[]; check: CheckStatus | null }
-let live: Live = { online: true, session: 0, status: null, events: [], check: null }
+type Live = { online: boolean; session: number; status: Status | null; events: FlightEvent[]; check: CheckStatus | null; room: Room }
+let live: Live = { online: true, session: 0, status: null, events: [], check: null, room: { rocket: '', watchers: 0 } }
 const listeners = new Set<() => void>()
 const set = (p: Partial<Live>) => { live = { ...live, ...p }; listeners.forEach(f => f()) }
 
@@ -18,6 +18,7 @@ export function connect() {
   on<boolean>('reset', () => set({ session: live.session + 1, events: [], status: null }))
   on<Status | null>('status', status => { if (status || live.status) set({ status }) })
   on<FlightEvent>('event', e => set({ events: [...live.events, e] }))
+  on<Room>('room', room => set({ room }))
   on<CheckStatus>('check', check => set({ check }))
 }
 

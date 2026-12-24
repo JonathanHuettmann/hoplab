@@ -40,14 +40,22 @@ type Project struct {
 
 type Server struct {
 	Version string
+	LAN     bool // serve other computers in the local network
 	ctx     context.Context
-	mu      sync.Mutex
 	files   sync.Mutex // imported parts
-	session *session
-	check   *check
+
+	mu       sync.Mutex
+	desks    map[string]*desk
+	rocket   *session // the real rocket
+	rocketAt string
+
+	connecting sync.Mutex    // one connection attempt at a time
+	checking   chan struct{} // one check at a time
 }
 
-func New(ctx context.Context, version string) *Server { return &Server{Version: version, ctx: ctx} }
+func New(ctx context.Context, version string) *Server {
+	return &Server{Version: version, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
+}
 
 // check is a series of test flights.
 type check struct {
@@ -66,6 +74,7 @@ type CheckFlight struct {
 
 type CheckStatus struct {
 	Running bool           `json:"running"`
+	Waiting bool           `json:"waiting"` // for the check of another computer
 	Flights []CheckFlight  `json:"flights"`
 	Issues  []rocket.Issue `json:"issues"`
 	Verdict string         `json:"verdict"` // passed, failed, stopped
@@ -118,10 +127,17 @@ func blocked(issues []rocket.Issue) bool {
 
 func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(ui))
+	files := http.FileServerFS(ui)
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			welcome(w, r)
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
-		reply(w, map[string]any{"version": s.Version, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
+		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
 			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}})
 	})
 	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
@@ -174,10 +190,11 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	})
 	mux.HandleFunc("POST /api/check/start", s.startCheck)
 	mux.HandleFunc("POST /api/check/stop", func(w http.ResponseWriter, r *http.Request) {
+		d := s.desk(r)
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if s.check != nil {
-			s.check.cancel()
+		if d.check != nil {
+			d.check.cancel()
 		}
 		reply(w, true)
 	})
@@ -190,11 +207,12 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		reply(w, p)
 	})
 	mux.HandleFunc("POST /api/connect", s.connect)
+	mux.HandleFunc("POST /api/watch", s.watch)
 	mux.HandleFunc("POST /api/session/{do}", s.sessionCommand)
 	mux.HandleFunc("GET /api/session/log", s.log)
 	mux.HandleFunc("GET /api/session/log.csv", s.logCSV)
 	mux.HandleFunc("GET /api/session/payload.csv", func(w http.ResponseWriter, r *http.Request) {
-		if c := s.current(); c != nil {
+		if c := s.current(s.desk(r)); c != nil {
 			if st := c.status(); st.Result != nil && st.Result.Record != "" {
 				download(w, "payload.csv")
 				w.Write([]byte(st.Result.Record))
@@ -204,19 +222,19 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		problem(w, 404, errors.New("no recording"))
 	})
 	mux.HandleFunc("GET /api/stream", s.stream)
-	return guard(mux)
+	return s.guard(mux)
 }
 
-// guard keeps other websites away from the control centre: only local host names, and changes only with our own header,
+// guard keeps strangers and other websites away from the control centre: only local addresses, and changes only with our own header,
 // which browsers do not send across sites without permission.
-func guard(next http.Handler) http.Handler {
+func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
 			host = r.Host
 		}
-		if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
-			problem(w, 403, errors.New("open HopLab through localhost"))
+		if err := s.allowed(host, r.RemoteAddr); err != nil {
+			problem(w, 403, err)
 			return
 		}
 		if o := r.Header.Get("Origin"); o != "" {
@@ -261,12 +279,6 @@ func download(w http.ResponseWriter, name string) {
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 }
 
-func (s *Server) current() *session {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.session
-}
-
 var checkFaults = []string{"no-ignition", "late-ignition", "propeller", "gps-loss"}
 
 func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
@@ -279,17 +291,16 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base, _, issues := q.Project.flight()
+	d := s.desk(r)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.check != nil {
-		if s.check.status().Running {
-			problem(w, 409, errors.New("a check is already running"))
-			return
-		}
+	if d.check != nil && d.check.status().Running {
+		problem(w, 409, errors.New("a check is already running"))
+		return
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	c := &check{cancel: cancel, st: CheckStatus{Running: true, Issues: issues, Flights: []CheckFlight{}}}
-	s.check = c
+	d.check = c
 	if blocked(issues) {
 		cancel()
 		c.st.Running, c.st.Verdict = false, "failed"
@@ -325,13 +336,29 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	reply(w, c.st)
 	go func() {
 		defer cancel()
+		c.mu.Lock()
+		c.st.Waiting = len(s.checking) > 0
+		c.mu.Unlock()
+		done, ok := s.turn(ctx)
+		c.mu.Lock()
+		if c.st.Waiting = false; !ok {
+			c.st.Running, c.st.Verdict = false, "stopped"
+		}
+		c.mu.Unlock()
+		if !ok {
+			return
+		}
+		defer done()
+		s.mu.Lock()
+		workers := max(1, runtime.NumCPU()-1-s.simulating(nil)) // leave room for flights in real time
+		s.mu.Unlock()
 		if _, err := sim.Simulator(ctx); err != nil {
 			c.mu.Lock()
 			c.st.Running, c.st.Verdict, c.st.Error = false, "stopped", err.Error()
 			c.mu.Unlock()
 			return
 		}
-		sim.RunAll(ctx, jobs, 0, func(i int, r sim.Result) {
+		sim.RunAll(ctx, jobs, workers, func(i int, r sim.Result) {
 			c.mu.Lock()
 			defer c.mu.Unlock()
 			f := &c.st.Flights[i]
@@ -353,17 +380,6 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
-}
-
-// replace ends the old session and installs a new one.
-func (s *Server) replace(n *session) {
-	s.mu.Lock()
-	old := s.session
-	s.session = n
-	s.mu.Unlock()
-	if old != nil {
-		old.close()
-	}
 }
 
 func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
@@ -393,13 +409,29 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 			f.Scripts[k] = v
 		}
 	}
+	d := s.desk(r)
+	s.mu.Lock()
+	s.sweep()
+	full := s.simulating(d) >= maxSims()
+	s.mu.Unlock()
+	if full {
+		problem(w, 503, errors.New("too many rockets are flying on this computer right now, try again in a moment"))
+		return
+	}
 	if err := f.Reserve(); err != nil {
 		problem(w, 500, err)
 		return
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels}
-	s.replace(n)
+	s.leave(d)
+	s.mu.Lock()
+	old := d.session
+	d.session = n
+	s.mu.Unlock()
+	if old != nil {
+		old.close()
+	}
 	go n.runSim(ctx)
 	reply(w, true)
 }
@@ -419,6 +451,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	_, prog := q.Project.plan(false)
 	n := &session{kind: "real", stage: "ready", begun: time.Now(), channels: append([]wiring.Channel{}, prog.Channels...)}
 	var open func() (*link.Link, error)
+	at := q.Address
 	switch q.Via {
 	case "wifi":
 		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.onEvent) }
@@ -432,12 +465,30 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			problem(w, 400, errors.New("unknown port"))
 			return
 		}
+		at = q.Port
 		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.onEvent) }
 	default:
 		problem(w, 400, errors.New("unknown connection"))
 		return
 	}
-	s.replace(nil) // frees the port of the old connection
+	d := s.desk(r)
+	s.connecting.Lock()
+	defer s.connecting.Unlock()
+	s.mu.Lock()
+	old, others := s.rocket, s.watchers(d)
+	same := old != nil && s.rocketAt == at
+	s.mu.Unlock()
+	if same && (others > 0 || old.link.State().Connected) {
+		s.join(d)
+		reply(w, true)
+		return
+	}
+	if old != nil && others > 0 {
+		problem(w, 409, fmt.Errorf("other computers are watching the rocket at %s", s.rocketAt))
+		return
+	}
+	s.join(d) // so that leaving ends the old connection and frees its port
+	s.leave(d)
 	l, err := open()
 	if err != nil {
 		problem(w, 502, err)
@@ -445,13 +496,16 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	n.link, n.cancel = l, cancel
-	s.replace(n)
+	s.mu.Lock()
+	s.rocket, s.rocketAt, d.watching = n, at, true
+	s.mu.Unlock()
 	go n.record(ctx)
 	reply(w, true)
 }
 
 func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
-	c := s.current()
+	d := s.desk(r)
+	c := s.current(d)
 	if c == nil {
 		problem(w, 409, errors.New("no rocket connected"))
 		return
@@ -472,7 +526,7 @@ func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
 			err = l.Abort()
 		}
 	case "end":
-		s.replace(nil)
+		s.leave(d)
 	default:
 		err = errors.New("unknown command")
 	}
@@ -484,7 +538,7 @@ func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) log(w http.ResponseWriter, r *http.Request) {
-	c := s.current()
+	c := s.current(s.desk(r))
 	if c == nil {
 		reply(w, map[string]any{"track": []Sample{}, "events": []link.Event{}})
 		return
@@ -496,7 +550,7 @@ func (s *Server) log(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) logCSV(w http.ResponseWriter, r *http.Request) {
-	c := s.current()
+	c := s.current(s.desk(r))
 	if c == nil {
 		problem(w, 404, errors.New("no flight"))
 		return
@@ -539,7 +593,18 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
+	d := s.desk(r)
+	s.mu.Lock()
+	d.streams++
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		d.streams--
+		d.seen = time.Now()
+		s.mu.Unlock()
+	}()
 	var last *session
+	var lastRoom room
 	sent, n, lastCheck := 0, 0, ""
 	send := func(kind string, v any) {
 		d, _ := json.Marshal(v)
@@ -554,7 +619,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 		case <-tick.C:
 		}
 		n++
-		c := s.current()
+		c := s.current(d)
 		if c != last {
 			last, sent = c, 0
 			send("reset", c != nil)
@@ -575,12 +640,18 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 			send("status", nil)
 		}
 		s.mu.Lock()
-		k := s.check
+		k := d.check
 		s.mu.Unlock()
 		if k != nil && n%6 == 0 {
 			if d, _ := json.Marshal(k.status()); string(d) != lastCheck {
 				lastCheck = string(d)
 				fmt.Fprintf(w, "event: check\ndata: %s\n\n", d)
+			}
+		}
+		if n%6 == 0 {
+			if now := s.room(); now != lastRoom {
+				lastRoom = now
+				send("room", now)
 			}
 		}
 		fl.Flush()
