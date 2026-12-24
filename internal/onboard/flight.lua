@@ -1,0 +1,197 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- HopLab flight sequence: spool up, solid motor, climb, fall, brake, land. Runs as an ArduPilot script.
+-- SIMULATION ONLY at this stage: on a real flight controller it reports telemetry but never arms or ignites.
+local GUIDED, LAND = 4, 9
+local FN_IGNITION, FN_CHUTE = 94, 95       -- servo functions Script1, Script2
+local G = 9.81
+local CMD_LONG, CMD_USER1, KEY = 76, 31010, 4711
+
+-- Values below are replaced by HopLab from the project before upload.
+assert(param:add_table(72, "HOP_", 10))
+assert(param:add_param(72, 1, "ASSIST", 1.3))   -- propeller thrust while climbing, multiple of the weight
+assert(param:add_param(72, 2, "BRAKE", 6))      -- planned braking, m/s2
+assert(param:add_param(72, 3, "MARGIN", 3))     -- height at which braking is finished, m
+assert(param:add_param(72, 4, "LEAN", 12))      -- largest lean against drift, deg
+assert(param:add_param(72, 5, "WEIGHT", 0.236)) -- weight divided by full propeller thrust
+assert(param:add_param(72, 6, "AUTO", 0))       -- 1: launch without command (batch simulation)
+assert(param:add_param(72, 7, "PHASE", 0))      -- read by the payload script
+local ASSIST, BRAKE, MARGIN, LEAN = Parameter("HOP_ASSIST"), Parameter("HOP_BRAKE"), Parameter("HOP_MARGIN"), Parameter("HOP_LEAN")
+local WEIGHT, AUTO, PHASE = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE")
+local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
+
+local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11 }
+local phase, t0, yaw0, ignited, calm, tilted, last_sent = "BOOT", 0, 0, false, 0, 0, 0
+local abort = false
+
+mavlink:init(1, 10)
+mavlink:register_rx_msgid(CMD_LONG)
+mavlink:block_command(CMD_USER1)
+
+local function now() return millis():tofloat() * 0.001 end
+local function clamp(x, m) return math.max(-m, math.min(m, x)) end
+local function enter(p)
+  phase = p; t0 = now(); PHASE:set(ID[p]); gcs:send_text(5, "HOP " .. p)
+  if AUTO:get() > 0 then
+    local f = io.open("phases.txt", "a")
+    if f then f:write(p .. "\n"); f:close() end
+  end
+end
+
+-- Thrust as a multiple of the weight. ArduPilot adds the minimum motor speed (MOT_SPIN_MIN 0.15, MOT_SPIN_MAX 0.95); undo that here.
+local function throttle(x)
+  local share = math.max(0, math.min(1, x * WEIGHT:get()))
+  local u = (-0.35 + math.sqrt(0.1225 + 2.6 * share)) / 1.3
+  local s = math.max(0, math.min(1, (u - 0.15) / 0.8))
+  return math.max(0.002, 0.35 * s + 0.65 * s * s)
+end
+
+local function upright(thrust, roll, pitch)
+  vehicle:set_target_angle_and_rate_and_throttle(roll or 0, pitch or 0, yaw0, 0, 0, 0, throttle(thrust))
+end
+
+-- Lean against drift, using speed and distance to the launch point.
+local function hold_course(thrust, pos, v)
+  local ax, ay = -1.2 * v:x() - 0.3 * pos:x(), -1.2 * v:y() - 0.3 * pos:y()
+  local c, s, m = math.cos(math.rad(yaw0)), math.sin(math.rad(yaw0)), LEAN:get()
+  local fwd, right = c * ax + s * ay, -s * ax + c * ay
+  upright(thrust, clamp(math.deg(right / G), m), clamp(-math.deg(fwd / G), m))
+end
+
+-- USER_1 command: param1 1 = launch, 2 = abort, param2 = key
+local function command()
+  local msg = mavlink:receive_chan()
+  if not msg then return nil end
+  msg = msg .. string.rep("\0", 40)
+  if string.unpack("<I3", msg, 10) ~= CMD_LONG then return nil end
+  local p1, p2, _, _, _, _, _, id = string.unpack("<fffffffI2", msg, 13)
+  if id == CMD_USER1 and math.floor(p2 + 0.5) == KEY then return math.floor(p1 + 0.5) end
+  return nil
+end
+
+-- Vertical control without position: height from the barometer, upright, no correction of drift.
+local blind = { h = nil, t = 0, sink = 0, still = 0 }
+local function blind_descent()
+  local h, t = -ahrs:get_relative_position_D_home(), now()
+  if not blind.h or t - blind.t > 0.5 then blind = { h = h, t = t, sink = blind.last or 0, still = 0 } end
+  local dt = t - blind.t
+  if dt < 0.005 then return end
+  -- Complementary filter: accelerometer for changes, barometer against drift
+  local acc = ahrs:get_accel():z() * math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad()) + G
+  blind.sink = blind.sink + acc * dt
+  local guess = blind.h - blind.sink * dt
+  blind.sink = blind.sink - (h - guess) * 6 * dt
+  blind.h = guess + (h - guess) * 4 * dt
+  blind.t = t
+  local ground = blind.h
+  if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and blind.h < 12 then ground = rangefinder:distance_orient(25) - 0.1 end
+  local rest, want, ff = ground - 1, 0.6 + math.max(0, now() - t0 - 12) * 0.05, 0
+  if rest > 0 then want = math.min(math.sqrt(0.36 + 2 * 5 * rest), 12); if blind.sink > 1 then ff = 5 / G end end
+  upright(math.max(0.3, math.min(3, 1 + ff + (blind.sink - want) * 0.25)))
+  -- On the ground: no more sinking although less thrust is requested
+  blind.still = (ground < 0.25 and math.abs(blind.sink) < 0.3) and blind.still + dt or 0
+  if blind.still > 0.6 or (now() - t0 > 20 and ground < 0.3) then arming:disarm() end
+end
+
+local function emergency(why)
+  gcs:send_text(2, "HOP emergency: " .. why)
+  enter("EMERGENCY")
+end
+
+local function step()
+  local cmd, t = command(), now() - t0
+  local pos, v = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED()
+
+  if phase == "BOOT" then
+    if t > 1 then
+      t0 = now()
+      if ahrs:healthy() and pos and arming:pre_arm_checks() then enter("READY") end
+    end
+    return
+  elseif phase == "READY" then
+    if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
+    if not IS_SIM then gcs:send_text(2, "HOP launch is disabled on hardware"); return end
+    if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
+    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); ignited = false; abort = false; enter("SPOOL")
+    else gcs:send_text(3, "HOP not ready to arm") end
+    return
+  elseif phase == "DONE" then return
+  elseif phase == "EMERGENCY" then
+    rc:run_aux_function(31, 2)                                     -- stop all motors
+    if t > 0.1 then SRV_Channels:set_output_pwm(FN_CHUTE, 2000) end
+    if t > 40 then arming:disarm() end
+    return
+  end
+
+  if not arming:is_armed() then enter("DONE") return end
+  if cmd == 2 then abort = true end
+
+  -- Out of control in the air: motors off, parachute
+  local tilt = math.deg(math.acos(math.max(-1, math.min(1, math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad())))))
+  tilted = tilt > 60 and tilted + 1 or 0
+  if tilted > 5 and phase ~= "SPOOL" and phase ~= "HOLD" then emergency("tilt") return end
+  if not pos or not v then
+    if phase == "SPOOL" or phase == "HOLD" then arming:disarm() return end
+    if phase == "BOOST" and t < 2.5 then upright(ASSIST:get()) return end
+    if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
+    if phase ~= "BLIND" then gcs:send_text(3, "HOP position lost"); enter("BLIND") end
+    blind_descent()
+    return
+  end
+  blind.last = v:z()
+  if phase == "BLIND" then blind_descent() return end
+  local h, sink = -pos:z(), v:z()
+  local force = -ahrs:get_accel():z() / G                          -- measured thrust, multiple of the weight
+
+  if phase == "SPOOL" then
+    if abort then arming:disarm() return end
+    upright(math.min(0.8, 0.1 + t * 0.5))
+    if t > 2.5 then enter("BOOST") end
+  elseif phase == "BOOST" then
+    SRV_Channels:set_output_pwm(FN_IGNITION, 2000)
+    if force > 1.4 then ignited = true end
+    if not ignited then
+      upright(0.8)
+      if t > 1.5 then enter("HOLD") end
+      return
+    end
+    hold_course(ASSIST:get(), pos, v)
+    if t > 1.2 then
+      calm = (force < ASSIST:get() * 1.1) and calm + 1 or 0
+      if calm > 10 or t > 4 then enter("COAST") end
+    end
+  elseif phase == "HOLD" then
+    -- No ignition. Keep the propellers running for a while: solid motors can fire late.
+    upright(0.8)
+    if force > 1.4 then ignited = true; calm = 0; enter("BOOST") return end
+    if t > 6 then arming:disarm() end
+  elseif phase == "COAST" then
+    hold_course(0.6, pos, v)
+    if sink > 0 then enter("FALL") end
+  elseif phase == "FALL" then
+    hold_course(0.6, pos, v)
+    -- 0.25 s ahead, until thrust has built up
+    if h - 0.25 * sink < sink * sink / (2 * BRAKE:get()) + MARGIN:get() or abort then enter("BRAKE") end
+  elseif phase == "BRAKE" then
+    local a, rest = BRAKE:get(), h - MARGIN:get()
+    local want = 0.8
+    if rest > 0 then want = math.sqrt(0.64 + 2 * a * rest) end
+    want = math.min(want, math.max(sink, 0.8))
+    -- Down at the margin height: fly over the launch point first, then land
+    local away = math.sqrt(pos:x() ^ 2 + pos:y() ^ 2)
+    if away > 1 and t < 25 and rest < 0.3 and not abort then want = clamp(0.8 * rest, 0.8) end
+    local target, ff = Vector3f(), Vector3f()
+    target:x(clamp(-0.6 * pos:x(), 4)); target:y(clamp(-0.6 * pos:y(), 4)); target:z(want)
+    if want > 1 then ff:z(-a) end
+    vehicle:set_target_velaccel_NED(target, ff, true, yaw0, false, 0, false)
+    if h < 1.2 and sink < 1.2 then vehicle:set_mode(LAND); enter("LAND") end
+  end
+end
+
+local function run()
+  local ok, err = pcall(step)
+  local t = now()
+  if not ok and t - last_sent > 1 then last_sent = t; gcs:send_text(2, "HOP error " .. tostring(err)) end
+  return run, 10
+end
+gcs:send_text(6, "HOP script loaded")
+return run, 1000

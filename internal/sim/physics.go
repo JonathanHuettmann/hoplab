@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Package sim flies the rocket in ArduPilot's simulator (SITL) with our own flight model.
+//
+// Frames: world NED (north, east, down), body x forward, y right, z towards the tail. SI units.
+// Not measured but assumed: propeller thrust, spool-up, thrust losses, drag, leg stiffness.
+package sim
+
+import (
+	"math"
+	"math/rand/v2"
+
+	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
+)
+
+type vec = [3]float64
+
+// Case is one test flight: the rocket plus everything that can deviate from the ideal.
+type Case struct {
+	Seed       uint64
+	Mass       float64 // kg at lift-off
+	CG         float64 // m above ground
+	Pitch      float64 // kg m²
+	Roll       float64
+	Motor      rocket.Motor
+	Count      int
+	Fins       bool
+	Thrust     [4]float64 // factor per propeller
+	Spool      float64    // s, time constant
+	WashLoss   float64    // thrust loss in the rocket's own downwash
+	Solid      float64    // factor on solid motor thrust
+	Tilt       [2]float64 // thrust direction error, rad
+	Offset     [2]float64 // thrust axis next to the centre of gravity, m
+	Wind       [2]float64 // mean wind north, east, m/s
+	Gust       float64    // m/s
+	Duds       int        // solid motors that never ignite
+	LateFire   float64    // s, ignition delay
+	PropOut    float64    // s after ignition when propeller 1 fails, 0 = never
+	RangeStuck bool       // range sensor always reports 0.1 m
+	WeakPack   bool       // battery voltage and thrust 25 % low
+}
+
+// NewCase returns ideal conditions for a rocket.
+func NewCase(c rocket.Config, r rocket.Report) Case {
+	m, _ := rocket.MotorByID(c.Motor)
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: m, Count: c.Count, Fins: c.Fins,
+		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
+}
+
+// Vary adds random wind, manufacturing spread and model uncertainty.
+func (c Case) Vary(seed uint64, maxWind float64) Case {
+	r := rand.New(rand.NewPCG(seed, 1))
+	g := func(mean, sd float64) float64 { return mean + sd*r.NormFloat64() }
+	u := func(a, b float64) float64 { return a + (b-a)*r.Float64() }
+	c.Seed = seed
+	w, d := u(0, maxWind), u(0, 2*math.Pi)
+	c.Wind, c.Gust = [2]float64{w * math.Cos(d), w * math.Sin(d)}, .2*w
+	c.Mass *= g(1, .03)
+	c.Pitch *= g(1, .1)
+	c.Roll *= g(1, .1)
+	k := g(1, .07)
+	for i := range c.Thrust {
+		c.Thrust[i] = k * g(1, .02)
+	}
+	c.Spool, c.WashLoss, c.Solid = u(.03, .07), u(0, .3), g(1, .04)
+	c.Tilt, c.Offset = [2]float64{g(0, .0087), g(0, .0087)}, [2]float64{g(0, .001), g(0, .001)}
+	return c
+}
+
+const (
+	propArea   = math.Pi * rocket.PropDiameter * rocket.PropDiameter / 4
+	axialArea  = math.Pi * .13 * .13 / 4 * .9 // drag area along the axis, m²
+	sideArea   = .078                         // drag area across, m²
+	sensorZ    = .100                         // range sensor above ground, m
+	chuteArea  = .55                          // drag area of the emergency parachute, m²
+	spring     = 900.
+	damper     = 14.
+	friction   = .6
+	yawPerLift = .013
+)
+
+type body struct {
+	c             Case
+	rng           *rand.Rand
+	p, v, w, acc  vec
+	q             [4]float64
+	t, fired      float64 // fired: time of the ignition command, <0 before
+	mass          float64
+	u, noise      [4]float64
+	gust          [2]float64
+	contact       bool
+	amps, wattSec float64
+	chute         float64 // time of release, <0 before
+}
+
+func newBody(c Case) *body {
+	return &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
+}
+
+func (b *body) matrix() [3][3]float64 {
+	q, x, y, z := b.q[0], b.q[1], b.q[2], b.q[3]
+	return [3][3]float64{{1 - 2*(y*y+z*z), 2 * (x*y - q*z), 2 * (x*z + q*y)}, {2 * (x*y + q*z), 1 - 2*(x*x+z*z), 2 * (y*z - q*x)}, {2 * (x*z - q*y), 2 * (y*z + q*x), 1 - 2*(x*x+y*y)}}
+}
+
+func toBody(R *[3][3]float64, a vec) (o vec) {
+	for i := range o {
+		o[i] = R[0][i]*a[0] + R[1][i]*a[1] + R[2][i]*a[2]
+	}
+	return
+}
+
+func toWorld(R *[3][3]float64, a vec) (o vec) {
+	for i := range o {
+		o[i] = R[i][0]*a[0] + R[i][1]*a[1] + R[i][2]*a[2]
+	}
+	return
+}
+
+func cross(a, b vec) vec {
+	return vec{a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]}
+}
+
+func (b *body) height() float64 { return -b.p[2] - b.c.CG }
+
+func (b *body) tilt() float64 {
+	R := b.matrix()
+	return math.Acos(math.Max(-1, math.Min(1, R[2][2]))) * 180 / math.Pi
+}
+
+// step advances the model by dt with ArduPilot's servo outputs.
+func (b *body) step(pwm *[16]uint16, dt float64) {
+	c, R, g := &b.c, b.matrix(), b.rng.NormFloat64
+	if pwm[8] > 1700 && b.fired < 0 {
+		b.fired = b.t
+	}
+	if pwm[9] > 1700 && b.chute < 0 {
+		b.chute = b.t
+	}
+	// Wind: mean plus gusts, weaker near the ground
+	h := -b.p[2]
+	k := math.Min(1, .4+h/25)
+	for i := range b.gust {
+		b.gust[i] += -b.gust[i]*dt/1.5 + math.Sqrt(2*dt/1.5)*c.Gust*g()
+	}
+	air := vec{b.v[0] - k*(c.Wind[0]+b.gust[0]), b.v[1] - k*(c.Wind[1]+b.gust[1]), b.v[2]}
+	va := toBody(&R, air)
+	up := -va[2]
+
+	// Propellers: 1 right, 2 left (counter-clockwise), 3 front, 4 back (clockwise)
+	var T [4]float64
+	b.amps = 0
+	full := rocket.PropThrust
+	if c.WeakPack {
+		full *= .75
+	}
+	for i := range T {
+		want := math.Max(0, math.Min(1, (float64(pwm[i])-1000)/1000))
+		if i == 0 && c.PropOut > 0 && b.fired >= 0 && b.t-b.fired > c.PropOut {
+			want = 0
+		}
+		b.u[i] += (want - b.u[i]) * dt / c.Spool
+		u := b.u[i]
+		t := full * c.Thrust[i] * (.35*u + .65*u*u)
+		b.noise[i] += -b.noise[i]*dt/.15 + math.Sqrt(2*dt/.15)*g()
+		if up > 0 {
+			t *= rocket.Climb(up, u)
+		} else if t > .05 { // vortex ring: strongest when sinking about as fast as the downwash
+			x := -up / math.Sqrt(t/(2*rocket.Rho*propArea))
+			e := (x - 1.2) / .6
+			t *= 1 - c.WashLoss*math.Exp(-e*e)*(1+.4*b.noise[i])
+		}
+		T[i] = math.Max(0, t)
+		b.amps += math.Pow(T[i], 1.5) / math.Sqrt(2*rocket.Rho*propArea) / rocket.Efficiency / rocket.Volts
+	}
+	b.wattSec += b.amps * rocket.Volts * dt
+	r := rocket.MotorRadius
+	F := vec{0, 0, -(T[0] + T[1] + T[2] + T[3])}
+	M := vec{r * (T[1] - T[0]), r * (T[2] - T[3]), yawPerLift * (T[0] + T[1] - T[2] - T[3])}
+	add := func(at, f vec) {
+		m := cross(at, f)
+		for i := range F {
+			F[i] += f[i]
+			M[i] += m[i]
+		}
+	}
+
+	// Solid motors
+	if b.fired >= 0 {
+		if s := c.Motor.Thrust(b.t-b.fired-c.LateFire) * c.Solid; s > 0 {
+			for i, o := range rocket.Offsets(c.Count) {
+				if i < c.Duds {
+					continue
+				}
+				add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - rocket.NozzleHeight}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
+				b.mass -= c.Motor.Propellant / 1000 * s * dt / (c.Motor.Impulse() * c.Solid)
+			}
+		}
+	}
+
+	// Air: cross flow on body and legs, slender-body lift at the leading end, tail fins
+	side := math.Hypot(va[0], va[1])
+	cd := .5 * rocket.Rho * sideArea * side
+	lift := rocket.Rho * math.Pi * .035 * .035 * math.Abs(va[2])
+	zl := .26
+	if up > 0 {
+		zl = -.42
+	}
+	fin := 0.
+	if c.Fins {
+		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * math.Abs(va[2])
+	}
+	for _, x := range [][2]float64{{c.CG - .5, cd}, {zl, lift}, {c.CG - .185, fin}} {
+		add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
+	}
+	F[2] -= .5 * rocket.Rho * axialArea * math.Abs(va[2]) * va[2]
+	for i, d := range []float64{.02, .02, .0005} {
+		M[i] -= d * b.w[i] * (.1 + math.Abs(b.w[i])*.1)
+	}
+	if b.chute >= 0 { // opens over half a second, pulls at the upper body
+		open := math.Min(1, math.Max(0, (b.t-b.chute-.3)/.5))
+		s := math.Sqrt(air[0]*air[0] + air[1]*air[1] + air[2]*air[2])
+		f := vec{}
+		for i := range f {
+			f[i] = -math.Min(.5*rocket.Rho*chuteArea*open*s, 40) * air[i]
+		}
+		add(vec{0, 0, -.25}, toBody(&R, f))
+		for i := range M {
+			M[i] -= .02 * open * b.w[i]
+		}
+	}
+
+	// Four feet on the ground
+	b.contact = false
+	if h < c.CG+.15 {
+		a := rocket.FootRadius / math.Sqrt2
+		for _, s := range [][2]float64{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+			foot := vec{s[0] * a, s[1] * a, c.CG}
+			deep := b.p[2] + toWorld(&R, foot)[2]
+			if deep <= 0 {
+				continue
+			}
+			b.contact = true
+			vf := toWorld(&R, cross(b.w, foot))
+			for i := range vf {
+				vf[i] += b.v[i]
+			}
+			N := math.Max(0, spring*deep+damper*vf[2])
+			kr := 12.
+			if s := math.Hypot(vf[0], vf[1]); s > 1e-6 {
+				kr = math.Min(12, friction*N/s)
+			}
+			add(foot, toBody(&R, vec{-kr * vf[0], -kr * vf[1], -N}))
+		}
+		// Body lying on its side
+		if deep := b.p[2] + .035; deep > 0 {
+			b.contact = true
+			add(vec{}, toBody(&R, vec{-5 * b.v[0], -5 * b.v[1], -math.Max(0, 3000*deep+40*b.v[2])}))
+			for i := range M {
+				M[i] -= .05 * b.w[i]
+			}
+		}
+	}
+
+	for i := range b.acc {
+		b.acc[i] = F[i] / b.mass
+	}
+	aw := toWorld(&R, b.acc)
+	aw[2] += rocket.G
+	for i := range b.v {
+		b.v[i] += aw[i] * dt
+		b.p[i] += b.v[i] * dt
+	}
+	I, J, w := c.Pitch, c.Roll, b.w
+	b.w = vec{w[0] + (M[0]-(J-I)*w[1]*w[2])/I*dt, w[1] + (M[1]-(I-J)*w[0]*w[2])/I*dt, w[2] + M[2]/J*dt}
+	x, y, z, q := b.w[0]*dt/2, b.w[1]*dt/2, b.w[2]*dt/2, b.q
+	n := [4]float64{q[0] - q[1]*x - q[2]*y - q[3]*z, q[1] + q[0]*x + q[2]*z - q[3]*y, q[2] + q[0]*y - q[1]*z + q[3]*x, q[3] + q[0]*z + q[1]*y - q[2]*x}
+	l := math.Sqrt(n[0]*n[0] + n[1]*n[1] + n[2]*n[2] + n[3]*n[3])
+	for i := range n {
+		b.q[i] = n[i] / l
+	}
+	b.t += dt
+}
