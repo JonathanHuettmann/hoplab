@@ -200,7 +200,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	defer os.RemoveAll(dir)
 	f.Dir = dir
 	share := c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
-	values := map[string]float64{"WEIGHT": share}
+	values := map[string]float64{"WEIGHT": share, "STAGES": float64(max(1, c.Firings)), "GAP": c.Gap}
 	for k, v := range f.Values {
 		values[k] = v
 	}

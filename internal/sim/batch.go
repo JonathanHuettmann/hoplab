@@ -18,6 +18,13 @@ type Fault struct {
 	Want   []string          `json:"want"` // acceptable outcomes
 	Change func(*Case)       `json:"-"`
 	Script map[string]string `json:"-"`
+	Motors int               `json:"motors,omitempty"` // needs at least this many motors per firing
+	Pairs  bool              `json:"pairs,omitempty"`  // only for two pairs one after the other
+}
+
+// Applies reports whether the fault can happen to this rocket.
+func (f *Fault) Applies(c rocket.Config) bool {
+	return c.Count >= f.Motors && (!f.Pairs || c.Firings() > 1)
 }
 
 // Passed reports whether the rocket coped with the fault. A nil fault is a normal flight.
@@ -47,13 +54,16 @@ return loop, 1000`}
 }
 
 var Faults = []Fault{
-	{"no-ignition", rocket.Text{DE: "Feststoffmotor zündet nicht", EN: "Solid motor does not ignite"}, []string{"no-ignition"}, func(c *Case) { c.Duds = c.Count }, nil},
-	{"late-ignition", rocket.Text{DE: "Motor zündet 3 s zu spät", EN: "Motor ignites 3 s late"}, []string{"landed"}, func(c *Case) { c.LateFire = 3 }, nil},
-	{"one-dud", rocket.Text{DE: "Einer von mehreren Motoren zündet nicht", EN: "One of several motors does not ignite"}, []string{"landed", "parachute"}, func(c *Case) { c.Duds = 1 }, nil},
-	{"range-stuck", rocket.Text{DE: "Abstandssensor hängt", EN: "Range sensor stuck"}, []string{"landed"}, func(c *Case) { c.RangeStuck = true }, nil},
-	{"gps-loss", rocket.Text{DE: "GPS fällt im Fallen aus", EN: "GPS lost while falling"}, []string{"landed", "far"}, nil, faultScript("SIM_GPS1_ENABLE", "0", "5000")},
-	{"weak-battery", rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, []string{"landed"}, func(c *Case) { c.WeakPack = true }, nil},
-	{"propeller", rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, []string{"parachute"}, func(c *Case) { c.PropOut = 2 }, nil},
+	{ID: "no-ignition", Name: rocket.Text{DE: "Feststoffmotor zündet nicht", EN: "Solid motor does not ignite"}, Want: []string{"no-ignition"}, Change: func(c *Case) { c.Duds = c.Count }},
+	{ID: "late-ignition", Name: rocket.Text{DE: "Motor zündet 3 s zu spät", EN: "Motor ignites 3 s late"}, Want: []string{"landed"}, Change: func(c *Case) { c.LateFire = 3 }},
+	{ID: "one-dud", Name: rocket.Text{DE: "Einer von mehreren Motoren zündet nicht", EN: "One of several motors does not ignite"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.Duds = 1 }, Motors: 2},
+	{ID: "second-none", Name: rocket.Text{DE: "Zweites Paar zündet nicht", EN: "Second pair does not ignite"}, Want: []string{"landed"}, Change: func(c *Case) { c.Duds2 = c.Count }, Pairs: true},
+	{ID: "second-dud", Name: rocket.Text{DE: "Vom zweiten Paar zündet nur einer", EN: "Only one of the second pair ignites"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.Duds2 = 1 }, Pairs: true},
+	{ID: "together", Name: rocket.Text{DE: "Beide Paare zünden gleichzeitig", EN: "Both pairs ignite together"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.Together = true }, Pairs: true},
+	{ID: "range-stuck", Name: rocket.Text{DE: "Abstandssensor hängt", EN: "Range sensor stuck"}, Want: []string{"landed"}, Change: func(c *Case) { c.RangeStuck = true }},
+	{ID: "gps-loss", Name: rocket.Text{DE: "GPS fällt nach 5 s aus", EN: "GPS lost after 5 s"}, Want: []string{"landed", "far", "parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "5000")},
+	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }},
+	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }},
 }
 
 // Job is one entry of a batch.

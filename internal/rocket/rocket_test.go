@@ -2,6 +2,7 @@ package rocket_test
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	. "github.com/mainlydesign/hoplab/internal/rocket"
@@ -141,10 +142,45 @@ func TestPartLimits(t *testing.T) {
 		"small battery": func(k *Kit) { k.Battery.Capacity = 200 }, "not tested with 6 cells": func(k *Kit) { k.Battery.Cells = 6 }, "weak drive": func(k *Kit) { k.Drive.Tests[0].Rows[5][1] = 450 },
 		"hungry drive": func(k *Kit) { k.Drive.Tests[0].Rows[5][3] = 60; k.Battery.MaxCurrent = 500 },
 	} {
+		// Parts are shared by the whole program, so change copies
 		k := kit(c)
+		b, d := *k.Battery, *k.Drive
+		d.Tests = []Test{{Cells: d.Tests[0].Cells, Rows: slices.Clone(d.Tests[0].Rows)}}
+		k.Battery, k.Drive = &b, &d
 		change(&k)
 		if faults(Compute(c, k, nil)) == nil {
 			t.Errorf("%s: no error reported", name)
 		}
+	}
+}
+
+func TestTwoPairs(t *testing.T) {
+	load := []Load{{Mass: 100, Height: 85}}
+	single := compute(Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}, load)
+	pair := compute(Config{Motor: "d9", Count: 2, Fins: true, Assist: 1.3}, load)
+	two := compute(Config{Motor: "d9", Count: 2, Stages: 2, Fins: true, Assist: 1.3}, load)
+	t.Logf("apogee %.0f, %.0f, %.0f m, speed %.1f, %.1f, %.1f of %.1f m/s, gap %.1f s, %.0f g", single.Apogee, pair.Apogee, two.Apogee, single.TopSpeed, pair.TopSpeed, two.TopSpeed, two.SpeedLimit, two.Gap, two.Mass)
+	if two.Apogee < 1.8*pair.Apogee || two.TopSpeed > two.SpeedLimit || two.Gap < .3 || pair.Gap != 0 {
+		t.Error("the second pair does not work as intended")
+	}
+	if two.Propellant != 2*pair.Propellant || len(faults(two)) > 0 {
+		t.Error(two.Propellant, faults(two))
+	}
+	for _, c := range []Config{{Motor: "d9", Count: 1, Stages: 2, Fins: true, Assist: 1}, {Motor: "d9", Count: 2, Stages: 3, Fins: true, Assist: 1}} {
+		if len(faults(compute(c, load))) == 0 {
+			t.Errorf("%+v is accepted", c)
+		}
+	}
+	// Partners sit opposite each other, neighbours do not overlap
+	o := Layout(2, 2, 24)
+	for i := range o {
+		for k := range i {
+			if d := math.Hypot(o[i][0]-o[k][0], o[i][1]-o[k][1]) * 1000; d < 24 {
+				t.Errorf("motors %d and %d are %.1f mm apart", k, i, d)
+			}
+		}
+	}
+	if o[0][0] != -o[1][0] || o[0][1] != -o[1][1] || o[2][0] != -o[3][0] || o[2][1] != -o[3][1] {
+		t.Error("pairs are not symmetric", o)
 	}
 }

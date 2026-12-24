@@ -97,7 +97,8 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
     case 'motor': return panel(L('Feststoffmotor', 'Solid motor'), <>
       <PartPicker id="motor" label={L('Typ', 'Type')} parts={of('solid-motor')} value={kit.motor} missing={c.motor} onPick={motor => set({ motor })} figures={figures.motor} />
       <About part={kit.motor} />
-      <Choice label={L('Anzahl', 'Number')} value={c.count} onChange={count => set({ count })} options={[1, 2, 3].map(n => ({ value: n, label: String(n) }))} />{contents}
+      <Choice label={L('Anzahl', 'Number')} value={c.stages === 2 ? 4 : c.count} onChange={n => set(n === 4 ? { count: 2, stages: 2 } : { count: n, stages: undefined })} options={[1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '2 + 2' : String(n) }))} />
+      {c.stages === 2 && <p className="quiet">{L(`Zwei Paare nacheinander. Das zweite zündet ${N(plan?.report.gap ?? 0, 1)} s nach dem Brennschluss des ersten, und nur, wenn die Rakete dann gerade steigt.`, `Two pairs, one after the other. The second ignites ${N(plan?.report.gap ?? 0, 1)} s after the first has burnt out, and only if the rocket is climbing straight.`)}</p>}{contents}
       <p className="quiet">{L('Weitere Motoren: links eine .eng-Datei von thrustcurve.org importieren.', 'More motors: import an .eng file from thrustcurve.org on the left.')}</p></>)
     case 'propellers': return panel(L('Propeller', 'Propellers'), <>
       <Slider id="assist" label={L('Schub beim Start', 'Thrust at launch')} min={0.8} max={1.9} step={0.1} value={c.assist} show={`${N(c.assist, 1)} × ${L('Gewicht', 'weight')}`} onChange={assist => set({ assist })} />
@@ -106,7 +107,7 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
       <About part={kit.drive} /></>)
     case 'fins': return panel(L('Heckflossen', 'Tail fins'), <>
       <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
-      <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 24 g.', 'They keep the rocket straight in wind and weigh 24 g.')}</p></>)
+      <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 17 g.', 'They keep the rocket straight in wind and weigh 17 g.')}</p></>)
     case 'parachute': return panel(L('Notfallschirm', 'Emergency parachute'), <><p>{L('Öffnet sich von selbst, wenn die Rakete die Kontrolle verliert.', 'Opens by itself if the rocket loses control.')}</p>{contents}{fixed}</>)
     case 'battery': return panel(L('Akku', 'Battery'), <><p>{L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')} {plan && L(`Bei Vollgas fließen etwa ${N(plan.report.fullCurrent)} A`, `Full throttle draws about ${N(plan.report.fullCurrent)} A`)}{kit.battery && L(`, dieser Akku liefert ${N(kit.battery.battery!.maxCurrent)} A.`, `, this battery delivers ${N(kit.battery.battery!.maxCurrent)} A.`)}</p>
       <PartPicker id="battery" label={L('Akku', 'Battery')} parts={of('battery')} value={kit.battery} missing={c.battery ?? ''} onPick={battery => set({ battery })} figures={figures.battery} clash={clash.battery} />

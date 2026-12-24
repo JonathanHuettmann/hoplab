@@ -2,7 +2,7 @@
 -- HopLab flight sequence: spool up, solid motor, climb, fall, brake, land. Runs as an ArduPilot script.
 -- SIMULATION ONLY at this stage: on a real flight controller it reports telemetry but never arms or ignites.
 local GUIDED, LAND = 4, 9
-local FN_IGNITION, FN_CHUTE = 94, 95       -- servo functions Script1, Script2
+local FN_IGNITION, FN_CHUTE, FN_SECOND = 94, 95, 100   -- servo functions Script1, Script2, Script7
 local G = 9.81
 local CMD_LONG, CMD_USER1, KEY = 76, 31010, 4711
 
@@ -15,11 +15,13 @@ assert(param:add_param(72, 4, "LEAN", 12))      -- largest lean against drift, d
 assert(param:add_param(72, 5, "WEIGHT", 0.236)) -- weight divided by full propeller thrust
 assert(param:add_param(72, 6, "AUTO", 0))       -- 1: launch without command (batch simulation)
 assert(param:add_param(72, 7, "PHASE", 0))      -- read by the payload script
+assert(param:add_param(72, 8, "STAGES", 1))     -- 2: a second pair of solid motors fires after the first
+assert(param:add_param(72, 9, "GAP", 0.3))      -- pause between the two pairs, s
 local ASSIST, BRAKE, MARGIN, LEAN = Parameter("HOP_ASSIST"), Parameter("HOP_BRAKE"), Parameter("HOP_MARGIN"), Parameter("HOP_LEAN")
-local WEIGHT, AUTO, PHASE = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE")
+local WEIGHT, AUTO, PHASE, STAGES, GAP = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE"), Parameter("HOP_STAGES"), Parameter("HOP_GAP")
 local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
-local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11 }
+local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11, GAP = 12, BOOST2 = 13 }
 local phase, t0, yaw0, ignited, calm, tilted, last_sent = "BOOT", 0, 0, false, 0, 0, 0
 local abort = false
 
@@ -49,12 +51,19 @@ local function upright(thrust, roll, pitch)
   vehicle:set_target_angle_and_rate_and_throttle(roll or 0, pitch or 0, yaw0, 0, 0, 0, throttle(thrust))
 end
 
--- Lean against drift, using speed and distance to the launch point.
+-- Thrust after burnout. In fast air slow propellers cannot steer: keep them at climbing thrust until the rocket is slower.
+local function climbing(sink)
+  return 0.6 + (ASSIST:get() - 0.6) * math.max(0, math.min(1, (-sink - 10) / 5))
+end
+
+-- Lean against drift, using speed and distance to the launch point. Under strong thrust and in fast air the same lean pushes
+-- sideways much harder, so lean less there. Otherwise the correction overshoots and the rocket starts to swing.
 local function hold_course(thrust, pos, v)
   local ax, ay = -1.2 * v:x() - 0.3 * pos:x(), -1.2 * v:y() - 0.3 * pos:y()
   local c, s, m = math.cos(math.rad(yaw0)), math.sin(math.rad(yaw0)), LEAN:get()
   local fwd, right = c * ax + s * ay, -s * ax + c * ay
-  upright(thrust, clamp(math.deg(right / G), m), clamp(-math.deg(fwd / G), m))
+  local k = G * math.max(1, -ahrs:get_accel():z() / G, -v:z() / 8)
+  upright(thrust, clamp(math.deg(right / k), m), clamp(-math.deg(fwd / k), m))
 end
 
 -- USER_1 command: param1 1 = launch, 2 = abort, param2 = key
@@ -70,6 +79,7 @@ end
 
 -- Vertical control without position: height from the barometer, upright, no correction of drift.
 local blind = { h = nil, t = 0, sink = 0, still = 0 }
+-- From high up the wind would carry the rocket along too fast for its legs: then the parachute is safer.
 local function blind_descent()
   local h, t = -ahrs:get_relative_position_D_home(), now()
   if not blind.h or t - blind.t > 0.5 then blind = { h = h, t = t, sink = blind.last or 0, still = 0 } end
@@ -82,9 +92,12 @@ local function blind_descent()
   blind.sink = blind.sink - (h - guess) * 6 * dt
   blind.h = guess + (h - guess) * 4 * dt
   blind.t = t
+  if blind.sink < -2 then upright(climbing(blind.sink)) return end
+  if blind.h > 40 then return "no position high up" end
   local ground = blind.h
   if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and blind.h < 12 then ground = rangefinder:distance_orient(25) - 0.1 end
-  local rest, want, ff = ground - 1, 0.6 + math.max(0, now() - t0 - 12) * 0.05, 0
+  if ground < 5 then blind.low = blind.low or now() end
+  local rest, want, ff = ground - 1, 0.6 + math.max(0, now() - (blind.low or now()) - 5) * 0.05, 0
   if rest > 0 then want = math.min(math.sqrt(0.36 + 2 * 5 * rest), 12); if blind.sink > 1 then ff = 5 / G end end
   upright(math.max(0.3, math.min(3, 1 + ff + (blind.sink - want) * 0.25)))
   -- On the ground: no more sinking although less thrust is requested
@@ -136,14 +149,19 @@ local function step()
   if tilted > 8 and phase ~= "SPOOL" and phase ~= "HOLD" then emergency(tilt > 50 and "tilt" or "spin") return end
   if not pos or not v then
     if phase == "SPOOL" or phase == "HOLD" then arming:disarm() return end
-    if phase == "BOOST" and t < 2.5 then upright(ASSIST:get()) return end
+    if (phase == "BOOST" or phase == "GAP" or phase == "BOOST2") and t < 2.5 then upright(ASSIST:get()) return end
     if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
     if phase ~= "BLIND" then gcs:send_text(3, "HOP position lost"); enter("BLIND") end
-    blind_descent()
+    local why = blind_descent()
+    if why then emergency(why) end
     return
   end
   blind.last = v:z()
-  if phase == "BLIND" then blind_descent() return end
+  if phase == "BLIND" then
+    local why = blind_descent()
+    if why then emergency(why) end
+    return
+  end
   local h, sink = -pos:z(), v:z()
   local force = -ahrs:get_accel():z() / G                          -- measured thrust, multiple of the weight
 
@@ -162,6 +180,30 @@ local function step()
     hold_course(ASSIST:get(), pos, v)
     if t > 1.2 then
       calm = (force < ASSIST:get() * 1.1) and calm + 1 or 0
+      if calm > 10 or t > 4 then
+        calm = 0
+        enter((STAGES:get() < 2 or abort) and "COAST" or "GAP")
+      end
+    end
+  elseif phase == "GAP" then
+    hold_course(ASSIST:get(), pos, v)
+    if abort then enter("COAST") return end
+    -- 0.1 s passed until the burnout was noticed. Do not wait until the rocket has almost stopped.
+    if t + 0.1 < GAP:get() and sink < -8 then return end
+    -- Second pair only if everything went well so far: upright, no spin, high enough and still climbing. Otherwise it stays unlit.
+    if tilt < 20 and spin < 2 and h > 8 and sink < -5 then ignited = false; enter("BOOST2")
+    else gcs:send_text(3, "HOP second pair skipped"); enter("COAST") end
+  elseif phase == "BOOST2" then
+    hold_course(ASSIST:get(), pos, v)
+    if force > ASSIST:get() + 0.35 then ignited = true end
+    -- No thrust after a second: switch the igniter off again and land
+    SRV_Channels:set_output_pwm(FN_SECOND, (t < 1 and not abort) and 2000 or 1000)
+    if not ignited then
+      if t > 1 or abort then enter("COAST") end
+      return
+    end
+    if t > 0.6 then
+      calm = (force < ASSIST:get() * 1.1) and calm + 1 or 0
       if calm > 10 or t > 4 then enter("COAST") end
     end
   elseif phase == "HOLD" then
@@ -170,7 +212,7 @@ local function step()
     if force > 1.4 then ignited = true; calm = 0; enter("BOOST") return end
     if t > 6 then arming:disarm() end
   elseif phase == "COAST" then
-    hold_course(0.6, pos, v)
+    hold_course(climbing(sink), pos, v)
     if sink > 0 then enter("FALL") end
   elseif phase == "FALL" then
     hold_course(0.6, pos, v)

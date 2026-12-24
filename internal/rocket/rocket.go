@@ -104,6 +104,22 @@ func Offsets(n int, diameter float64) [][2]float64 {
 	return [][2]float64{{0, 0}}
 }
 
+// Firings is how often solid motors ignite, 1 or 2.
+func (c Config) Firings() int { return max(1, c.Stages) }
+
+// Layout returns the positions of all solid motors, those of the first firing first. Two pairs sit on a square, the
+// partners opposite each other, so each pair pushes through the centre line.
+func Layout(count, firings int, diameter float64) [][2]float64 {
+	if firings < 2 {
+		return Offsets(count, diameter)
+	}
+	d := (diameter + 3) / 2000
+	return [][2]float64{{d, d}, {-d, -d}, {d, -d}, {-d, d}}
+}
+
+// Time from burnout of the first pair until the second fires, s. The least is what it takes to detect the burnout.
+const minGap, maxGap = .3, 3.
+
 // Load is a payload module as the balance needs it.
 type Load struct {
 	Name   Text
@@ -114,7 +130,8 @@ type Load struct {
 // Config is what a team chooses for its rocket.
 type Config struct {
 	Motor  string  `json:"motor"`
-	Count  int     `json:"count"`
+	Count  int     `json:"count"`            // solid motors that fire together
+	Stages int     `json:"stages,omitempty"` // 2: a second group fires after the first has burnt out
 	Fins   bool    `json:"fins"`
 	Assist float64 `json:"assist"` // propeller thrust while climbing, multiple of the weight
 
@@ -162,7 +179,8 @@ type Report struct {
 	Drive Propulsion `json:"-"`
 	Legs  Legs       `json:"-"`
 	Cells int        `json:"-"`
-	Gain  [2]float64 `json:"-"` // on the control settings for tilting and turning, 1 for the standard rocket
+	Gap   float64    `json:"gap,omitempty"` // s between two pairs, long enough to stay below the speed limit
+	Gain  [2]float64 `json:"-"`             // on the control settings for tilting and turning, 1 for the standard rocket
 }
 
 // Throttle inverts the thrust curve 0.35u + 0.65u² for a share of full thrust.
@@ -186,7 +204,11 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		c.Assist = math.Min(2, math.Max(.5, c.Assist))
 		r.add("error", "build", "Der Propellerschub muss zwischen 0,5 und 2 liegen.", "Propeller thrust must be between 0.5 and 2.")
 	}
-	n := float64(c.Count)
+	if c.Firings() > 1 && (c.Stages != 2 || c.Count != 2) {
+		c.Stages, c.Count = 2, 2
+		r.add("error", "build", "Nacheinander zünden geht nur mit zwei Paaren.", "Firing one after the other works with two pairs only.")
+	}
+	n := float64(c.Count * c.Firings())
 	tested := false
 	r.Drive, tested = drive.On(pack)
 	r.Legs, r.Cells = legs, pack.Cells
@@ -196,7 +218,7 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		{Text{"Emergency parachute", "Notfallschirm"}, 53, 610, .13, "parachute"}, {Text{"Release servo and piston", "Auswurf mit Servo und Kolben"}, 27, 535, .04, "parachute"},
 		{Text{"GPS and radio", "GPS und Funk"}, 20, 783, .02, "electronics"},
 		{Text{"Flight controller", "Flugregler"}, 7, 497, .01, "electronics"}, {pack.Name, pack.Mass, 415, pack.Height / 1000, "battery"},
-		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Mounts and heat shield", "Halterungen und Hitzeschott"}, 80, 270, .25, "body"},
+		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Mounts and heat shield", "Halterungen und Hitzeschott"}, 80 + 14*(n-1)*m.Diameter/18, 270, .25, "body"},
 		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60 + 23*r.Drive.Radius/.108, 331, .02, "propellers"},
 		{Text{"Payload bay", "Nutzlastfach"}, 40, 730, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"}, {Text{"Screws and glue", "Schrauben und Kleber"}, 25, 330, .3, "body"},
 	}
@@ -240,7 +262,15 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	r.HoverTime = pack.Wh() * .8 * 3600 / r.HoverPower
 	r.FullCurrent = PropCount * r.Drive.Current(r.Drive.Thrust)
 	r.SpeedLimit = .52 * r.Drive.Zero
-	r.Apogee, r.TopSpeed = climb(c, m, kg, r.Drive)
+	if c.Firings() > 1 {
+		r.Gap = minGap
+	}
+	var second float64 // speed at the second ignition
+	r.Apogee, r.TopSpeed, second = climb(c, m, kg, r.Drive, r.Gap)
+	for r.Gap > 0 && r.Gap < maxGap && r.TopSpeed > .8*r.SpeedLimit && second > 9 {
+		r.Gap = math.Round(r.Gap*10+1) / 10
+		r.Apogee, r.TopSpeed, second = climb(c, m, kg, r.Drive, r.Gap)
+	}
 	// The control settings were tuned with the standard rocket. Same reaction for others: more inertia needs more, stronger
 	// propellers on longer arms need less.
 	r.Gain[0] = r.Pitch / standardPitch * (.108 * 1.1 * G) / (r.Drive.Radius * r.Drive.Thrust)
@@ -282,7 +312,7 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if r.TipAngle < 20 {
 		r.add("warning", "build", "Die Rakete steht wackelig. Breitere Beine helfen.", "The rocket stands on narrow legs and tips over easily. Wider legs help.")
 	}
-	if o := Offsets(c.Count, m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
+	if o := Layout(c.Count, c.Firings(), m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
 		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 80 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 80 mm long, together up to 64 mm wide).")
 	}
 	if r.PayloadMass > BayMass {
@@ -303,8 +333,14 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if r.TopSpeed > r.SpeedLimit {
 		r.add("error", "build", fmt.Sprintf("Zu schnell: Über etwa %.0f m/s verlieren diese Propeller ihre Steuerwirkung. Weniger Motoren oder weniger Propellerschub wählen.", r.SpeedLimit), fmt.Sprintf("Too fast: above about %.0f m/s these propellers lose control. Choose fewer motors or less propeller thrust.", r.SpeedLimit))
 	}
+	if r.Apogee > 110 {
+		r.add("warning", "build", "Die Rakete steigt über 100 m. Kläre die erlaubte Flughöhe, und rechne damit, dass das WLAN dort oben abreißt.", "The rocket climbs above 100 m. Check the permitted height, and expect Wi-Fi to drop out up there.")
+	}
 	if c.Count > 1 {
 		r.add("warning", "build", "Zündet einer der Motoren nicht, schiebt der Rest schief. Prüfe auch diesen Fall in der Simulation.", "If one motor fails to ignite, the others push off-centre. Simulate this case too.")
+	}
+	if c.Firings() > 1 {
+		r.add("warning", "build", "Das Abgas des ersten Paars kann das zweite zu früh zünden. Düsen abdecken und auch diesen Fall in der Simulation prüfen.", "The exhaust of the first pair can ignite the second too early. Cover its nozzles and simulate this case too.")
 	}
 	if r.Propellant > 20 {
 		r.add("info", "build", "Mehr als 20 g Treibstoff: Kläre vor dem Flug, welche Genehmigung ihr braucht.", "More than 20 g of propellant: check which permit you need before flying.")
@@ -314,12 +350,17 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	}
 }
 
-// climb integrates a vertical flight without wind until apogee.
-func climb(c Config, m Motor, kg float64, d Propulsion) (h, vmax float64) {
+// climb integrates a vertical flight without wind until apogee. A gap above 0 fires a second pair that long after the first.
+func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, vsecond float64) {
 	area := math.Pi * .13 * .13 / 4
 	const dt = .002
 	v, t := 0., 0.
-	burn := m.BurnTime()
+	first := m.BurnTime()
+	burn, second := first, math.Inf(1)
+	if gap > 0 {
+		second = first + gap
+		burn = second + first
+	}
 	for t < 30 {
 		assist := .3
 		if t < burn {
@@ -329,7 +370,7 @@ func climb(c Config, m Motor, kg float64, d Propulsion) (h, vmax float64) {
 			}
 		}
 		share := assist * kg / (PropCount * d.Thrust / G)
-		f := m.Thrust(t)*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(share)) - .5*Rho*.9*area*v*math.Abs(v)
+		f := (m.Thrust(t)+m.Thrust(t-second))*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(share)) - .5*Rho*.9*area*v*math.Abs(v)
 		v += (f/kg - G) * dt
 		if h <= 0 && v < 0 {
 			v = 0
@@ -337,9 +378,12 @@ func climb(c Config, m Motor, kg float64, d Propulsion) (h, vmax float64) {
 		h += v * dt
 		t += dt
 		vmax = math.Max(vmax, v)
+		if t < second {
+			vsecond = v
+		}
 		if t > burn && v <= 0 {
 			break
 		}
 	}
-	return h, vmax
+	return h, vmax, vsecond
 }

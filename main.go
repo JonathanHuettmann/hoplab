@@ -130,6 +130,7 @@ func simulate(ctx context.Context, args []string) int {
 	wind := fs.Float64("wind", 6, "strongest mean wind in m/s")
 	motor := fs.String("motor", "d9", "id of the solid motor, for example d9 or e20")
 	count := fs.Int("count", 1, "number of solid motors")
+	stages := fs.Int("stages", 1, "2: a second pair of motors fires after the first, needs -count 2")
 	fins := fs.Bool("fins", true, "tail fins")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
 	battery := fs.String("battery", rocket.StandardBattery, "id of the battery")
@@ -142,7 +143,7 @@ func simulate(ctx context.Context, args []string) int {
 	asJSON := fs.Bool("json", false, "print every result as JSON")
 	fs.Parse(args)
 
-	cfg := rocket.Config{Motor: *motor, Count: *count, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs}
+	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs}
 	list, _ := parts.Load(parts.Dir())
 	kit := parts.Kit(list, cfg)
 	for id, missing := range map[*string]bool{motor: kit.Motor == nil, battery: kit.Battery == nil, drive: kit.Drive == nil, legs: kit.Legs == nil} {
@@ -165,7 +166,7 @@ func simulate(ctx context.Context, args []string) int {
 	if *faults {
 		cases = nil
 		for i := range sim.Faults {
-			if (sim.Faults[i].ID != "one-dud" || *count > 1) && (*only == "" || *only == sim.Faults[i].ID) {
+			if sim.Faults[i].Applies(cfg) && (*only == "" || *only == sim.Faults[i].ID) {
 				cases = append(cases, &sim.Faults[i])
 			}
 		}

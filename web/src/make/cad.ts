@@ -27,9 +27,10 @@ export type Rod = { name: Name; count: number; length: number }
 export const HOLES = [15, 135, 255] // directions of the screws that hold the decks
 const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
 
-/** The same layout as rocket.Offsets, in mm. */
-export function offsets(n: number, diameter: number): [number, number][] {
+/** The same layout as rocket.Layout, in mm. */
+export function offsets(n: number, diameter: number, stages = 1): [number, number][] {
   const s = diameter + 3
+  if (stages > 1) return [[s / 2, s / 2], [-s / 2, -s / 2], [s / 2, -s / 2], [-s / 2, s / 2]]
   if (n === 2) return [[0, s / 2], [0, -s / 2]]
   if (n === 3) return [0, 1, 2].map(i => [(s / Math.sqrt(3)) * Math.cos((i * 2 * Math.PI) / 3), (s / Math.sqrt(3)) * Math.sin((i * 2 * Math.PI) / 3)])
   return [[0, 0]]
@@ -55,9 +56,9 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const FLIP: [number, number, number] = [180, 0, 0]
   /** Round deck with a rim, held by three screws through the body tube */
   const domes = (z0: number, z1: number, angles = HOLES, out = rin) => M.union(angles.map(a => box(out - 6, out + 2, -4, 4, z0, z1).rotate(0, 0, a))).intersect(cyl(out, z0, z1))
-  const deck = (z: number, cut: Manifold, what: Name, thick = 2) => {
-    drill.push({ z: z + 5, angles: HOLES, size: 3.2, what })
-    return M.union([cyl(rin, z, z + thick).subtract(cut), ring(rin, rin - 1.2, z, z + 8), domes(z, z + 9)]).subtract(radial(1.3, z + 5))
+  const deck = (z: number, cut: Manifold, what: Name, thick = 2, angles = HOLES) => {
+    drill.push({ z: z + 5, angles, size: 3.2, what })
+    return M.union([cyl(rin, z, z + thick).subtract(cut), ring(rin, rin - 1.2, z, z + 8), domes(z, z + 9, angles)]).subtract(radial(1.3, z + 5, angles))
   }
   /** Openings that save weight, n of them on a circle */
   const light = (n: number, at: number, rad: number, start = 0) => M.union(Array.from({ length: n }, (_, i) => cyl(rad, 0, 1000, at, 0, rad, 32).rotate(0, 0, start + (i * 360) / n)))
@@ -125,7 +126,8 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const ear = (rad: number) => M.union(ears.map(p => cyl(rad, 0, 1000, p.at, 0, rad, 32).rotate(0, 0, p.a)))
   add('motor-tube', 'Solid motor tube', 'Motorrohr', M.union([prism(web, 150, top + 4), prism(web.offset(1.5, 'Round'), 150, 153), ear(4).intersect(cyl(rin, 150, 156))]).subtract(prism(group(bore), 100, top)).subtract(prism(group(bore - 2.2), 100, 1000)).subtract(ear(1.3).intersect(cyl(rin, 100, 153.01).add(cyl(rin, 153, 160)))).intersect(cyl(rin, 100, 1000)),
     { note: { en: 'Gets hot: print in ASA, ABS or PC and line it with a paper motor tube.', de: 'Wird heiß: in ASA, ABS oder PC drucken und mit einem Motorrohr aus Papier auskleiden.' } })
-  const centring = (z: number) => deck(z, prism(web.offset(0.15, 'Round'), 0, 1000).add(z < 160 ? ear(4.2) : cables()), { en: 'motor mount', de: 'Motorhalterung' }, 3)
+  // Screws between fins and leg brackets, where even four motors leave room
+  const centring = (z: number) => { const room = prism(web.offset(0.15, 'Round'), 0, 1000).add(z < 160 ? ear(4.2) : cables()); return deck(z, room, { en: 'motor mount', de: 'Motorhalterung' }, 3, [16, 106, 286]).subtract(room) }
   add('motor-ring-low', 'Motor ring, bottom', 'Motorring unten', centring(153))
   add('motor-ring-high', 'Motor ring, top', 'Motorring oben', centring(top - 8))
   add('shield-ring', 'Heat shield ring', 'Ring für das Hitzeschott', deck(248, cyl(rin - 8, 0, 1000), { en: 'heat shield', de: 'Hitzeschott' }), { turn: FLIP, note: { en: 'Carries a disc cut from 0.5 mm aluminium or glass fibre.', de: 'Trägt eine Scheibe aus 0,5 mm Aluminium oder GFK.' } })

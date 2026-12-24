@@ -346,7 +346,7 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	for i := range sim.Faults {
 		f := &sim.Faults[i]
-		if slices.Contains(checkFaults, f.ID) || (f.ID == "one-dud" && q.Project.Rocket.Count > 1) {
+		if slices.Contains(checkFaults, f.ID) || (f.Motors > 1 || f.Pairs) && f.Applies(q.Project.Rocket) {
 			add(f, f.Name)
 		}
 	}

@@ -11,7 +11,7 @@
 
 ## Draft
 
-**Version 0.1. Nobody has printed or loaded these parts yet.** A test checks for ten different rockets that every part is a closed body in one piece, fits on a print bed of 250 mm, and that no two parts sit in the same place. It cannot tell whether a part is strong enough. Print one deck first, check the fit, then the rest. Test arms, motor plates and legs under load before anything flies.
+**Version 0.1. Nobody has printed or loaded these parts yet.** A test checks for a dozen different rockets that every part is a closed body in one piece, fits on a print bed of 250 mm, and that no two parts sit in the same place. It cannot tell whether a part is strong enough. Print one deck first, check the fit, then the rest. Test arms, motor plates and legs under load before anything flies.
 
 Please report what fits and what breaks.
 

@@ -21,7 +21,7 @@ var Params string
 var CopterParams string
 
 // Phases in the order of their HOP_PHASE number.
-var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND"}
+var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2"}
 
 // FlightScript returns the flight script with the given HOP_ values as defaults.
 func FlightScript(values map[string]float64) (string, error) {

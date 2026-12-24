@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import type { HopPart, RocketConfig } from './api'
 import type { Kit } from './project'
+import { offsets } from './make/cad'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
 export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway: boolean; ids?: string[] }
@@ -249,11 +250,10 @@ export class RocketScene {
       y += h
     })
 
-    // Solid motors, see rocket.Offsets
+    // Solid motors, see rocket.Layout
     part = 'motor'
-    const D = (motor?.diameter ?? 18) / 1000, len = (motor?.length ?? 70) / 1000, space = D + 0.003
-    const off = config.count === 2 ? [[0, space / 2], [0, -space / 2]] : config.count === 3 ? [0, 1, 2].map(i => [(space / Math.sqrt(3)) * Math.cos((i * 2 * Math.PI) / 3), (space / Math.sqrt(3)) * Math.sin((i * 2 * Math.PI) / 3)]) : [[0, 0]]
-    for (const [n, e] of off) {
+    const D = (motor?.diameter ?? 18) / 1000, len = (motor?.length ?? 70) / 1000
+    for (const [n, e] of offsets(config.count, D * 1000, config.stages).map(o => o.map(v => v / 1000))) {
       add(new THREE.CylinderGeometry(D / 2, D / 2, len, 24), mat('#c9853d'), 0.147 + len / 2, e, -n)
       add(new THREE.CylinderGeometry(0.004, 0.006, 0.006, 20), carbon(), 0.146, e, -n)
     }

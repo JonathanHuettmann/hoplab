@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { HopPart, Placed, Project, RocketConfig, Text } from './api'
 
-export const EVENTS = ['BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
+export const EVENTS = ['BOOST', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
 
 /** The parts a rocket is built from. Those left open are the standard ones, see rocket.Standard... */
 export function kitOf(parts: HopPart[], c: RocketConfig) {

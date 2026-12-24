@@ -57,7 +57,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
   // Outputs are numbered through the payload like in wiring.Compile, four at most
   const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name }))).slice(0, 4)
-  const guide = ok ? steps(settings, ok.parts, outputs, ok.drill) : []
+  const guide = ok ? steps(project, settings, ok.parts, outputs, ok.drill) : []
   const own = modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
   const missing = items.filter(i => !have.has(i.id) && i.group !== 'launch'), sums = new Map<string, number>()
   for (const i of missing) if (i.price) sums.set(i.price.currency, (sums.get(i.price.currency) ?? 0) + i.price.amount * i.count)

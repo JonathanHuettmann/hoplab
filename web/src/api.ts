@@ -3,7 +3,7 @@ export type Text = { de: string; en: string }
 export type Issue = { level: 'error' | 'warning' | 'info'; text: Text; area: string }
 export type Part = { name: Text; mass: number; height: number; place: string }
 export type Report = {
-  parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; tipAngle: number
+  parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; gap?: number; tipAngle: number
   propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; fullCurrent: number; speedLimit: number; issues: Issue[]
 }
 export type Motor = { id: string; name: string; diameter: number; length: number; mass: number; propellant: number }
@@ -22,12 +22,12 @@ export type Setting = {
 }
 export type Info = {
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
-  faults: { id: string; name: Text }[]; bay: { height: number; mass: number }
+  faults: { id: string; name: Text; motors?: number; pairs?: boolean }[]; bay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; fins: boolean; assist: number; battery?: string; drive?: string; legs?: string }
+export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; assist: number; battery?: string; drive?: string; legs?: string }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>

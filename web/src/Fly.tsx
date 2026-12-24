@@ -10,7 +10,7 @@ import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
 import { WindPanel } from './Wind'
 
-const LIVE = ['SPOOL', 'BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND']
+const LIVE = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND']
 
 /** At most 12 samples a second, always the same ones so that lines do not flicker. */
 const thin = (track: Sample[]) => track.filter((p, i) => !i || Math.floor(p.t * 12) !== Math.floor(track[i - 1].t * 12))
@@ -36,7 +36,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
 
   const show = (p: Sample) => {
     scene.current?.setPose(p)
-    scene.current?.setEffects({ flame: p.phase === 'BOOST', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0 })
+    scene.current?.setEffects({ flame: p.phase === 'BOOST' || p.phase === 'BOOST2', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0 })
   }
   // On the pad
   useEffect(() => {
@@ -123,7 +123,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
         {room.rocket && <div className="shared"><p>{L(`Eine echte Rakete ist verbunden (${room.rocket}).`, `A real rocket is connected (${room.rocket}).`)}</p><button className="big go" onClick={() => run(() => post('watch'))}>{L('Live zusehen', 'Watch live')}</button></div>}
         <Slider id="flywind" label={L('Wind', 'Wind')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
         <label className="field">{L('Panne üben', 'Practise a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
-          {info.faults.filter(f => f.id !== 'one-dud' || project.rocket.count > 1).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
+          {info.faults.filter(f => project.rocket.count >= (f.motors ?? 0) && (!f.pairs || project.rocket.stages === 2)).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Rakete auf den Startplatz stellen', 'Put the rocket on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />

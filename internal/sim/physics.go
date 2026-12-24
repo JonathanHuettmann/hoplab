@@ -23,7 +23,9 @@ type Case struct {
 	Pitch      float64 // kg m²
 	Roll       float64
 	Motor      rocket.Motor
-	Count      int
+	Count      int // solid motors per firing
+	Firings    int
+	Gap        float64 // s between two firings
 	Fins       bool
 	Drive      rocket.Propulsion
 	Legs       rocket.Legs
@@ -37,7 +39,9 @@ type Case struct {
 	Offset     [2]float64 // thrust axis next to the centre of gravity, m
 	Wind       [2]float64 // mean wind north, east, m/s
 	Gust       float64    // m/s
-	Duds       int        // solid motors that never ignite
+	Duds       int        // solid motors of the first firing that never ignite
+	Duds2      int        // the same for the second firing
+	Together   bool       // the second pair ignites with the first
 	LateFire   float64    // s, ignition delay
 	PropOut    float64    // s after ignition when propeller 1 fails, 0 = never
 	RangeStuck bool       // range sensor always reports 0.1 m
@@ -46,7 +50,7 @@ type Case struct {
 
 // NewCase returns ideal conditions for a rocket.
 func NewCase(c rocket.Config, r rocket.Report) Case {
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -88,6 +92,7 @@ type body struct {
 	p, v, w, acc  vec
 	q             [4]float64
 	t, fired      float64 // fired: time of the ignition command, <0 before
+	fired2        float64 // the same for the second pair
 	mass          float64
 	u, noise      [4]float64
 	gust          [2]float64
@@ -97,7 +102,7 @@ type body struct {
 }
 
 func newBody(c Case) *body {
-	return &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
+	return &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, fired2: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
 }
 
 func (b *body) matrix() [3][3]float64 {
@@ -135,6 +140,9 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	c, R, g := &b.c, b.matrix(), b.rng.NormFloat64
 	if pwm[8] > 1700 && b.fired < 0 {
 		b.fired = b.t
+	}
+	if b.fired2 < 0 && (pwm[14] > 1700 || c.Together && b.fired >= 0) {
+		b.fired2 = b.t
 	}
 	if pwm[9] > 1700 && b.chute < 0 {
 		b.chute = b.t
@@ -188,15 +196,18 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	}
 
 	// Solid motors
-	if b.fired >= 0 {
-		if s := c.Motor.Thrust(b.t-b.fired-c.LateFire) * c.Solid; s > 0 {
-			for i, o := range rocket.Offsets(c.Count, c.Motor.Diameter) {
-				if i < c.Duds {
-					continue
-				}
-				add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - c.Legs.Clearance/1000}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
-				b.mass -= c.Motor.Propellant / 1000 * s * dt / (c.Motor.Impulse() * c.Solid)
-			}
+	for i, o := range rocket.Layout(c.Count, c.Firings, c.Motor.Diameter) {
+		fired, k, duds := b.fired, i, c.Duds
+		late := c.LateFire
+		if i >= c.Count {
+			fired, k, duds, late = b.fired2, i-c.Count, c.Duds2, 0
+		}
+		if fired < 0 || k < duds {
+			continue
+		}
+		if s := c.Motor.Thrust(b.t-fired-late) * c.Solid; s > 0 {
+			add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - c.Legs.Clearance/1000}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
+			b.mass -= c.Motor.Propellant / 1000 * s * dt / (c.Motor.Impulse() * c.Solid)
 		}
 	}
 

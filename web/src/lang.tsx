@@ -16,6 +16,7 @@ export const PHASES: Record<string, Text> = {
   BOOT: { de: 'Systemstart', en: 'Starting up' }, READY: { de: 'Bereit', en: 'Ready' }, SPOOL: { de: 'Propeller laufen an', en: 'Propellers spool up' },
   BOOST: { de: 'Zündung', en: 'Ignition' }, COAST: { de: 'Brennschluss', en: 'Burnout' }, FALL: { de: 'Gipfel', en: 'Top of flight' },
   BRAKE: { de: 'Bremsen', en: 'Braking' }, LAND: { de: 'Landeanflug', en: 'Final approach' }, DONE: { de: 'Gelandet', en: 'Landed' },
+  GAP: { de: 'Pause vor dem zweiten Paar', en: 'Pause before the second pair' }, BOOST2: { de: 'Zweites Paar zündet', en: 'Second pair ignites' },
   HOLD: { de: 'Warten: keine Zündung', en: 'Hold: no ignition' }, EMERGENCY: { de: 'Notfall: Fallschirm', en: 'Emergency: parachute' },
   BLIND: { de: 'Landung ohne GPS', en: 'Landing without GPS' },
 }

@@ -12,8 +12,9 @@ import (
 	"github.com/mainlydesign/hoplab/parts"
 )
 
-func base() Case {
-	c := rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}
+func base() Case { return fly(rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}) }
+
+func fly(c rocket.Config) Case {
 	list, _ := parts.Load("")
 	return NewCase(c, rocket.Compute(c, parts.Kit(list, c), []rocket.Load{{Mass: 100, Height: 85}}))
 }
@@ -58,10 +59,15 @@ func TestFly(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	jobs := []Job{{&Flight{Case: base().Vary(1, 4)}, nil}, {&Flight{Case: base().Vary(2, 4)}, nil}}
+	single, pairs := rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}, rocket.Config{Motor: "d9", Count: 2, Stages: 2, Fins: true, Assist: 1.3}
+	jobs := []Job{{&Flight{Case: fly(single).Vary(1, 4)}, nil}, {&Flight{Case: fly(single).Vary(2, 4)}, nil}, {&Flight{Case: fly(pairs).Vary(3, 4)}, nil}}
 	for i := range Faults {
-		if f := &Faults[i]; f.ID != "one-dud" {
-			c := base().Vary(uint64(10+i), 3)
+		f := &Faults[i]
+		for _, cfg := range []rocket.Config{single, pairs} {
+			if !f.Applies(cfg) || cfg.Stages == 2 && !f.Pairs {
+				continue
+			}
+			c := fly(cfg).Vary(uint64(10+i), 3)
 			if f.Change != nil {
 				f.Change(&c)
 			}

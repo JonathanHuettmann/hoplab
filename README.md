@@ -12,6 +12,7 @@ hoplab                     # opens http://localhost:8711
 hoplab -lan                # also for other computers in the local network, see docs/team.md
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case
+hoplab sim -count 2 -stages 2   # two pairs of solid motors, one after the other
 hoplab sim -h              # all options
 hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
 hoplab wind                # pretend to be a wind sensor
@@ -46,6 +47,12 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 `hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
 
 A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a second: `wind=3.4 dir=270`.
+
+## Solid motors
+
+One to three motors that fire together, or **2 + 2**: two pairs, one after the other. The second pair ignites after the first has burnt out, and only if the rocket is upright, not spinning, above 8 m and still climbing. If anything is wrong it stays unlit and the rocket lands with it. HopLab picks the pause between the pairs so that the rocket stays slow enough for its propellers to steer.
+
+How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md).
 
 ## From the screen to the workshop
 

@@ -17,7 +17,7 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
   const m = kit.motor?.motor, b = kit.battery, d = kit.drive?.drive, l = kit.legs?.legs
   if (!m || !b?.battery || !d || !l) return null
   return {
-    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins,
+    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins,
     legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model).map(x => x.height),
   }
 }
@@ -65,7 +65,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   add('cables', 'small', 1, T('Cables, XT60 plug, cable ties, battery strap 15 mm', 'Kabel, XT60-Stecker, Kabelbinder, Klettband 15 mm'))
   add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
 
-  part('launch', kit.motor, p.rocket.count, { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
+  part('launch', kit.motor, p.rocket.count * (p.rocket.stages ?? 1), { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
   add('igniter', 'launch', 1, T('Electric igniters, 6 pieces', 'Elektrische Zünder, 6 Stück'), { price: eur(5.9), url: KLIMA + 'Anzuendmittel.htm?a=catalog&p=76' })
 
   add('charger', 'tools', 1, T(`LiPo charger for ${kit.battery?.battery?.cells ?? 4} cells`, `LiPo-Ladegerät für ${kit.battery?.battery?.cells ?? 4} Zellen`))
@@ -76,7 +76,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
 }
 
 /** Building steps. The names of printed parts match the files. */
-export function steps(s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[]): { title: Text; text: Text[] }[] {
+export function steps(p: Project, s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[]): { title: Text; text: Text[] }[] {
   const has = (id: string) => printed.some(x => x.id === id)
   const f = (id: string) => `${id}.stl`
   return [
@@ -100,6 +100,7 @@ export function steps(s: Settings, printed: Printed[], outputs: { module: Text; 
       T('Motors seen from above: 1 right, 2 left, 3 front, 4 back. 1 and 2 turn anticlockwise, 3 and 4 clockwise.', 'Motoren von oben gesehen: 1 rechts, 2 links, 3 vorn, 4 hinten. 1 und 2 drehen gegen den Uhrzeigersinn, 3 und 4 im Uhrzeigersinn.'),
       T('Outputs 1 to 4: motor controller. Output 9: igniter, leave it open. Output 10: parachute servo.', 'Ausgang 1 bis 4: Motorregler. Ausgang 9: Zünder, bleibt frei. Ausgang 10: Servo für den Fallschirm.'),
       ...outputs.map((o, i) => T(`Output ${11 + i}: ${o.module.en}, ${o.output.en}.`, `Ausgang ${11 + i}: ${o.module.de}, ${o.output.de}.`)),
+      ...(p.rocket.stages === 2 ? [T('Output 15: igniter of the second pair, leave it open. Check that your flight controller has this output.', 'Ausgang 15: Zünder des zweiten Paars, bleibt frei. Prüfe, ob dein Flugregler diesen Ausgang hat.')] : []),
       T('One serial port each for GPS, range sensor, ESP32, receiver and the payload boards. See docs/live-data.md for the ESP32.', 'Je ein serieller Anschluss für GPS, Abstandssensor, ESP32, Empfänger und die Nutzlastplatinen. Zum ESP32 siehe docs/live-data.md.')] },
     { title: T('Parachute', 'Fallschirm'), text: [
       T(`Screw the servo on ${f('servo-deck')} and mount it. Then spring, ${f('piston')} and the folded parachute.`, `Servo auf ${f('servo-deck')} schrauben und einbauen. Darauf Feder, ${f('piston')} und der gefaltete Fallschirm.`),
