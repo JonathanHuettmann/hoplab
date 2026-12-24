@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/link"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/sim"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/wiring"
+	"github.com/mainlydesign/hoplab/internal/link"
+	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/internal/wiring"
 )
 
 // Sample is one line of the flight log.

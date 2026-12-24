@@ -13,7 +13,7 @@ import (
 	"regexp"
 	"sort"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/internal/rocket"
 )
 
 //go:embed */module.json

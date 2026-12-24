@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/internal/rocket"
 )
 
 // Fault is a failure the rocket has to survive or at least handle safely.

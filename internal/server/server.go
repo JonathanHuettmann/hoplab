@@ -21,11 +21,11 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/link"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/sim"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/wiring"
-	"github.com/mainlydesign/raketenbausatz/hoplab/modules"
+	"github.com/mainlydesign/hoplab/internal/link"
+	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/internal/wiring"
+	"github.com/mainlydesign/hoplab/modules"
 )
 
 // Project is everything a team sets up. The browser stores it and sends it along.

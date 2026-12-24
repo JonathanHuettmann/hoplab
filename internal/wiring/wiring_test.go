@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/modules"
+	"github.com/mainlydesign/hoplab/modules"
 )
 
 var bay = []Placed{{"m1", "camera"}, {"m2", "air"}}

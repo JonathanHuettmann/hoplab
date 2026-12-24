@@ -1,4 +1,4 @@
-module github.com/mainlydesign/raketenbausatz/hoplab
+module github.com/mainlydesign/hoplab
 
 go 1.26.0
 

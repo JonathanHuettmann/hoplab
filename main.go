@@ -19,10 +19,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/server"
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/sim"
-	"github.com/mainlydesign/raketenbausatz/hoplab/web"
+	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/internal/server"
+	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/web"
 )
 
 var version = "dev"

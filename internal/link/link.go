@@ -14,7 +14,7 @@ import (
 	"github.com/bluenviron/gomavlib/v4/pkg/dialects/ardupilotmega"
 	"github.com/bluenviron/gomavlib/v4/pkg/dialects/common"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/onboard"
+	"github.com/mainlydesign/hoplab/internal/onboard"
 )
 
 const launchKey = 4711

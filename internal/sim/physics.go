@@ -10,7 +10,7 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/mainlydesign/raketenbausatz/hoplab/internal/rocket"
+	"github.com/mainlydesign/hoplab/internal/rocket"
 )
 
 type vec = [3]float64
