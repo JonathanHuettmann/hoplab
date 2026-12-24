@@ -131,17 +131,37 @@ type Result struct {
 // Flight is one run of the simulator.
 type Flight struct {
 	Case     Case
-	Instance int               // selects the network ports
 	Auto     bool              // launch without command
 	Scripts  map[string]string // additional onboard scripts
 	Values   map[string]float64
 	Params   map[string]float64
 	Realtime atomic.Bool // follow the wall clock
 	Dir      string      // filled while running
+
+	instance int // selects the network ports
+	conn     *net.UDPConn
 }
 
-func (f *Flight) FDMPort() int       { return 9002 + 10*f.Instance }
-func (f *Flight) TelemetryPort() int { return 5762 + 10*f.Instance }
+func (f *Flight) TelemetryPort() int { return 5762 + 10*f.instance }
+
+// Reserve finds free network ports. The open connection keeps them reserved, also against other HopLab programs. Run releases them.
+func (f *Flight) Reserve() error {
+	for f.instance = 1; f.instance <= 300; f.instance++ {
+		u, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9002 + 10*f.instance})
+		if err != nil {
+			continue
+		}
+		t, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", f.TelemetryPort()))
+		if err != nil {
+			u.Close()
+			continue
+		}
+		t.Close()
+		f.conn = u
+		return nil
+	}
+	return errors.New("no free network port for the simulator")
+}
 
 // hoverSetting is ArduPilot's hover throttle for a weight share, see throttle() in flight.lua.
 func hoverSetting(share float64) float64 {
@@ -162,6 +182,13 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	c := f.Case
 	res = Result{Seed: c.Seed, Wind: math.Hypot(c.Wind[0], c.Wind[1]), Phases: []string{}}
 	fail := func(err error) Result { res.Outcome, res.Error = "error", err.Error(); return res }
+	if f.conn == nil {
+		if err := f.Reserve(); err != nil {
+			return fail(err)
+		}
+	}
+	conn := f.conn
+	defer conn.Close()
 	exe, err := Simulator(ctx)
 	if err != nil {
 		return fail(err)
@@ -206,15 +233,10 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 			return fail(err)
 		}
 	}
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: f.FDMPort()})
-	if err != nil {
-		return fail(err)
-	}
-	defer conn.Close()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "--model", "JSON:127.0.0.1", "--speedup", "100", "--defaults", "copter.parm,flight.parm",
-		"--home", "51.0,7.4,200,0", fmt.Sprintf("-I%d", f.Instance), "--serial0", "none:")
+		"--home", "51.0,7.4,200,0", fmt.Sprintf("-I%d", f.instance), "--serial0", "none:")
 	cmd.Dir = dir
 	log, err := os.Create(filepath.Join(dir, "log.txt"))
 	if err != nil {

@@ -70,11 +70,11 @@ func RunAll(ctx context.Context, jobs []Job, workers int, report func(i int, r R
 	next := make(chan int)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	for w := range workers {
+	for range workers {
 		wg.Go(func() {
 			for i := range next {
 				f := jobs[i].Flight
-				f.Instance, f.Auto = 1+w, true
+				f.Auto = true
 				r := f.Run(ctx)
 				mu.Lock()
 				report(i, r)

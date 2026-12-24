@@ -337,36 +337,15 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 			f.Scripts[k] = v
 		}
 	}
-	port, err := freeInstance()
-	if err != nil {
+	if err := f.Reserve(); err != nil {
 		problem(w, 500, err)
 		return
 	}
-	f.Instance = port
 	ctx, cancel := context.WithCancel(s.ctx)
 	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels}
 	s.replace(n)
 	go n.runSim(ctx)
 	reply(w, true)
-}
-
-// freeInstance finds simulator ports nobody uses. Batch flights use the instances from 1 upwards.
-func freeInstance() (int, error) {
-	for i := 150; i < 190; i++ {
-		f := sim.Flight{Instance: i}
-		u, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: f.FDMPort()})
-		if err != nil {
-			continue
-		}
-		u.Close()
-		t, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", f.TelemetryPort()))
-		if err != nil {
-			continue
-		}
-		t.Close()
-		return i, nil
-	}
-	return 0, errors.New("no free network port for the simulator")
 }
 
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {

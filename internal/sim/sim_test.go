@@ -72,3 +72,16 @@ func TestFly(t *testing.T) {
 		}
 	})
 }
+
+// Two series at the same time must not share ports.
+func TestReserve(t *testing.T) {
+	var a, b Flight
+	if a.Reserve() != nil || b.Reserve() != nil {
+		t.Fatal("no free ports")
+	}
+	defer a.conn.Close()
+	defer b.conn.Close()
+	if a.TelemetryPort() == b.TelemetryPort() {
+		t.Error("both flights use the same ports")
+	}
+}
