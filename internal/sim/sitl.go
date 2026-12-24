@@ -34,16 +34,39 @@ const (
 	linuxSum = "37e8502e9dd7ed19f4e825c37e2992f4128d41f1cc92837c1dc07a172b62cb1e"
 )
 
-var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "/" + runtime.GOARCH + " yet, set HOPLAB_SITL to the path of an arducopter binary")
+var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "/" + runtime.GOARCH + " found, put the arducopter program next to hoplab or set HOPLAB_SITL to its path")
 
 var fetch sync.Mutex
 
-// HasOverride reports whether the user provides a simulator.
-func HasOverride() bool { return os.Getenv("HOPLAB_SITL") != "" }
+// local returns a simulator the user provides: HOPLAB_SITL or a file next to the hoplab program.
+func local() string {
+	if p := os.Getenv("HOPLAB_SITL"); p != "" {
+		return p
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil { // Homebrew links programs
+		exe = real
+	}
+	for _, name := range []string{"arducopter", "arducopter.exe"} {
+		p := filepath.Join(filepath.Dir(exe), name)
+		if i, err := os.Stat(p); err == nil && i.Mode().IsRegular() {
+			return p
+		}
+	}
+	return ""
+}
+
+// Available reports whether flights can be simulated on this computer.
+func Available() bool {
+	return runtime.GOOS == "linux" && runtime.GOARCH == "amd64" || local() != ""
+}
 
 // Simulator returns the path of the ArduPilot simulator and downloads it on first use.
 func Simulator(ctx context.Context) (string, error) {
-	if p := os.Getenv("HOPLAB_SITL"); p != "" {
+	if p := local(); p != "" {
 		return p, nil
 	}
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {

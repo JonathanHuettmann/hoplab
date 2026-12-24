@@ -106,8 +106,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.Handle("GET /", http.FileServerFS(ui))
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		mods, problems := modules.Load(modules.Dir())
-		simulator := (runtime.GOOS == "linux" && runtime.GOARCH == "amd64") || sim.HasOverride()
-		reply(w, map[string]any{"version": s.Version, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": simulator, "motors": rocket.Motors,
+		reply(w, map[string]any{"version": s.Version, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(), "motors": rocket.Motors,
 			"modules": mods, "moduleProblems": problems, "moduleDir": modules.Dir(), "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}})
 	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {

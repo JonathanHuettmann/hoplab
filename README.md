@@ -27,7 +27,11 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 | System | Simulator |
 |---|---|
 | Linux on Intel/AMD | downloaded on first use (7 MB, checksum verified) |
-| macOS, Windows, Linux on ARM | not automatic yet. Build ArduPilot's SITL yourself and set `HOPLAB_SITL` to the `arducopter` binary. Untested. Build, Wire and the USB display do not need it |
+| macOS on Apple silicon | build it once: `./build-sitl.sh`, about 5 minutes, then put `arducopter` next to the `hoplab` program |
+| Linux on ARM | same script, untested |
+| Windows | not yet |
+
+Build, Wire and the USB display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
 ## Your own payload module
 
