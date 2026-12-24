@@ -31,7 +31,7 @@ details[open] summary::before { content: "-" }
 code { display: block; background: var(--ground); padding: 8px; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; margin-top: 6px }
 
 .top { background: var(--ink); color: #fff; display: flex; align-items: stretch; gap: 22px; padding: 0 18px; min-height: 56px }
-.brand { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 800; font-stretch: 85% }
+.brand { height: 36px; align-self: center; flex: none }
 .top nav { display: flex }
 .top nav a { color: #fff; text-decoration: none; padding: 0 20px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px }
 .top nav a:hover { background: #2a3033 }
@@ -169,7 +169,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
 
 @media (max-width: 1080px) {
   .top { flex-wrap: wrap; gap: 0 12px }.top nav { order: 5; width: 100% }.top nav a { flex: 1; justify-content: center; padding: 11px 4px }
-  .brand { padding: 10px 0 }.build { grid-template-columns: 240px minmax(0, 1fr) 270px }.check { grid-template-columns: 290px minmax(0, 1fr) }
+  .brand { margin: 8px 0 }.build { grid-template-columns: 240px minmax(0, 1fr) 270px }.check { grid-template-columns: 290px minmax(0, 1fr) }
   .fly { grid-template-columns: 270px minmax(0, 1fr) 210px }
 }
 @media (max-width: 820px) {
@@ -285,3 +285,4 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .devices .num-field input { font-weight: 400 }
 @media (max-width: 1080px) { .top nav { overflow-x: auto }.top nav a { flex: 1 0 auto } }
 @media (max-width: 500px) { .top nav { flex-wrap: wrap }.top nav a { flex: 1 0 33%; padding: 9px 4px } }
+@media (min-width: 1081px) and (max-width: 1260px) { .top nav a { flex: none; padding-left: 11px; padding-right: 11px } }

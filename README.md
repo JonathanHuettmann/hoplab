@@ -1,4 +1,4 @@
-# HopLab
+<picture><source media="(prefers-color-scheme: dark)" srcset="design/logo-on-dark.svg"><img src="design/logo.svg" alt="HopLab" height="76"></picture>
 
 Control centre for a model rocket that lifts off on a solid motor and lands on four propellers.
 Build it, wire its payload, check it in simulated wind, and fly it, all in the browser. Working title, early prototype.
@@ -148,9 +148,10 @@ Using HopLab in research or teaching? [CITATION.cff](CITATION.cff) says how to c
 | Hardware: printed parts, drill templates, building steps and other designs HopLab produces from it | [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt) |
 | Documents in `docs`, including the part format | [CC-BY-4.0](LICENSES/CC-BY-4.0.txt) |
 | Parts | the `license` in their `part.json`; the library is CC0 |
+| Name and logo ([`design`](design)) | use them to point to this project. Changed versions and kits of others need their own name |
 | Work of others inside the programs | [THIRD-PARTY.txt](THIRD-PARTY.txt), [firmware/THIRD-PARTY.txt](firmware/THIRD-PARTY.txt), or `hoplab -licence` |
 
-You may use, change, build and sell all of it. Whoever passes on a changed version shares the changes under the same terms (not needed for documents and CC0 parts). Your own projects, measurements and recordings belong to you.
+Apart from the name and the logo you may use, change, build and sell all of it. Whoever passes on a changed version shares the changes under the same terms (not needed for documents and CC0 parts). Your own projects, measurements and recordings belong to you.
 
 `internal/onboard/copter.parm` comes from [ArduPilot](https://github.com/ArduPilot/ardupilot/tree/Copter-4.7.3) (GPL-3.0). Some packages contain its simulator, built from the unchanged version 4.7.3 with `build-sitl.sh`, except for one linker option on macOS.
 Motor curves come from [ThrustCurve](https://www.thrustcurve.org), where they are marked as public domain. The curve of the AeroTech E20W is our own rough one. HopLab is not affiliated with any of the projects and manufacturers it names.

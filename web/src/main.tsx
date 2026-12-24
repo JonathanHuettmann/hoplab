@@ -67,11 +67,11 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const fresh = checkedKey === key, passed = fresh && check?.verdict === 'passed'
   const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', measure: recording ? 'busy' : '' }
 
-  if (locked) return <><header className="top"><strong className="brand">HopLab</strong><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
+  if (locked) return <><header className="top"><img className="brand" src="/logo-on-dark.svg" alt="HopLab" /><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
   return <>
     <header className="top">
-      <strong className="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 1c4 4 5 8 5 12v9H11v-9c0-4 1-8 5-12z" fill="#fe3a04" /><path d="M11 17L4 30M21 17l7 13" stroke="#fff" strokeWidth="2.500" strokeLinecap="round" /></svg>HopLab</strong>
+      <img className="brand" src="/logo-on-dark.svg" alt="HopLab" />
       <nav>{STEPS.map(([s, de, en]) => <a key={s} href={'#' + s} aria-current={s === step ? 'step' : undefined}>{L(de, en)}{state[s] && <i className={state[s]} title={{ bad: L('Fehler', 'Error'), good: L('bestanden', 'passed'), busy: L('läuft', 'running') }[state[s]]} />}</a>)}</nav>
       <input className="name" id="project-name" aria-label={L('Name des Projekts', 'Project name')} value={project.name} maxLength={60} onChange={e => change({ name: e.target.value })} />
       <div className="menu">
