@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Checks the printed parts of several rockets: closed bodies, print bed, no two parts in the same place. Run: npm test
+import { execSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, symlinkSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import Module from 'manifold-3d'
+
+const dir = mkdtempSync(join(tmpdir(), 'hoplab-cad-'))
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
+execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
+const { design, forPrint, stl, defaults, offsets } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
+const wasm = await Module(); wasm.setup()
+
+const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
+const cases = {
+  standard: {}, 'no fins, rigid legs': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] },
+  'two 24 mm motors': { motor: { diameter: 24, length: 70 }, n: 2 }, 'three 18 mm motors': { n: 3 }, 'long motor': { motor: { diameter: 24, length: 80 } }, 'short motor': { motor: { diameter: 18, length: 50 } },
+  'large battery': { battery: { height: 110, width: 50, depth: 34 } }, 'small propellers': { propeller: 89 }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
+  'other tube, printed': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true } },
+}
+let bad = 0
+const fail = (...a) => { bad++; console.log('  FAIL', ...a) }
+for (const [name, change] of Object.entries(cases)) {
+  const c = { ...base, ...change }, s = { ...defaults, ...c.settings }
+  const { parts, rods, drill, armRadius } = design(wasm, { ...c, offsets: offsets(c.n, c.motor.diameter) }, s)
+  let grams = 0
+  const placed = []
+  for (const p of parts) {
+    const o = forPrint(p), { min, max } = o.boundingBox(), size = max.map((v, i) => v - min[i]), g = o.volume() * 1.27e-3
+    grams += g * p.count
+    if (o.status() !== 'NoError' || o.volume() < 50) fail(p.id, o.status(), o.volume())
+    if (o.decompose().filter(x => Math.abs(x.volume()) > 0.01).length !== 1) fail(p.id, 'falls into', o.decompose().length, 'pieces')
+    if (size.some(v => v > 250)) fail(p.id, 'is larger than the print bed', size)
+    if (Math.abs(min[2]) > 1e-3) fail(p.id, 'is not on the bed')
+    const n = new DataView(stl(o, p.id).buffer).getUint32(80, true); if (n !== o.numTri()) fail(p.id, 'STL')
+    if (name === 'standard' || process.argv.includes('-v')) console.log(`  ${p.id.padEnd(18)} ${p.count} x ${g.toFixed(1).padStart(5)} g  ${size.map(v => v.toFixed(0)).join(' x ')}`)
+    if (!p.apart) for (const [a, x, z] of [[0, 0, 0], ...p.others]) placed.push([p.id, p.solid.translate(x, 0, z).rotate(0, 0, a)])
+    if (!p.apart && p.others.length + 1 !== p.count) fail(p.id, 'count')
+  }
+  const tube = wasm.Manifold.cylinder(540, s.tube / 2, s.tube / 2, 96).subtract(wasm.Manifold.cylinder(540, s.tube / 2 - s.wall, s.tube / 2 - s.wall, 96)).translate(0, 0, 150)
+  const pack = wasm.Manifold.cube([c.battery.width, c.battery.depth, c.battery.height], true).translate(0, 0, 415)
+  const motors = offsets(c.n, c.motor.diameter).map(([x, y]) => wasm.Manifold.cylinder(c.motor.length, c.motor.diameter / 2, c.motor.diameter / 2, 48).translate(x, y, 147))
+  placed.push(['battery', pack], ...motors.map(m => ['motor', m]))
+  for (const a of [0, 90, 180, 270]) placed.push(['arm', wasm.Manifold.cube([armRadius - 26, 10, 10]).translate(12, -5, 326).rotate(0, 0, a)])
+  for (const d of drill) for (const a of d.angles) placed.push(['screw at ' + d.z, wasm.Manifold.cylinder(14, 1.2, 1.2, 24).rotate(0, 90, 0).translate(s.tube / 2 - 6, 0, d.z).rotate(0, 0, a)])
+  if (!s.printTube) placed.push(['tube', drill.reduce((t, d) => d.angles.reduce((u, a) => u.subtract(wasm.Manifold.cylinder(60, d.size / 2, d.size / 2, 24).rotate(0, 90, 0).translate(0, 0, d.z).rotate(0, 0, a)), t), tube).subtract(wasm.Manifold.union([0, 90].map(a => wasm.Manifold.cube([200, 10.6, 10.6], true).translate(0, 0, 331).rotate(0, 0, a))))])
+  for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+    const v = placed[i][1].intersect(placed[j][1]).volume()
+    if (v > 0.5) fail(placed[i][0], 'and', placed[j][0], 'overlap by', v.toFixed(1), 'mm³')
+  }
+  if (rods.some(r => !(r.length > 30))) fail('rods', rods)
+  console.log(`${name}: ${parts.length} parts, ${grams.toFixed(0)} g, rods ${rods.map(r => r.length).join(' ')}`)
+}
+process.exit(bad ? 1 : 0)

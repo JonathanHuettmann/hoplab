@@ -4,6 +4,7 @@
   "id": "battery-4s-1500",
   "version": "1",
   "license": "GPL-3.0-or-later",
+  "price": {"amount": 20.9, "currency": "EUR", "date": "2026-12-24"},
   "color": "#36424a",
   "mass": 174,
   "source": "https://www.fpv24.com/de/cnhl/cnhl-black-series-lipo-akku-1500mah-148v-4s-130c-xt60",

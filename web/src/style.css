@@ -222,3 +222,30 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .picker li b { display: block; font-weight: 600 }
 .picker li small { display: block }
 .picker .clash { color: #9a3412 }
+
+/* Make: build plan */
+.make { overflow: auto; height: 100%; padding: 26px clamp(16px, 4vw, 56px) 60px; background: #fff }
+.make > * { max-width: 1240px; margin-inline: auto }
+.make-head { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: flex-end }
+.make-head h1 { margin: 0 0 4px }.make-head p { margin: 0 }.make-actions { display: flex; gap: 8px }
+.make .note { margin-block: 18px; padding: 12px 14px; background: #fff4ee; border-radius: 8px }
+.make section { margin-top: 34px }.make h2 { margin: 0 0 12px }
+.print-grid { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(300px, 1.5fr) 230px; gap: 22px }
+.print-list { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow: auto; display: grid; gap: 4px; align-content: start }
+.print-list li { display: grid; grid-template-columns: 1fr auto; gap: 4px }
+.print-list li > :first-child { display: block; text-align: left; padding: 8px 10px }.print-list b, .print-list small { display: block }
+.print-list [aria-pressed=true] { outline: 2px solid #fe3a04; outline-offset: -2px }
+.print-list .icon { border: 1px solid #b9c1c5; border-radius: 8px; width: 52px; height: auto; display: grid; place-items: center; font-size: 13px }
+.part-view { height: 390px; background: linear-gradient(#eef3f5, #dfe6e9); border-radius: 10px; overflow: hidden }.part-view canvas { display: block }
+.fit > * { margin-bottom: 8px }.print-show p { margin: 8px 0 0 }.fit h3 { margin-top: 0 }
+.shop { width: 100%; border-collapse: collapse }.shop td, .shop th { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #e3e7e9 }
+.shop small { display: block }.shop td:last-child, .shop thead th:last-child { text-align: right; white-space: nowrap }.shop .group th { padding-top: 20px; font-size: 15px }
+.shop td:first-child, .shop td:nth-child(2) { width: 60px }.shop .done td:not(:first-child) { opacity: .5; text-decoration: line-through }.shop input { width: 18px; height: 18px }
+.make .csv { margin-bottom: 8px }
+.steps { padding-left: 24px; max-width: 78ch }.steps li { margin-bottom: 18px }.steps li::marker { font-weight: 700 }.steps h3 { margin: 0 0 4px }.steps p { margin: 0 0 6px }
+@media (max-width: 1000px) { .print-grid { grid-template-columns: 1fr } }
+@media print {
+  .top, .make-actions, .csv, .print-show, .fit, .print-list .icon, .onpad, .offline, .toast { display: none !important }
+  html, body, #root, main, .make { height: auto !important; overflow: visible !important; position: static !important }
+  .print-grid { display: block }.print-list { max-height: none; overflow: visible; grid-template-columns: 1fr 1fr }.shop tr, .steps li { break-inside: avoid }
+}

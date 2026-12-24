@@ -61,7 +61,7 @@ func TestPlan(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil || w.Code != http.StatusOK {
 		t.Fatal(w.Code, err)
 	}
-	if math.Abs(p.Report.Mass-972) > .2 || p.Program.Lua == "" || p.Program.Issues == nil {
+	if math.Abs(p.Report.Mass-1052) > .2 || p.Program.Lua == "" || p.Program.Issues == nil {
 		t.Errorf("mass %v, issues %v", p.Report.Mass, p.Program.Issues)
 	}
 }

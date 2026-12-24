@@ -4,6 +4,7 @@
   "id": "drive-2207-5in",
   "version": "1",
   "license": "GPL-3.0-or-later",
+  "price": {"amount": 15.9, "currency": "EUR", "date": "2026-12-24"},
   "color": "#555f66",
   "mass": 37.5,
   "source": "https://www.fpv24.com/de/iflight/iflight-xing-e-2207-pro-2450kv-4s-racing-motor",

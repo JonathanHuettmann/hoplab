@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package rocket describes the rocket and derives mass, balance and expected performance.
-// Dimensions and masses follow the concept drawing, draft D.
+// Dimensions follow the concept drawing, draft D. Masses of printed parts come from their 3D models.
 package rocket
 
 import (
@@ -171,7 +171,7 @@ func Throttle(share float64) float64 {
 	return (-.35 + math.Sqrt(.35*.35+4*.65*share)) / 1.3
 }
 
-// Inertia of the standard rocket with 100 g of payload, kg m²
+// Inertia of the rocket the control settings were tuned with (1040 g), kg m²
 const standardPitch, standardRoll = .044452, .005642
 
 // Compute derives the report for a configuration. The motor is nil if the part is missing.
@@ -191,15 +191,17 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	r.Drive, tested = drive.On(pack)
 	r.Legs, r.Cells = legs, pack.Cells
 	r.Parts = []Part{
-		{Text{"Nose cone", "Spitze"}, 28, 835, .12, "body"}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54, "body"},
-		{Text{"Emergency parachute", "Notfallschirm"}, 50, 600, .13, "parachute"}, {Text{"GPS and radio", "GPS und Funk"}, 20, 640, .04, "electronics"},
+		// Printed parts weigh what web/src/make/cad.ts computes for solid PETG
+		{Text{"Nose cone", "Spitze"}, 32, 830, .12, "body"}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54, "body"},
+		{Text{"Emergency parachute", "Notfallschirm"}, 53, 610, .13, "parachute"}, {Text{"Release servo and piston", "Auswurf mit Servo und Kolben"}, 27, 535, .04, "parachute"},
+		{Text{"GPS and radio", "GPS und Funk"}, 20, 783, .02, "electronics"},
 		{Text{"Flight controller", "Flugregler"}, 7, 497, .01, "electronics"}, {pack.Name, pack.Mass, 415, pack.Height / 1000, "battery"},
-		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Frame and heat shield", "Träger und Hitzeschott"}, 80, 260, .2, "body"},
-		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60 * r.Drive.Radius / .108, 331, .01, "propellers"},
-		{Text{"Payload bay", "Nutzlastfach"}, 35, 735, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"},
+		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Mounts and heat shield", "Halterungen und Hitzeschott"}, 80, 270, .25, "body"},
+		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60 + 23*r.Drive.Radius/.108, 331, .02, "propellers"},
+		{Text{"Payload bay", "Nutzlastfach"}, 40, 730, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"}, {Text{"Screws and glue", "Schrauben und Kleber"}, 25, 330, .3, "body"},
 	}
 	if c.Fins {
-		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 24, 185, .06, "fins"})
+		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 17, 185, .06, "fins"})
 	}
 	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 1000*NozzleHeight + m.Length/2, m.Length / 1000, "motor"})
 	z := BayFloor

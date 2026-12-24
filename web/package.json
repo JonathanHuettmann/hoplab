@@ -6,11 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node test/cad.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "@xyflow/react": "^13.1.0",
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

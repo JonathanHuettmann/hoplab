@@ -11,11 +11,12 @@ import { LangContext, useLang, type Lang } from './lang'
 import { start, useLive } from './live'
 import { example, load, parse, store } from './project'
 import { loadLink, Login, OpenDialog, SaveDialog, storeLink, TeamDialog, useWhen, who, type Link } from './Projects'
+import { Make } from './make/Make'
 import { Mark } from './ui'
 import { Wire } from './Wire'
 
-type Step = 'build' | 'wire' | 'check' | 'fly'
-const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['fly', 'Fliegen', 'Fly']]
+type Step = 'build' | 'wire' | 'check' | 'make' | 'fly'
+const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly']]
 const step0 = () => (STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build')
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
@@ -63,7 +64,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const open = async (f?: File) => { if (f) try { replace(parse(await f.text())); setLink(null); setDialog('') } catch { alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } }
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
   const fresh = checkedKey === key, passed = fresh && check?.verdict === 'passed'
-  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', fly: '' }
+  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '' }
 
   if (locked) return <><header className="top"><strong className="brand">HopLab</strong><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
@@ -93,6 +94,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       {info && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
       {info && step === 'wire' && <Wire key={opened} {...{ project, change, info, plan }} />}
       {info && step === 'check' && <Check {...{ project, info, plan, fresh }} started={() => { setCheckedKey(key); localStorage.setItem('hoplab-checked', key) }} go={() => { location.hash = 'fly' }} />}
+      {info && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'fly' && <Fly {...{ project, info, plan }} checked={passed} />}
     </main>
   </>

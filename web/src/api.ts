@@ -36,7 +36,8 @@ export type Block = {
   id: string; type: string; x: number; y: number
   phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string
 }
-export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] } }
+export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] }; make?: Partial<MakeSettings> }
+export type MakeSettings = { tube: number; wall: number; gap: number; printTube: boolean }
 export type FlightResult = {
   ok: boolean; outcome: string; wind: number; apogee: number; topSpeed: number; touchdown: number; sideways: number; distance: number
   maxTilt: number; time: number; energy: number; error?: string; payload?: string

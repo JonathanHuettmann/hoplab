@@ -47,6 +47,10 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 
 A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a second: `wind=3.4 dir=270`.
 
+## From the screen to the workshop
+
+**Make** turns the project into a [build plan](docs/build-plan.md): STL files for all printed parts, a shopping list with prices and shops, a drill template and the building steps. Everything follows the project, so another battery or motor changes the parts too.
+
 ## How it is built
 
 | Folder | Content |
@@ -54,6 +58,7 @@ A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a
 | `internal/rocket` | parts, mass, balance, estimates and build checks |
 | `internal/sim` | flight model, ArduPilot simulator, batch flights, failure cases |
 | `internal/onboard` | flight script and parameters that run on the flight controller |
+| `web/src/make` | printed parts, shopping list and building steps |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
 | `internal/wind` | wind sensor at the launch site |
 | `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |

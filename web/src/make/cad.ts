@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The printed parts, built from the project. Units: mm. Everything is modelled where it sits in the rocket:
+// z is the height above ground on the standard legs, x and y are the directions of the propeller arms.
+import type { Manifold, ManifoldToplevel } from 'manifold-3d'
+import type { MakeSettings } from '../api'
+
+/** tube: outside diameter of the body tube, wall: its wall, gap: play between parts that slide into each other, on the radius */
+export type Settings = MakeSettings
+export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: false }
+
+export type Rocket = {
+  motor: { diameter: number; length: number }; offsets: [number, number][]
+  battery: { height: number; width: number; depth: number }
+  propeller: number; fins: boolean; legs: { radius: number; clearance: number; damping: number }
+  modules: number[] // heights of modules that need a carrier plate
+}
+export type Name = { de: string; en: string }
+export type Printed = {
+  id: string; name: Name; count: number; note?: Name
+  solid: Manifold // where the first one sits
+  turn: [number, number, number] // degrees, to lie well on the print bed
+  others: [number, number, number][] // rotation about z, shift in x (before turning) and in z of the further ones
+  apart?: boolean // sits on a sloping strut, not placed in the model
+}
+export type Rod = { name: Name; count: number; length: number }
+
+export const HOLES = [15, 135, 255] // directions of the screws that hold the decks
+const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
+
+/** The same layout as rocket.Offsets, in mm. */
+export function offsets(n: number, diameter: number): [number, number][] {
+  const s = diameter + 3
+  if (n === 2) return [[0, s / 2], [0, -s / 2]]
+  if (n === 3) return [0, 1, 2].map(i => [(s / Math.sqrt(3)) * Math.cos((i * 2 * Math.PI) / 3), (s / Math.sqrt(3)) * Math.sin((i * 2 * Math.PI) / 3)])
+  return [[0, 0]]
+}
+
+export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
+  const { Manifold: M, CrossSection: C } = wasm
+  const ro = s.tube / 2, ri = ro - s.wall, rin = ri - s.gap, g = s.gap, BAY = 1 // wall of the payload bay
+  const Q = 96
+  const cyl = (rad: number, a: number, b: number, x = 0, y = 0, top = rad, q = Q) => M.cylinder(b - a, rad, top, q).translate(x, y, a)
+  const ring = (out: number, inn: number, a: number, b: number) => cyl(out, a, b).subtract(cyl(inn, a - 1, b + 1))
+  const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => M.cube([x1 - x0, y1 - y0, z1 - z0]).translate(x0, y0, z0)
+  /** Hole or pin along x, from x0 to x1 */
+  const along = (rad: number, x0: number, x1: number, y: number, z: number) => M.cylinder(x1 - x0, rad, rad, 32).rotate(0, 90, 0).translate(x0, y, z)
+  const radial = (rad: number, z: number, angles = HOLES) => M.union(angles.map(a => along(rad, 20, 60, 0, z).rotate(0, 0, a)))
+  const four = (o: Manifold, start = 0) => M.union([0, 90, 180, 270].map(a => o.rotate(0, 0, a + start)))
+  const quarter: [number, number, number][] = [[90, 0, 0], [180, 0, 0], [270, 0, 0]]
+  const cables = () => cyl(5, 0, 1000, 0, 24, 5, 32).add(cyl(5, 0, 1000, 0, -24, 5, 32))
+  const square = (d: number, rad: number, a = 0) => M.union([[d, d], [d, -d], [-d, d], [-d, -d]].map(([x, y]) => cyl(rad, 0, 1000, x / 2, y / 2, rad, 24))).rotate(0, 0, a)
+
+  const parts: Printed[] = [], drill: { z: number; angles: number[]; size: number; what: Name }[] = []
+  const add = (id: string, en: string, de: string, solid: Manifold, o: Partial<Printed> = {}) => { parts.push({ id, name: { en, de }, count: 1, solid, turn: [0, 0, 0], others: [], ...o }) }
+  const FLIP: [number, number, number] = [180, 0, 0]
+  /** Round deck with a rim, held by three screws through the body tube */
+  const domes = (z0: number, z1: number, angles = HOLES, out = rin) => M.union(angles.map(a => box(out - 6, out + 2, -4, 4, z0, z1).rotate(0, 0, a))).intersect(cyl(out, z0, z1))
+  const deck = (z: number, cut: Manifold, what: Name, thick = 2) => {
+    drill.push({ z: z + 5, angles: HOLES, size: 3.2, what })
+    return M.union([cyl(rin, z, z + thick).subtract(cut), ring(rin, rin - 1.2, z, z + 8), domes(z, z + 9)]).subtract(radial(1.3, z + 5))
+  }
+  /** Openings that save weight, n of them on a circle */
+  const light = (n: number, at: number, rad: number, start = 0) => M.union(Array.from({ length: n }, (_, i) => cyl(rad, 0, 1000, at, 0, rad, 32).rotate(0, 0, start + (i * 360) / n)))
+
+  // Nose: pointed arch, hollow, with a shoulder that slides into the payload bay
+  const L = 120, arch = (rad: number, len: number) => {
+    const rho = (rad * rad + len * len) / (2 * rad), p: [number, number][] = [[0, 0]]
+    for (let i = 0; i <= 40; i++) p.push([Math.max(0, Math.sqrt(rho * rho - ((len * i) / 40) ** 2) + rad - rho), (len * i) / 40])
+    return C.evenOdd([p]).revolve(Q)
+  }
+  const inBay = ro - BAY - g
+  add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)))
+  const plate = inBay - 1.2 - g
+  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(cyl(3, 700, 800, 0, 16, 3, 32)).subtract(radial(1.3, 784)))
+
+  // Payload bay: a tube on a floor. The floor closes the body tube and is held by the release cord of the parachute
+  add('bay', 'Payload bay', 'Nutzlastfach', ring(ro, ro - BAY, 694, 790).subtract(radial(1.6, 784)).subtract(radial(1.6, 696.5)))
+  const rods3 = (rad: number) => M.union([30, 150, 270].map(a => cyl(rad, 0, 1000, 26, 0, rad, 24).rotate(0, 0, a)))
+  add('bay-floor', 'Bay floor', 'Fachboden', M.union([cyl(inBay, 697.4, 699).subtract(light(6, 18, 4.5)), ring(inBay, inBay - 1.2, 692, 699), ring(ro, rin - 1.2, 690, 692), ring(ro, inBay - 1.2, 691, 694), domes(690, 699, HOLES, inBay), ring(rin, rin - 1.2, 680, 690.01)]).subtract(cyl(8, 600, 800))
+    .subtract(rods3(1.6)).subtract(cyl(1.5, 600, 800, 12, 0, 1.5, 24)).subtract(cyl(1.5, 600, 800, -12, 0, 1.5, 24)).subtract(radial(1.3, 696.5)),
+  { turn: FLIP, note: { en: 'The release cord is tied to the two small holes.', de: 'Die Auslöseschnur wird an den beiden kleinen Löchern befestigt.' } })
+  if (r.modules.length) {
+    let z = 699
+    const slots = M.union([-15, -5, 5, 15].map(x => box(x - 1.4, x + 1.4, -14, 14, 0, 1000)))
+    const plates: [number, number, number][] = [], spacers = new Map<number, number>()
+    r.modules.forEach((h, i) => { if (i) plates.push([0, 0, z - 699]); z += h; const len = Math.round((h - 1.6) * 10) / 10; if (len > 0) spacers.set(len, (spacers.get(len) ?? 0) + 3) })
+    add('module-plate', 'Module plate', 'Modulplatte', cyl(30, 699, 700.6).subtract(slots).subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)), { count: r.modules.length, others: plates, note: { en: 'Carries one module. Fasten boards with screws or cable ties in the slots.', de: 'Trägt ein Modul. Platinen mit Schrauben oder Kabelbindern in den Schlitzen befestigen.' } })
+    for (const [len, count] of spacers) add('spacer-' + len, `Spacer ${len} mm`, `Abstandshalter ${len} mm`, ring(3, 1.7, 701, 701 + len).translate(26, 0, 0).rotate(0, 0, 30), { count, others: [], apart: true })
+  }
+
+  // Parachute: a spring pushes the piston, the chute and the bay out once the servo lets go of the cord
+  add('piston', 'Parachute piston', 'Fallschirmkolben', cyl(ri - 0.6, 555, 569).subtract(cyl(ri - 1.8, 556.2, 570)).subtract(light(6, 20, 6)).subtract(cyl(3, 500, 600, 0, 0, 3, 32)), { note: { en: 'Has to slide easily in the tube. Sand it if needed.', de: 'Muss leicht im Rohr gleiten, sonst nachschleifen.' } })
+  add('servo-deck', 'Release servo deck', 'Servoplatte für den Auswurf', deck(525, M.union([box(-11.6, 11.6, -6.3, 6.3, 0, 1000).translate(0, 9, 0), cyl(1, 0, 1000, 13.9, 9, 1, 20), cyl(1, 0, 1000, -13.9, 9, 1, 20), cyl(2.5, 0, 1000, 0, -4, 2.5, 32), cables().subtract(box(-40, 40, 0, 40, 0, 1000)), light(2, 24, 6, 0)]), { en: 'servo deck', de: 'Servoplatte' }))
+
+  // Electronics and battery
+  add('controller-deck', 'Flight controller deck', 'Platte für den Flugregler', deck(471, M.union([square(30.5, 1.6), cyl(12, 0, 1000), cables(), light(2, 24, 6)]), { en: 'flight controller deck', de: 'Platte Flugregler' }))
+  const b = r.battery, bz = 415 - b.height / 2 - 2, w = b.width / 2 + 0.8, d = b.depth / 2 + 0.8
+  const grip = M.union([box(w, w + 1.4, -d * 0.6, d * 0.6, bz, bz + 28), box(-w - 1.4, -w, -d * 0.6, d * 0.6, bz, bz + 28), box(-w * 0.6, w * 0.6, d, d + 1.4, bz, bz + 28), box(-w * 0.6, w * 0.6, -d - 1.4, -d, bz, bz + 28)]).intersect(cyl(rin, bz, bz + 60))
+  const strap = M.union([box(-w - 5.6, -w - 2.2, -9, 9, 0, 1000), box(w + 2.2, w + 5.6, -9, 9, 0, 1000)]).intersect(cyl(rin - 1.5, 0, 1000))
+  add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000)]), { en: 'battery tray', de: 'Akkuhalter' }).add(grip.subtract(radial(1.3, bz + 5))).subtract(box(-w, w, -d, d, bz + 2, bz + 200)))
+
+  // Propeller arms: square carbon tubes through the body, held by the hub inside and the ring outside
+  const rm = ro + r.propeller / 2 + 8.5, AZ = 331, h = (ARM + 0.4) / 2
+  const passage = (m: number) => four(box(12, 200, -m, m, AZ - m, AZ + m))
+  const sleeve = h + 2, posts = [25, 115, 295] // clear of arms and leg brackets
+  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(square(30.5, 1.6)).subtract(four(cyl(1.6, 0, 1000, 24, 0, 1.6, 24))).subtract(radial(1.3, AZ - 2, posts)),
+    { note: { en: 'Print with 5 walls and 50 % infill. The motor controller hangs below it on four spacers.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken. Der Motorregler hängt mit vier Abstandshaltern darunter.' } })
+  drill.push({ z: AZ - 2, angles: posts, size: 3.2, what: { en: 'arm hub', de: 'Auslegernabe' } })
+  const lug = (z0: number, z1: number, hole: number, side: number) => {
+    const y = side * SIDE, plate = (a: number, c: number) => box(ro - 10, ro + 13.5, a, c, z0, z1)
+    return M.union([plate(y - END / 2 - 2.5, y - END / 2 - 0.1), plate(y + END / 2 + 0.1, y + END / 2 + 2.5)]).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(ro + 8.5, y, hole))
+  }
+  const collar = (a: number, c: number, t: number) => ring(ro + g + t, ro + g, a, c)
+  add('arm-ring', 'Arm ring with leg brackets', 'Auslegerring mit Beinhaltern', collar(316, 342, 2).add(four(lug(317, 331, 325, 1), 45).subtract(cyl(ro + g, 300, 400))).subtract(passage(h)), { note: { en: 'Print with 5 walls and 50 % infill.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken.' } })
+  const e = rm - 13, slot = M.union([45, 135, 225, 315].map(a => M.hull([cyl(1.65, 0, 1000, 6.4, 0, 1.65, 24), cyl(1.65, 0, 1000, 11.4, 0, 1.65, 24)]).rotate(0, 0, a))).translate(rm, 0, 0)
+  add('motor-plate', 'Motor plate', 'Motorplatte', M.union([box(e - 22, e + 1, -sleeve, sleeve, AZ - sleeve, AZ + sleeve), M.hull([cyl(14.5, AZ + sleeve - 4, AZ + sleeve, rm), box(e - 8, e, -sleeve, sleeve, AZ + sleeve - 4, AZ + sleeve)])]).subtract(box(e - 40, e, -h, h, AZ - h, AZ + h)).subtract(slot).subtract(cyl(4.6, 0, 1000, rm, 0, 4.6, 32)).subtract(cyl(1.6, 0, 1000, e - 13, 0, 1.6, 24)),
+    { count: 4, turn: FLIP, others: quarter, note: { en: 'The slots fit motors with 12 x 12 to 16 x 16 mm hole spacing.', de: 'Die Schlitze passen für Motoren mit 12 x 12 bis 16 x 16 mm Lochabstand.' } })
+
+  // Solid motor mount: tube with a stop at the top, two centring rings, a carrier for the heat shield
+  const bore = r.motor.diameter / 2 + 0.2, top = 147 + r.motor.length, group = (rad: number) => C.union(r.offsets.map(([x, y]) => C.circle(rad, 64).translate(x, y)))
+  const web = r.offsets.length > 1 ? group(bore + 1.6).hull() : group(bore + 1.6) // several motors share one block
+  const prism = (c: ReturnType<typeof group>, a: number, z1: number) => c.extrude(z1 - a).translate(0, 0, a)
+  const reach = (a: number) => Math.max(...r.offsets.map(([x, y]) => { const c = x * Math.cos(a) + y * Math.sin(a), o = -x * Math.sin(a) + y * Math.cos(a); return Math.abs(o) < bore ? c + Math.sqrt(bore * bore - o * o) : 0 }))
+  const ears = [0, 90, 180, 270].map(a => ({ a, at: reach((a * Math.PI) / 180) + 4.3 })).sort((p, q) => p.at - q.at).slice(0, 2)
+  const ear = (rad: number) => M.union(ears.map(p => cyl(rad, 0, 1000, p.at, 0, rad, 32).rotate(0, 0, p.a)))
+  add('motor-tube', 'Solid motor tube', 'Motorrohr', M.union([prism(web, 150, top + 4), prism(web.offset(1.5, 'Round'), 150, 153), ear(4).intersect(cyl(rin, 150, 156))]).subtract(prism(group(bore), 100, top)).subtract(prism(group(bore - 2.2), 100, 1000)).subtract(ear(1.3).intersect(cyl(rin, 100, 153.01).add(cyl(rin, 153, 160)))).intersect(cyl(rin, 100, 1000)),
+    { note: { en: 'Gets hot: print in ASA, ABS or PC and line it with a paper motor tube.', de: 'Wird heiß: in ASA, ABS oder PC drucken und mit einem Motorrohr aus Papier auskleiden.' } })
+  const centring = (z: number) => deck(z, prism(web.offset(0.15, 'Round'), 0, 1000).add(z < 160 ? ear(4.2) : cables()), { en: 'motor mount', de: 'Motorhalterung' }, 3)
+  add('motor-ring-low', 'Motor ring, bottom', 'Motorring unten', centring(153))
+  add('motor-ring-high', 'Motor ring, top', 'Motorring oben', centring(top - 8))
+  add('shield-ring', 'Heat shield ring', 'Ring für das Hitzeschott', deck(248, cyl(rin - 8, 0, 1000), { en: 'heat shield', de: 'Hitzeschott' }), { turn: FLIP, note: { en: 'Carries a disc cut from 0.5 mm aluminium or glass fibre.', de: 'Trägt eine Scheibe aus 0,5 mm Aluminium oder GFK.' } })
+
+  // Tail: collar with fins and the lower leg brackets in one piece, so everything lines up
+  let tail = collar(155, 178, 1.4).add(four(lug(155, 176, 170, -1), 45).subtract(cyl(ro + g, 100, 300)))
+  if (r.fins) {
+    const outline = C.evenOdd([[[0, 155], [50, 155], [50, 193], [0, 215]]])
+    const fin = outline.extrude(1.4, 0, 0, [1, 1], true).rotate(90, 0, 0).translate(ro + g, 0, 0)
+    tail = tail.add(four(fin)).add(collar(155, 215, 1).intersect(four(box(0, 60, -5, 5, 150, 220)))) // a strip to glue each fin on
+  }
+  add('tail', r.fins ? 'Tail with fins and leg brackets' : 'Ring with leg brackets', r.fins ? 'Heck mit Flossen und Beinhaltern' : 'Ring mit Beinhaltern', tail)
+
+  // Legs: two struts each. Rods are measured from the pivots
+  const lift = r.legs.clearance - 150, foot = { r: r.legs.radius, z: 10 - lift }, px = ro + 8.5
+  const upper = Math.hypot(foot.r - px, 325 - foot.z), lower = Math.hypot(foot.r - px, 170 - foot.z), damped = r.legs.damping > 10
+  const end = M.union([box(0, 24, -END / 2, END / 2, -END / 2, END / 2), along(END / 2, -END / 2, END / 2, 0, 0).rotate(0, 0, 90)]).subtract(along(ROD / 2 + 0.1, 8, 40, 0, 0)).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90))
+  add('strut-end', 'Strut end', 'Strebenende', end, { count: 16, apart: true, note: { en: 'Glue the carbon rod in with epoxy, 16 mm deep.', de: 'Das Carbonrohr 16 mm tief mit Epoxid einkleben.' } })
+  add('foot', 'Foot', 'Fuß', M.union([cyl(15, 0, 2.4), box(-5, 5, -2 * SIDE - 1.9, -2 * SIDE + 0.5, 0, 14.5), box(-5, 5, 2 * SIDE - 0.5, 2 * SIDE + 1.9, 0, 14.5)]).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(0, 0, 10)).translate(foot.r, 0, -lift).rotate(0, 0, 45),
+    { count: 4, others: quarter, note: { en: 'Glue a rubber disc underneath.', de: 'Unten eine Gummischeibe aufkleben.' } })
+  const rod: Rod[] = [
+    { name: { en: 'Propeller arm, square carbon tube 10 x 10 x 1 mm', de: 'Ausleger, Vierkantrohr Carbon 10 x 10 x 1 mm' }, count: 4, length: e - 12 },
+    { name: { en: 'Lower strut, carbon tube 6 x 1 mm', de: 'Untere Strebe, Carbonrohr 6 x 1 mm' }, count: 4, length: lower - 16 },
+  ]
+  if (damped) {
+    const t = 0.42 * upper
+    add('damper', 'Damper cylinder', 'Dämpferzylinder', cyl(7.4, 0, 88, 0, 0, 7.4, 64).subtract(cyl(6.2, 18, 90, 0, 0, 6.2, 64)).subtract(ring(20, 4.6, -1, 15)).subtract(cyl(ROD / 2 + 0.1, -1, 16, 0, 0, ROD / 2 + 0.1, 48)).subtract(cyl(0.6, 15, 19, 0, 0, 0.6, 16)), { count: 4, apart: true, turn: [180, 0, 0], note: { en: 'The small hole lets the air out slowly. That is the damping.', de: 'Durch das kleine Loch entweicht die Luft langsam. Das dämpft.' } })
+    add('damper-cap', 'Damper cap', 'Dämpferdeckel', cyl(8.8, 0, 9, 0, 0, 8.8, 64).subtract(cyl(7.5, 2, 12, 0, 0, 7.5, 64)).subtract(cyl(ROD / 2 + 0.25, -1, 5, 0, 0, ROD / 2 + 0.25, 48)), { count: 4, apart: true })
+    add('damper-piston', 'Damper piston', 'Dämpferkolben', cyl(6, 0, 14, 0, 0, 6, 64).subtract(cyl(ROD / 2 + 0.1, 2, 20, 0, 0, ROD / 2 + 0.1, 48)), { count: 4, apart: true, note: { en: 'Has to slide easily in the cylinder.', de: 'Muss leicht im Zylinder gleiten.' } })
+    rod.push({ name: { en: 'Upper strut, top half, carbon tube 6 x 1 mm', de: 'Obere Strebe, oberer Teil, Carbonrohr 6 x 1 mm' }, count: 4, length: t + 16 - 8 }, { name: { en: 'Upper strut, bottom half, carbon tube 6 x 1 mm', de: 'Obere Strebe, unterer Teil, Carbonrohr 6 x 1 mm' }, count: 4, length: upper - 8 - (t + 76) })
+  } else rod.push({ name: { en: 'Upper strut, carbon tube 6 x 1 mm', de: 'Obere Strebe, Carbonrohr 6 x 1 mm' }, count: 4, length: upper - 16 })
+
+  // Range sensor under a lower strut, looking straight down
+  const slope = (Math.atan2(170 - foot.z, foot.r - px) * 180) / Math.PI
+  add('sensor-holder', 'Range sensor holder', 'Halter für den Abstandssensor', box(-20, 20, -14, 14, 0, 2.4).add(box(-9, 9, -6, 6, 0, 20)).subtract(along(ROD / 2 + 0.15, -40, 40, 0, 0).rotate(0, slope, 0).translate(0, 0, 11)).subtract(box(-40, 40, -0.7, 0.7, 11, 30)).subtract(M.union([box(-18, -15.5, -12, 12, -1, 5), box(15.5, 18, -12, 12, -1, 5)])).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(5 * Math.sign(1), 0, 17.4)),
+    { apart: true, note: { en: 'Clamps on a lower strut. The sensor sits underneath and looks straight down.', de: 'Klemmt an einer unteren Strebe. Der Sensor sitzt darunter und schaut senkrecht nach unten.' } })
+
+  // Screws of the decks pass through the collars on the outside
+  const screws = M.union(drill.map(o => radial(o.size / 2, o.z, o.angles)))
+  for (const p of parts) if (p.id === 'tail' || p.id === 'arm-ring') p.solid = p.solid.subtract(screws)
+
+  // Body tube as three pieces with couplers, for teams that cannot get a tube
+  const tubeHoles = () => M.union([...drill.map(o => radial(o.size / 2, o.z, o.angles)), passage(ARM / 2 + 0.3), box(20, 60, -20, 20, 385, 465).rotate(0, 0, 195)])
+  if (s.printTube) {
+    const body = ring(ro, ri, 150, 690).subtract(tubeHoles()), at = [150, 290, 500, 690]
+    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, body.intersect(cyl(ro + 5, at[i], at[i + 1])), { note: { en: 'Heavier than cardboard. Glue the pieces with the couplers.', de: 'Schwerer als Pappe. Die Stücke mit den Verbindern verkleben.' } })
+    add('coupler', 'Tube coupler', 'Rohrverbinder', ring(rin, rin - 1.2, 278, 302).subtract(box(20, 60, -20, 20, 385, 465).rotate(0, 0, 195)), { count: 2, others: [[0, 0, 210]] })
+  }
+  return { parts, rods: rod.map(x => ({ ...x, length: Math.round(x.length) })), drill, armRadius: rm }
+}
+
+/** Turned for printing, on the bed, centred. */
+export function forPrint(p: Printed): Manifold {
+  const o = p.solid.rotate(p.turn), { min, max } = o.boundingBox()
+  return o.translate(-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2])
+}
+
+/** Binary STL */
+export function stl(m: Manifold, name: string): Uint8Array {
+  const { numProp, vertProperties: v, triVerts: t } = m.getMesh(), n = t.length / 3
+  const out = new Uint8Array(84 + 50 * n), view = new DataView(out.buffer)
+  new TextEncoder().encodeInto(('HopLab ' + name).slice(0, 79), out)
+  view.setUint32(80, n, true)
+  for (let i = 0, at = 84; i < n; i++, at += 50) {
+    const p = [0, 1, 2].map(k => { const j = t[3 * i + k] * numProp; return [v[j], v[j + 1], v[j + 2]] }), [a, b, c] = p
+    const u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k])
+    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...nn) || 1
+    ;[nn.map(x => x / len), ...p].flat().forEach((x, k) => view.setFloat32(at + 4 * k, x, true))
+  }
+  return out
+}

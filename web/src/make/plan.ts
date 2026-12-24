@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Shopping list and building steps, derived from the project and its printed parts.
+import type { HopPart, Project, Text } from '../api'
+import type { Kit } from '../project'
+import type { Printed, Rocket, Rod, Settings } from './cad'
+import { offsets } from './cad'
+
+export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
+export type Hole = { z: number; angles: number[]; size: number; what: Text }
+export type Group = 'drive' | 'electronics' | 'body' | 'payload' | 'small' | 'launch' | 'tools'
+export const GROUPS: Record<Group, Text> = {
+  drive: { de: 'Antrieb', en: 'Propulsion' }, electronics: { de: 'Elektronik', en: 'Electronics' }, body: { de: 'Rumpf und Beine', en: 'Body and legs' }, payload: { de: 'Nutzlast', en: 'Payload' },
+  small: { de: 'Kleinteile', en: 'Small parts' }, launch: { de: 'Erst für Flüge mit Feststoffmotor', en: 'Only for flights with a solid motor' }, tools: { de: 'Werkzeug und Sicherheit', en: 'Tools and safety' },
+}
+
+export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | null {
+  const m = kit.motor?.motor, b = kit.battery, d = kit.drive?.drive, l = kit.legs?.legs
+  if (!m || !b?.battery || !d || !l) return null
+  return {
+    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins,
+    legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model).map(x => x.height),
+  }
+}
+
+const FPV = 'https://www.fpv24.com/de/', KLIMA = 'https://www.raketenmodellbau-klima.de/Raketenmodellbau/Zubehoer/'
+const eur = (amount: number) => ({ amount, currency: 'EUR' })
+const T = (en: string, de: string): Text => ({ en, de })
+
+export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: string }[], s: Settings, printed: Printed[], rods: Rod[], grams: number): Item[] {
+  const out: Item[] = [], add = (id: string, group: Group, count: number, name: Text, o: Partial<Item> = {}) => out.push({ id, group, count, name, ...o })
+  const part = (group: Group, x: HopPart | undefined, count: number, o: Partial<Item> = {}) => { if (x) add(x.id, group, count, x.name, { price: x.price, url: x.source, ...o }) }
+  const inch = ((kit.drive?.drive?.diameter ?? 129) / 25.4).toFixed(1), standard = kit.drive?.id === 'drive-2207-5in', mm = Math.round
+
+  part('drive', kit.drive, 4, { note: T('Motors only, the propellers are listed below.', 'Nur die Motoren, die Propeller stehen darunter.') })
+  add('propellers', 'drive', 2, T(`Set of propellers ${inch} inch, 2 left and 2 right`, `Satz Propeller ${inch} Zoll, 2 links und 2 rechts`), { note: T('One set to fly, one spare.', 'Ein Satz zum Fliegen, einer als Ersatz.'), ...(standard && { price: eur(2.99), url: FPV + 'gemfan/gemfan-freestyle-4s-propeller-3-blatt-midnight-gray-51-zoll' }) })
+  part('drive', kit.battery, 1)
+  add('esc', 'drive', 1, T('Motor controller 4-in-1, 55 A, GEPRC Taker E55', 'Motorregler 4-in-1, 55 A, GEPRC Taker E55'), { price: eur(56.9), url: FPV + 'geprc/geprc-taker-e55-96k-bl32-4in1-55a-36s-esc' })
+
+  add('fc', 'electronics', 1, T('Flight controller H743, OddityRC', 'Flugregler H743, OddityRC'), { price: eur(104.9), url: FPV + 'oddityrc/oddityrc-h743-fc-flight-controller', note: T('Needs ArduPilot, five free serial ports and 10 outputs, 14 to use all payload outputs. Check its pin plan before buying.', 'Braucht ArduPilot, fünf freie serielle Anschlüsse und 10 Ausgänge, 14 für alle Nutzlastausgänge. Vor dem Kauf den Anschlussplan prüfen.') })
+  add('gps', 'electronics', 1, T('GPS with compass, HGLRC M100 Pro', 'GPS mit Kompass, HGLRC M100 Pro'), { price: eur(24.9), url: FPV + 'hglrc/hglrc-m100-pro-gps-qmc5883l-compass-fpv' })
+  add('range', 'electronics', 1, T('Range and flow sensor MicoAir MTF-01', 'Abstands- und Driftsensor MicoAir MTF-01'), { price: eur(26.69), url: 'https://www.rotorama.com/product/micoair-mtf-01-optical-flow-a-range-sensor' })
+  add('esp32', 'electronics', 1, T('ESP32 board with antenna connector for live data', 'ESP32-Platine mit Antennenanschluss für Livedaten'), { note: T('S3, C3, C5, C6 or S2. See docs/live-data.md.', 'S3, C3, C5, C6 oder S2. Siehe docs/live-data.md.') })
+  add('receiver', 'electronics', 1, T('Radio receiver Radiomaster RP1 (ELRS)', 'Funkempfänger Radiomaster RP1 (ELRS)'), { price: eur(24.9), url: FPV + 'radiomaster/radiomaster-rp1-elrs-24ghz-nano-receiver', note: T('To stop the rocket by hand. Needs a matching remote control.', 'Um die Rakete von Hand zu stoppen. Braucht eine passende Fernsteuerung.') })
+  add('servo', 'electronics', 1, T('Micro servo, 9 g', 'Mikroservo, 9 g'), { note: T('Releases the parachute.', 'Löst den Fallschirm aus.') })
+
+  if (!s.printTube) add('tube', 'body', 1, T(`Cardboard or glass fibre tube, ${s.tube} mm outside, ${s.wall} mm wall, 540 mm long`, `Rohr aus Pappe oder GFK, ${s.tube} mm außen, ${s.wall} mm Wand, 540 mm lang`), { note: T('Enter the size you really got on the right, all printed parts follow.', 'Trag rechts das Maß ein, das du wirklich bekommst, alle Druckteile passen sich an.') })
+  for (const r of rods) add('rod-' + r.name.en, 'body', r.count, r.name, { note: T(`Cut to ${r.length} mm each, ${mm(r.count * r.length / 10) / 100} m in total.`, `Je ${r.length} mm lang zuschneiden, zusammen ${String(mm(r.count * r.length / 10) / 100).replace('.', ',')} m.`) })
+  add('filament', 'body', 1, T(`Filament PETG, about ${mm(grams * 1.2 / 10) * 10} g`, `Filament PETG, etwa ${mm(grams * 1.2 / 10) * 10} g`), { note: T('With 20 % for failed prints. The solid motor tube needs ASA, ABS or PC.', 'Mit 20 % für Fehldrucke. Das Motorrohr braucht ASA, ABS oder PC.') })
+  add('chute', 'body', 1, T('Parachute, 100 cm', 'Fallschirm, 100 cm'), { price: eur(28.9), url: KLIMA + 'Ersatz-Bauteile/Fallschirme-Flatterbaender.htm?a=catalog&p=88' })
+  add('chute-spring', 'body', 1, T('Compression spring, 50 to 60 mm wide, 100 mm long, light', 'Druckfeder, 50 bis 60 mm breit, 100 mm lang, leicht'), { note: T('Pushes out the parachute. Find the strength by testing.', 'Wirft den Fallschirm aus. Die Stärke im Versuch ermitteln.') })
+  if (kit.legs?.legs && kit.legs.legs.damping > 10) add('leg-spring', 'body', 4, T('Compression spring, 11 mm wide, 45 mm long', 'Druckfeder, 11 mm breit, 45 mm lang'), { note: T(`For the dampers. Goal: about ${kit.legs.legs.stiffness} N/m per leg.`, `Für die Dämpfer. Ziel: etwa ${kit.legs.legs.stiffness} N/m je Bein.`) })
+  add('shield', 'body', 1, T(`Aluminium sheet 0.5 mm, disc of ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`, `Alublech 0,5 mm, Scheibe mit ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`), { note: T('Heat shield above the solid motor.', 'Hitzeschott über dem Feststoffmotor.') })
+
+  modules.forEach(({ part: m, name }, i) => add(`${m.id}-${i}`, 'payload', 1, { en: name, de: name }, { price: m.price, url: m.source, note: m.connection === 'serial' && m.library ? T('Plus a small controller board that sends the values as text lines.', 'Dazu eine kleine Controllerplatine, die die Werte als Textzeilen schickt.') : undefined }))
+
+  const decks = printed.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
+  add('m3x8', 'small', decks * 3 + 6 + 16 + 2, T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
+  add('m3x20', 'small', 8, T('Screw M3 x 20 with lock nut', 'Schraube M3 x 20 mit Stoppmutter'), { note: T('Propeller arms.', 'Ausleger.') })
+  add('m3x18', 'small', 8, T('Screw M3 x 18 with lock nut', 'Schraube M3 x 18 mit Stoppmutter'), { note: T('Struts at the body.', 'Streben am Rumpf.') })
+  add('m3x30', 'small', 4, T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'), { note: T('Struts at the feet.', 'Streben an den Füßen.') })
+  add('m3-spacer', 'small', 8, T('Spacer M3 x 20, nylon', 'Abstandsbolzen M3 x 20, Nylon'), { note: T('Flight controller and motor controller.', 'Flugregler und Motorregler.') })
+  if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 90 mm, nylon, with nuts', 'Gewindestange M3, 90 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
+  add('cord', 'small', 1, T('Thin cord 1 m and shock cord 2 m', 'Dünne Schnur 1 m und Fangleine 2 m'), { note: T('Release of the parachute, and to tie nose, bay and body together.', 'Für die Auslösung, und um Spitze, Fach und Rumpf zusammenzuhalten.') })
+  add('rubber', 'small', 4, T('Rubber disc, 30 mm', 'Gummischeibe, 30 mm'))
+  add('cables', 'small', 1, T('Cables, XT60 plug, cable ties, battery strap 15 mm', 'Kabel, XT60-Stecker, Kabelbinder, Klettband 15 mm'))
+  add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
+
+  part('launch', kit.motor, p.rocket.count, { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
+  add('igniter', 'launch', 1, T('Electric igniters, 6 pieces', 'Elektrische Zünder, 6 Stück'), { price: eur(5.9), url: KLIMA + 'Anzuendmittel.htm?a=catalog&p=76' })
+
+  add('charger', 'tools', 1, T(`LiPo charger for ${kit.battery?.battery?.cells ?? 4} cells`, `LiPo-Ladegerät für ${kit.battery?.battery?.cells ?? 4} Zellen`))
+  add('lipo-bag', 'tools', 1, T('Fireproof bag for the battery', 'Feuerfeste Tasche für den Akku'))
+  add('glasses', 'tools', 1, T('Safety glasses for everybody', 'Schutzbrillen für alle'))
+  add('tools', 'tools', 1, T('Soldering iron, multimeter, scale, 3 mm drill, fine saw', 'Lötkolben, Multimeter, Waage, 3-mm-Bohrer, feine Säge'))
+  return out
+}
+
+/** Building steps. The names of printed parts match the files. */
+export function steps(s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[]): { title: Text; text: Text[] }[] {
+  const has = (id: string) => printed.some(x => x.id === id)
+  const f = (id: string) => `${id}.stl`
+  return [
+    { title: T('Print a test fit', 'Passung testen'), text: [
+      T(`Measure the tube and enter its size. Print ${f('controller-deck')} first: it has to slide into the tube without force and without rattling. If not, change the play and load the files again.`, `Rohr messen und das Maß eintragen. Zuerst ${f('controller-deck')} drucken: Die Platte muss ohne Kraft und ohne Klappern ins Rohr gleiten. Passt es nicht, das Spiel ändern und die Dateien neu laden.`),
+      T('Then print the rest. The files already lie the right way up. 0.2 mm layers, 3 walls, 25 % infill, unless a part says otherwise.', 'Dann den Rest drucken. Die Dateien liegen schon richtig herum. 0,2 mm Schichthöhe, 3 Wandlinien, 25 % Füllung, wenn beim Teil nichts anderes steht.')] },
+    { title: T('Prepare the body tube', 'Rumpfrohr vorbereiten'), text: [s.printTube
+      ? T(`Glue ${f('tube-1')}, ${f('tube-2')} and ${f('tube-3')} together with the two couplers. All holes are already there.`, `${f('tube-1')}, ${f('tube-2')} und ${f('tube-3')} mit den zwei Verbindern verkleben. Alle Löcher sind schon drin.`)
+      : T('Print drill-template.svg at 100 %, wrap it around the tube and drill. Cut the four openings for the arms and the battery door.', 'drill-template.svg in 100 % drucken, um das Rohr wickeln und bohren. Die vier Öffnungen für die Ausleger und die Akkuklappe ausschneiden.'),
+      ...(s.printTube ? [] : [T('The template is larger than A4. Print it on several sheets, or measure: distance from the bottom of the tube, and around the tube from a vertical line (propeller 1).', 'Die Schablone ist größer als A4. Auf mehrere Blätter drucken, oder abmessen: Abstand von der Unterkante des Rohrs und auf dem Umfang ab einer senkrechten Linie (Propeller 1).'),
+        ...[...drill].sort((a, b) => a.z - b.z).map(d => { const at = d.angles.map(a => Math.round((a / 360) * Math.PI * s.tube)).join(', '); return T(`${Math.round(d.z - 150)} mm: ${d.what.en}, holes of ${d.size} mm at ${at} mm.`, `${Math.round(d.z - 150)} mm: ${d.what.de}, Löcher mit ${String(d.size).replace('.', ',')} mm bei ${at} mm.`) }),
+        T(`181 mm: arms, four openings of 10.6 x 10.6 mm at ${[0, 1, 2, 3].map(i => Math.round((i * Math.PI * s.tube) / 4)).join(', ')} mm.`, `181 mm: Ausleger, vier Öffnungen mit 10,6 x 10,6 mm bei ${[0, 1, 2, 3].map(i => Math.round((i * Math.PI * s.tube) / 4)).join(', ')} mm.`)])] },
+    { title: T('Tail and motor mount', 'Heck und Motorhalterung'), text: [
+      T(`Glue ${f('tail')} on the tube, level with the holes. The leg brackets point between the arms.`, `${f('tail')} auf das Rohr kleben. Die Beinhalter zeigen zwischen die Ausleger.`),
+      T(`Glue ${f('motor-ring-low')} and ${f('motor-ring-high')} on ${f('motor-tube')}, slide it in and screw it down. Screw the aluminium disc on ${f('shield-ring')} and mount it above.`, `${f('motor-ring-low')} und ${f('motor-ring-high')} auf ${f('motor-tube')} kleben, einschieben und verschrauben. Die Aluscheibe auf ${f('shield-ring')} schrauben und darüber einbauen.`)] },
+    { title: T('Arms', 'Ausleger'), text: [
+      T(`Screw the motor controller below ${f('arm-hub')} with four spacers and slide both into the tube. Put ${f('arm-ring')} on from outside. Push the four carbon arms through ring, tube and hub and secure them with M3 x 20.`, `Den Motorregler mit vier Abstandsbolzen unter ${f('arm-hub')} schrauben und beides einschieben. ${f('arm-ring')} von außen aufsetzen. Die vier Carbonausleger durch Ring, Rohr und Nabe schieben und mit M3 x 20 sichern.`),
+      T(`Mount ${f('motor-plate')} and the motors. Do not mount propellers yet.`, `${f('motor-plate')} und Motoren montieren. Noch keine Propeller.`)] },
+    { title: T('Battery and flight controller', 'Akku und Flugregler'), text: [T(`Screw in ${f('battery-tray')}, then ${f('controller-deck')} with the flight controller on four spacers. Its arrow has to point along the arm of motor 3.`, `${f('battery-tray')} einschrauben, dann ${f('controller-deck')} mit dem Flugregler auf vier Abstandsbolzen. Sein Pfeil zeigt entlang des Auslegers von Motor 3.`), T('Its top side points to the nose.', 'Seine Oberseite zeigt zur Spitze.')] },
+    { title: T('Wiring', 'Verkabelung'), text: [
+      T('Motors seen from above: 1 right, 2 left, 3 front, 4 back. 1 and 2 turn anticlockwise, 3 and 4 clockwise.', 'Motoren von oben gesehen: 1 rechts, 2 links, 3 vorn, 4 hinten. 1 und 2 drehen gegen den Uhrzeigersinn, 3 und 4 im Uhrzeigersinn.'),
+      T('Outputs 1 to 4: motor controller. Output 9: igniter, leave it open. Output 10: parachute servo.', 'Ausgang 1 bis 4: Motorregler. Ausgang 9: Zünder, bleibt frei. Ausgang 10: Servo für den Fallschirm.'),
+      ...outputs.map((o, i) => T(`Output ${11 + i}: ${o.module.en}, ${o.output.en}.`, `Ausgang ${11 + i}: ${o.module.de}, ${o.output.de}.`)),
+      T('One serial port each for GPS, range sensor, ESP32, receiver and the payload boards. See docs/live-data.md for the ESP32.', 'Je ein serieller Anschluss für GPS, Abstandssensor, ESP32, Empfänger und die Nutzlastplatinen. Zum ESP32 siehe docs/live-data.md.')] },
+    { title: T('Parachute', 'Fallschirm'), text: [
+      T(`Screw the servo on ${f('servo-deck')} and mount it. Then spring, ${f('piston')} and the folded parachute.`, `Servo auf ${f('servo-deck')} schrauben und einbauen. Darauf Feder, ${f('piston')} und der gefaltete Fallschirm.`),
+      T(`Tie the cord to ${f('bay-floor')}, lead it down past the parachute and hook it on the servo. When the servo turns, the spring pushes everything out. Tie body, bay and parachute together with the shock cord. Test it 20 times on the ground.`, `Die Schnur an ${f('bay-floor')} knoten, am Fallschirm vorbei nach unten führen und am Servo einhängen. Dreht das Servo, wirft die Feder alles aus. Rumpf, Fach und Fallschirm mit der Fangleine verbinden. 20 Mal am Boden testen.`)] },
+    { title: T('Payload and nose', 'Nutzlast und Spitze'), text: [
+      ...(has('module-plate') ? [T('Stack the modules on three threaded rods, with a plate below each and the spacers in between, in the order shown in Build.', 'Die Module auf drei Gewindestangen stapeln, unter jedem eine Platte, dazwischen die Abstandshalter, in der Reihenfolge aus Bauen.')] : []),
+      T(`Screw ${f('bay')} on the floor. Press the GPS into ${f('gps-plate')} and screw nose, bay and plate together.`, `${f('bay')} auf den Boden schrauben. GPS in ${f('gps-plate')} drücken und Spitze, Fach und Platte zusammenschrauben.`)] },
+    { title: T('Legs', 'Beine'), text: [
+      T(`Glue a ${f('strut-end')} on each open end of the struts. ${has('damper') ? `Glue the upper struts into ${f('damper')} and ${f('damper-piston')}, with a spring in between and ${f('damper-cap')} at the end.` : ''}`, `Auf jedes offene Strebenende ein ${f('strut-end')} kleben. ${has('damper') ? `Die oberen Streben in ${f('damper')} und ${f('damper-piston')} kleben, dazwischen die Feder, am Ende ${f('damper-cap')}.` : ''}`),
+      T(`Screw struts and feet together and clamp ${f('sensor-holder')} on a lower strut, 100 mm above the ground.`, `Streben und Füße verschrauben und ${f('sensor-holder')} an eine untere Strebe klemmen, 100 mm über dem Boden.`)] },
+    { title: T('Weigh and compare', 'Wiegen und vergleichen'), text: [T('Weigh the finished rocket and find the point where it balances. Compare both with Build. Enter the weighed mass of the modules there and run Check again.', 'Die fertige Rakete wiegen und den Punkt suchen, an dem sie im Gleichgewicht liegt. Beides mit Bauen vergleichen. Dort die gewogene Masse der Module eintragen und Prüfen noch einmal laufen lassen.')] },
+    { title: T('Test step by step', 'Schritt für Schritt testen'), text: [
+      T('Without propellers: check motor directions, sensors, parachute and the stop switch. Then with propellers on a test bench, then hovering on a tether.', 'Ohne Propeller: Drehrichtungen, Sensoren, Fallschirm und Notstopp prüfen. Dann mit Propellern auf dem Prüfstand, dann schweben an der Leine.'),
+      T('Do not connect an igniter. HopLab does not allow launches with a solid motor on real hardware yet.', 'Keinen Zünder anschließen. HopLab erlaubt Starts mit Feststoffmotor auf echter Hardware noch nicht.')] },
+  ]
+}
+
+/** Drill template to wrap around the tube, 1:1. The bottom edge is the bottom of the tube. */
+export function template(s: Settings, drill: Hole[]) {
+  const W = Math.PI * s.tube, H = 540, x = (a: number) => ((((a % 360) + 360) % 360) / 360) * W, y = (z: number) => 690 - z, o: string[] = []
+  const text = (px: number, py: number, t: string, size = 3) => o.push(`<text x="${px.toFixed(2)}" y="${py.toFixed(2)}" font-size="${size}">${t}</text>`)
+  o.push(`<rect x="0" y="0" width="${W.toFixed(2)}" height="${H}"/>`)
+  for (const d of drill) {
+    for (const a of d.angles) { const cx = x(a), cy = y(d.z); o.push(`<circle cx="${cx.toFixed(2)}" cy="${cy}" r="${d.size / 2}"/><path d="M${(cx - 4).toFixed(2)} ${cy}h8M${cx.toFixed(2)} ${cy - 4}v8"/>`) }
+    text(x(d.angles[0]) + 5, y(d.z) - 1, `${d.what.en}, ${d.size} mm`)
+  }
+  for (const a of [0, 90, 180, 270]) for (const off of a ? [0] : [0, W]) o.push(`<rect x="${(x(a) + off - 5.3).toFixed(2)}" y="${y(331) - 5.3}" width="10.6" height="10.6"/>`)
+  text(x(90) + 7, y(331) + 1, 'arms, cut out')
+  o.push(`<rect x="${(x(195) - 20).toFixed(2)}" y="${y(465)}" width="40" height="80"/>`); text(x(195) - 16, y(425), 'battery door')
+  text(4, H - 3, 'HopLab drill template, print at 100 %. This edge: bottom of the tube. Width = circumference.')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W + 12).toFixed(2)}mm" height="${H + 12}mm" viewBox="-6 -6 ${(W + 12).toFixed(2)} ${H + 12}" font-family="sans-serif"><g fill="none" stroke="#000" stroke-width=".25">${o.filter(t => !t.startsWith('<text')).join('')}</g>${o.filter(t => t.startsWith('<text')).join('')}</svg>`
+}
+
+const cell = (v: string) => (/[",;\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)
+export const csv = (items: Item[], have: Set<string>, L: (t: Text) => string) =>
+  '\ufeff' + [['group', 'item', 'number', 'unit price', 'currency', 'have', 'link', 'note'], ...items.map(i => [L(GROUPS[i.group]), L(i.name), String(i.count), i.price ? i.price.amount.toFixed(2) : '', i.price?.currency ?? '', have.has(i.id) ? 'x' : '', i.url ?? '', i.note ? L(i.note) : ''])].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'
