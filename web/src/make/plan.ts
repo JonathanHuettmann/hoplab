@@ -2,7 +2,8 @@
 // Shopping list and building steps, derived from the project and its printed parts.
 import type { HopPart, Project, Text } from '../api'
 import type { Kit } from '../project'
-import type { Printed, Rocket, Rod, Settings } from './cad'
+import type { Rocket, Rod, Settings } from './cad'
+import type { Part } from './workshop'
 import { offsets } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
@@ -26,7 +27,7 @@ const FPV = 'https://www.fpv24.com/de/', KLIMA = 'https://www.raketenmodellbau-k
 const eur = (amount: number) => ({ amount, currency: 'EUR' })
 const T = (en: string, de: string): Text => ({ en, de })
 
-export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: string }[], s: Settings, printed: Printed[], rods: Rod[], grams: number): Item[] {
+export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: string }[], s: Settings, printed: Part[], rods: Rod[], grams?: number): Item[] {
   const out: Item[] = [], add = (id: string, group: Group, count: number, name: Text, o: Partial<Item> = {}) => out.push({ id, group, count, name, ...o })
   const part = (group: Group, x: HopPart | undefined, count: number, o: Partial<Item> = {}) => { if (x) add(x.id, group, count, x.name, { price: x.price, url: x.source, ...o }) }
   const inch = ((kit.drive?.drive?.diameter ?? 129) / 25.4).toFixed(1), standard = kit.drive?.id === 'drive-2207-5in', mm = Math.round
@@ -45,7 +46,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
 
   if (!s.printTube) add('tube', 'body', 1, T(`Cardboard or glass fibre tube, ${s.tube} mm outside, ${s.wall} mm wall, 540 mm long`, `Rohr aus Pappe oder GFK, ${s.tube} mm außen, ${s.wall} mm Wand, 540 mm lang`), { note: T('Enter the size you really got on the right, all printed parts follow.', 'Trag rechts das Maß ein, das du wirklich bekommst, alle Druckteile passen sich an.') })
   for (const r of rods) add('rod-' + r.name.en, 'body', r.count, r.name, { note: T(`Cut to ${r.length} mm each, ${mm(r.count * r.length / 10) / 100} m in total.`, `Je ${r.length} mm lang zuschneiden, zusammen ${String(mm(r.count * r.length / 10) / 100).replace('.', ',')} m.`) })
-  add('filament', 'body', 1, T(`Filament PETG, about ${mm(grams * 1.2 / 10) * 10} g`, `Filament PETG, etwa ${mm(grams * 1.2 / 10) * 10} g`), { note: T('With 20 % for failed prints. The solid motor tube needs ASA, ABS or PC.', 'Mit 20 % für Fehldrucke. Das Motorrohr braucht ASA, ABS oder PC.') })
+  add('filament', 'body', 1, grams ? T(`Filament PETG, about ${mm(grams * 1.2 / 10) * 10} g`, `Filament PETG, etwa ${mm(grams * 1.2 / 10) * 10} g`) : T('Filament PETG', 'Filament PETG'), { note: T('With 20 % for failed prints. The solid motor tube needs ASA, ABS or PC.', 'Mit 20 % für Fehldrucke. Das Motorrohr braucht ASA, ABS oder PC.') })
   add('chute', 'body', 1, T('Parachute, 100 cm', 'Fallschirm, 100 cm'), { price: eur(28.9), url: KLIMA + 'Ersatz-Bauteile/Fallschirme-Flatterbaender.htm?a=catalog&p=88' })
   add('chute-spring', 'body', 1, T('Compression spring, 50 to 60 mm wide, 100 mm long, light', 'Druckfeder, 50 bis 60 mm breit, 100 mm lang, leicht'), { note: T('Pushes out the parachute. Find the strength by testing.', 'Wirft den Fallschirm aus. Die Stärke im Versuch ermitteln.') })
   if (kit.legs?.legs && kit.legs.legs.damping > 10) add('leg-spring', 'body', 4, T('Compression spring, 11 mm wide, 45 mm long', 'Druckfeder, 11 mm breit, 45 mm lang'), { note: T(`For the dampers. Goal: about ${kit.legs.legs.stiffness} N/m per leg.`, `Für die Dämpfer. Ziel: etwa ${kit.legs.legs.stiffness} N/m je Bein.`) })
@@ -84,7 +85,7 @@ const SOLDERED: Record<string, string> = {
 }
 
 /** Building steps. The names of printed parts match the files. */
-export function steps(p: Project, s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[], sensors: { name: string; driver: string }[]): { title: Text; text: Text[] }[] {
+export function steps(p: Project, s: Settings, printed: Part[], outputs: { module: Text; output: Text }[], drill: Hole[], sensors: { name: string; driver: string }[]): { title: Text; text: Text[] }[] {
   const has = (id: string) => printed.some(x => x.id === id)
   const f = (id: string) => `${id}.stl`
   return [

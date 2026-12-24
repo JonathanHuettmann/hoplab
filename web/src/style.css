@@ -237,6 +237,7 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .print-list [aria-pressed=true] { outline: 2px solid #fe3a04; outline-offset: -2px }
 .print-list .icon { border: 1px solid #b9c1c5; border-radius: 8px; width: 52px; height: auto; display: grid; place-items: center; font-size: 13px }
 .part-view { height: 390px; background: linear-gradient(#eef3f5, #dfe6e9); border-radius: 10px; overflow: hidden }.part-view canvas { display: block }
+.part-stage { position: relative }.part-stage .printing { position: absolute; inset: 0; background: #e8eef1e6; border-radius: 10px }.print-list .icon:disabled { opacity: .4 }
 .fit > * { margin-bottom: 8px }.print-show p { margin: 8px 0 0 }.fit h3 { margin-top: 0 }
 .shop { width: 100%; border-collapse: collapse }.shop td, .shop th { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #e3e7e9 }
 .shop small { display: block }.shop td:last-child, .shop thead th:last-child { text-align: right; white-space: nowrap }.shop .group th { padding-top: 20px; font-size: 15px }
@@ -286,3 +287,13 @@ input[type=text], input:not([type]) { font-weight: 400 }
 @media (max-width: 1080px) { .top nav { overflow-x: auto }.top nav a { flex: 1 0 auto } }
 @media (max-width: 500px) { .top nav { flex-wrap: wrap }.top nav a { flex: 1 0 33%; padding: 9px 4px } }
 @media (min-width: 1081px) and (max-width: 1260px) { .top nav a { flex: none; padding-left: 11px; padding-right: 11px } }
+.printing { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 40px }
+.printing svg { width: 132px; overflow: visible }.printing p { margin: 0; font-weight: 600 }
+.printing .ghost { fill: var(--ink); opacity: .1 }.printing .bed, .printing .nozzle { fill: var(--ink) }.printing .grown { fill: var(--accent); animation: grow 3.6s steps(12) infinite }
+.printing .lift { animation: lift 3.6s steps(12) infinite }.printing .nozzle { animation: sweep .3s ease-in-out infinite alternate }
+.printing progress { appearance: none; width: 200px; height: 6px; border: 0; background: #c9d2d6 }
+.printing progress::-webkit-progress-bar { background: #c9d2d6 }.printing progress::-webkit-progress-value { background: var(--accent) }.printing progress::-moz-progress-bar { background: var(--accent) }
+@keyframes grow { from { clip-path: inset(100% 0 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes lift { from { transform: translateY(2px) } to { transform: translateY(-46px) } }
+@keyframes sweep { from { transform: translateX(-9px) } to { transform: translateX(9px) } }
+@media (prefers-reduced-motion: reduce) { .printing .grown, .printing .lift, .printing .nozzle { animation: none }.printing .lift { display: none } }

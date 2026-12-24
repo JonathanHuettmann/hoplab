@@ -192,10 +192,11 @@ export function stl(m: Manifold, name: string): Uint8Array {
   new TextEncoder().encodeInto(('HopLab ' + name).slice(0, 79), out)
   view.setUint32(80, n, true)
   for (let i = 0, at = 84; i < n; i++, at += 50) {
-    const p = [0, 1, 2].map(k => { const j = t[3 * i + k] * numProp; return [v[j], v[j + 1], v[j + 2]] }), [a, b, c] = p
-    const u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k])
-    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...nn) || 1
-    ;[nn.map(x => x / len), ...p].flat().forEach((x, k) => view.setFloat32(at + 4 * k, x, true))
+    const a = t[3 * i] * numProp, b = t[3 * i + 1] * numProp, c = t[3 * i + 2] * numProp
+    const ux = v[b] - v[a], uy = v[b + 1] - v[a + 1], uz = v[b + 2] - v[a + 2], wx = v[c] - v[a], wy = v[c + 1] - v[a + 1], wz = v[c + 2] - v[a + 2]
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, len = Math.sqrt(x * x + y * y + z * z) || 1
+    view.setFloat32(at, x / len, true); view.setFloat32(at + 4, y / len, true); view.setFloat32(at + 8, z / len, true)
+    for (let k = 0; k < 3; k++) { view.setFloat32(at + 12 + 4 * k, v[a + k], true); view.setFloat32(at + 24 + 4 * k, v[b + k], true); view.setFloat32(at + 36 + 4 * k, v[c + k], true) }
   }
   return out
 }

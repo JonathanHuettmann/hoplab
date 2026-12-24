@@ -1,24 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Make: from the project to a shopping list, files for the 3D printer and building steps.
-import { useEffect, useMemo, useState } from 'react'
-import { strToU8, zipSync } from 'fflate'
-import type { ManifoldToplevel } from 'manifold-3d'
-import wasmUrl from 'manifold-3d/manifold.wasm?url'
+import { useState } from 'react'
+import { strToU8 } from 'fflate'
 import type { HopPart, Info, Plan, Project, Text } from '../api'
 import { useLang } from '../lang'
 import { Num } from '../Inspect'
 import { kitOf, moduleName } from '../project'
+import { Printing } from '../Printing'
 import { Issues } from '../ui'
-import { defaults, design, forPrint, stl, type Printed } from './cad'
-import { csv, GROUPS, rocketOf, shopping, steps, template, type Group } from './plan'
-import { Preview, type Shape } from './Preview'
+import { defaults } from './cad'
+import { csv, GROUPS, shopping, steps, template, type Group } from './plan'
+import { Preview } from './Preview'
+import { order, pack, prefer, useJob } from './workshop'
 
 const BOARD = ['sensor-board-qtpy.uf2', 'sensor-board-pico.uf2', 'THIRD-PARTY.txt']
-const DENSITY = 1.27e-3 // PETG, g/mm³
-let engine: Promise<ManifoldToplevel> | undefined
-const load = () => engine ??= import('manifold-3d').then(async m => { const w = await m.default({ locateFile: () => wasmUrl }); w.setup(); return w }).catch(e => { engine = undefined; throw e })
-
-type Built = Printed & { grams: number; size: number[]; shape: Shape; file: Uint8Array }
 
 function download(name: string, data: BlobPart, type: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click()
@@ -30,31 +25,17 @@ const loadHave = () => { try { return new Set<string>(JSON.parse(localStorage.ge
 export function Make({ project, change, info, plan }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null }) {
   const { L, N, lang } = useLang()
   const settings = { ...defaults, ...project.make }, set = (p: Partial<typeof settings>) => change({ make: { ...settings, ...p } })
-  const [wasm, setWasm] = useState<ManifoldToplevel | null>(null), [error, setError] = useState(''), [chosen, setChosen] = useState('nose'), [have, setHave] = useState(loadHave), [busy, setBusy] = useState(false)
-  useEffect(() => { load().then(setWasm).catch(e => setError(String(e))) }, [])
+  const [error, setError] = useState(''), [chosen, setChosenId] = useState('nose'), setChosen = (id: string) => { setChosenId(id); prefer(id) }, [have, setHave] = useState(loadHave), [busy, setBusy] = useState(false)
+  const job = useJob()
 
   const kit = kitOf(info.parts, project.rocket)
   const modules = project.payload.map((p, i) => ({ part: info.parts.find(x => x.kind === 'payload' && x.id === p.module), i })).filter((m): m is { part: HopPart; i: number } => !!m.part)
-  const rocket = rocketOf(project, kit, modules.map(m => m.part))
-  const key = JSON.stringify([rocket, settings])
-  const made = useMemo(() => {
-    if (!wasm || !rocket) return null
-    try {
-      const d = design(wasm, rocket, settings)
-      const parts = d.parts.map((p): Built => {
-        const o = forPrint(p), { min, max } = o.boundingBox(), size = max.map((v, i) => v - min[i]), mesh = o.getMesh()
-        const positions = new Float32Array(mesh.vertProperties.length / mesh.numProp * 3)
-        for (let i = 0; i < positions.length / 3; i++) for (let k = 0; k < 3; k++) positions[3 * i + k] = mesh.vertProperties[i * mesh.numProp + k]
-        const built = { ...p, grams: o.volume() * DENSITY, size, shape: { positions, index: mesh.triVerts, size }, file: stl(o, p.id) }
-        o.delete(); p.solid.delete()
-        return built
-      })
-      return { ...d, parts }
-    } catch (e) { return { failed: String(e) } }
-  }, [wasm, key]) // eslint-disable-line
-  if (!rocket) return <div className="make"><p className="problem">{L('Der Rakete fehlt ein Teil. Wähle es unter Bauen aus.', 'The rocket lacks a part. Choose it in Build.')}</p></div>
-  const ok = made && !('failed' in made) ? made : null
-  const grams = ok?.parts.reduce((s, p) => s + p.grams * p.count, 0) ?? 0, pieces = ok?.parts.reduce((s, p) => s + p.count, 0) ?? 0
+  const wanted = order(project, info), ready = !!job?.design && job.key === wanted?.key && job.done === job.design.parts.length
+  if (!wanted) return <div className="make"><p className="problem">{L('Der Rakete fehlt ein Teil. Wähle es unter Bauen aus.', 'The rocket lacks a part. Choose it in Build.')}</p></div>
+  // While a change is computed, the last design stays on the page
+  const ok = job?.design && { ...job.design, parts: job.design.parts.map((p, i) => ({ ...p, made: job.key === wanted.key ? job.made[i] : undefined })) }
+  const total = ok?.parts.length ?? 0, done = job?.key === wanted.key ? job.done : 0, failed = error || job?.failed
+  const grams = ready ? ok!.parts.reduce((s, p) => s + p.made!.grams * p.count, 0) : undefined, pieces = ok?.parts.reduce((s, p) => s + p.count, 0) ?? 0
   const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
   // Outputs are numbered through the payload like in wiring.Compile, four at most
   const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name }))).slice(0, 4)
@@ -70,11 +51,11 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const file = (project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab')
 
   const all = async () => {
-    if (!ok) return
+    if (!ok || !ready) return
     setBusy(true)
     try {
       const files: Record<string, Uint8Array> = {}
-      for (const p of ok.parts) files[`print/${p.count}x ${p.id}.stl`] = p.file
+      for (const p of ok.parts) files[`print/${p.count}x ${p.id}.stl`] = p.made!.file
       for (const m of own) { const r = await fetch(`/api/parts/${m.part.id}/model`); if (r.ok) files[`print/${m.part.id}.stl`] = new Uint8Array(await r.arrayBuffer()) }
       if (sensors.length) for (const f of BOARD) { const r = await fetch('/api/firmware/' + f); if (!r.ok) throw new Error(f); files['sensor-board/' + f] = new Uint8Array(await r.arrayBuffer()) }
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
@@ -90,7 +71,7 @@ Source location: https://github.com/mainlydesign/hoplab (web/src/make)
 Not included: your project file, which is yours, 3D models of imported parts, which keep their own licence, and the sensor board program, which is GPL-3.0-or-later.
 `)
       files[file + '.hoplab.json'] = strToU8(JSON.stringify(project, null, 2))
-      download(file + ' build plan.zip', zipSync(files, { level: 6 }) as Uint8Array<ArrayBuffer>, 'application/zip')
+      download(file + ' build plan.zip', await pack(files), 'application/zip')
     } catch (e) { setError(String(e)) } finally { setBusy(false) }
   }
 
@@ -98,28 +79,29 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
   return <div className="make">
     <header className="make-head">
       <div><h1>{L('Bauplan', 'Build plan')}</h1>
-        {ok && <p>{L(`${N(pieces)} Druckteile, zusammen etwa ${N(grams)} g. Noch zu kaufen: `, `${N(pieces)} printed pieces, about ${N(grams)} g together. Still to buy: `)}<b>{[...sums].map(([c, v]) => money(v, c)).join(' + ') || money(0, 'EUR')}</b>{open > 0 && L(`, dazu ${open} Posten ohne Preis`, `, plus ${open} items without a price`)}.</p>}</div>
-      <div className="make-actions"><button className="primary" disabled={!ok || busy} onClick={all}>{L('Alles herunterladen (ZIP)', 'Download everything (ZIP)')}</button><button onClick={() => print()}>{L('Drucken', 'Print')}</button></div>
+        {ok && <p>{grams === undefined ? L(`${N(pieces)} Druckteile. Noch zu kaufen: `, `${N(pieces)} printed pieces. Still to buy: `) : L(`${N(pieces)} Druckteile, zusammen etwa ${N(grams)} g. Noch zu kaufen: `, `${N(pieces)} printed pieces, about ${N(grams)} g together. Still to buy: `)}<b>{[...sums].map(([c, v]) => money(v, c)).join(' + ') || money(0, 'EUR')}</b>{open > 0 && L(`, dazu ${open} Posten ohne Preis`, `, plus ${open} items without a price`)}.</p>}</div>
+      <div className="make-actions"><button className="primary" disabled={!ready || busy} onClick={all}>{busy ? L('Wird gepackt ...', 'Packing ...') : ready || failed ? L('Alles herunterladen (ZIP)', 'Download everything (ZIP)') : ok ? L(`Druckdateien: ${done} von ${total}`, `Print files: ${done} of ${total}`) : L('Wird vorbereitet ...', 'Preparing ...')}</button><button onClick={() => print()}>{L('Drucken', 'Print')}</button></div>
     </header>
     <p className="note"><b>{L('Entwurf 0.1: ', 'Draft 0.1: ')}</b>{L('Die Druckteile sind am Rechner auf Passung geprüft, aber noch nie gedruckt oder belastet worden. Druckt zuerst eine Platte zur Probe. Preise vom 24.12.2026.', 'The printed parts have been checked for fit on the computer, but nobody has printed or loaded them yet. Print one deck first as a test. Prices from 24 December 2026.')}</p>
     {errors.length > 0 && <Issues list={errors} />}
-    {(error || (made && 'failed' in made)) && <p className="problem">{L('Die Druckteile konnten nicht berechnet werden: ', 'The printed parts could not be computed: ')}{error || (made as { failed: string }).failed}</p>}
-    {!made && !error && <p>{L('Teile werden berechnet …', 'Computing the parts …')}</p>}
+    {failed && <p className="problem">{L('Das hat nicht geklappt: ', 'That did not work: ')}{failed}</p>}
+    {!ok && !failed && <Printing text={L('Bauplan wird vorbereitet ...', 'Preparing the build plan ...')} />}
 
     {ok && <>
       <section className="make-print"><h2>{L('3D-Druck', '3D printing')}</h2>
         <div className="print-grid">
-          <ul className="print-list">{ok.parts.map(p => <li key={p.id}><button aria-pressed={p === current} onClick={() => setChosen(p.id)}><b>{p.count} × {L(p.name)}</b><small>{p.size.map(v => N(v)).join(' × ')} mm, {N(p.grams, p.grams < 10 ? 1 : 0)} g</small></button>
-            <button className="icon" onClick={() => download(p.id + '.stl', p.file as Uint8Array<ArrayBuffer>, 'model/stl')} aria-label={L('STL laden: ', 'Download STL: ') + L(p.name)}>STL</button></li>)}
+          <ul className="print-list">{ok.parts.map(p => <li key={p.id}><button aria-pressed={p === current} onClick={() => setChosen(p.id)}><b>{p.count} × {L(p.name)}</b><small>{p.made ? `${p.made.size.map(v => N(v)).join(' × ')} mm, ${N(p.made.grams, p.made.grams < 10 ? 1 : 0)} g` : L('wird berechnet ...', 'being computed ...')}</small></button>
+            <button className="icon" disabled={!p.made} onClick={() => download(p.id + '.stl', p.made!.file as Uint8Array<ArrayBuffer>, 'model/stl')} aria-label={L('STL laden: ', 'Download STL: ') + L(p.name)}>STL</button></li>)}
             {own.map(m => <li key={m.part.id}><span><b>{L(m.part.name)}</b><small>{L('Modell aus dem Teil', 'model that comes with the part')}</small></span><a className="icon" href={`/api/parts/${m.part.id}/model`} download={m.part.id + '.stl'}>STL</a></li>)}</ul>
-          <div className="print-show"><Preview shape={current?.shape} name={current ? L(current.name) : ''} />{current?.note && <p>{L(current.note)}</p>}</div>
+          <div className="print-show"><div className="part-stage"><Preview shape={current?.made?.shape} name={current ? L(current.name) : ''} />
+            {current && !current.made && !failed && <Printing text={L('Druckdateien werden berechnet', 'Computing the print files')} done={done} of={total} />}</div>{current?.note && <p>{L(current.note)}</p>}</div>
           <div className="fit"><h3>{L('Maße des Rumpfrohrs', 'Size of the body tube')}</h3>
             <Num id="tube" label={L('Außen', 'Outside')} unit="mm" min={68} max={76} step={0.1} value={settings.tube} onChange={tube => set({ tube })} />
             <Num id="wall" label={L('Wand', 'Wall')} unit="mm" min={0.5} max={2} step={0.1} value={settings.wall} onChange={wall => set({ wall })} />
             <Num id="gap" label={L('Spiel', 'Play')} unit="mm" min={0} max={0.6} step={0.05} value={settings.gap} onChange={gap => set({ gap })} />
             <label className="switch"><input type="checkbox" checked={settings.printTube} onChange={e => set({ printTube: e.target.checked })} /><span>{L('Rohr auch drucken', 'Print the tube too')}</span></label>
             <p className="quiet">{L('Miss dein Rohr nach, alle Teile passen sich an. Ein gedrucktes Rohr ist rund doppelt so schwer wie Pappe.', 'Measure your tube, all parts follow. A printed tube is about twice as heavy as cardboard.')}</p>
-            <button onClick={() => download('drill-template.svg', template(settings, ok.drill), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button></div>
+            <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button></div>
         </div></section>
 
       <section><h2>{L('Einkaufsliste', 'Shopping list')}</h2>

@@ -141,10 +141,14 @@ func blocked(issues []rocket.Issue) bool {
 func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServerFS(ui)
+	var packed sync.Map // name of a file in assets: its compressed content
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			welcome(w, r)
 			w.Header().Set("Cache-Control", "no-cache")
+		}
+		if strings.HasPrefix(r.URL.Path, "/assets/") && asset(w, r, ui, &packed) {
+			return
 		}
 		files.ServeHTTP(w, r)
 	})

@@ -12,7 +12,9 @@ import { start, useLive } from './live'
 import { example, load, parse, store } from './project'
 import { loadLink, Login, OpenDialog, SaveDialog, storeLink, TeamDialog, useWhen, who, type Link } from './Projects'
 import { Make } from './make/Make'
+import { order, prepare } from './make/workshop'
 import { Measure } from './Measure'
+import { Printing } from './Printing'
 import { Mark } from './ui'
 import { Wire } from './Wire'
 
@@ -50,6 +52,14 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     const id = setTimeout(() => post<Plan>('plan', project).then(p => alive && setPlan(p)).catch(() => {}), 80)
     return () => { alive = false; clearTimeout(id) }
   }, [key, info]) // eslint-disable-line
+
+  // Printed parts are computed ahead, so that Make is ready when somebody opens it
+  const wanted = info && order(project, info), partsKey = wanted ? wanted.key : ''
+  useEffect(() => {
+    if (!wanted) return
+    const id = setTimeout(() => prepare(wanted), step === 'make' ? 150 : 1000)
+    return () => clearTimeout(id)
+  }, [partsKey, step]) // eslint-disable-line
 
   const change = (p: Partial<Project>) => setProject(o => ({ ...o, ...p }))
   const replace = (p: Project) => { setProject(p); setOpened(n => n + 1) }
@@ -91,7 +101,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     {dialog === 'save' && <SaveDialog project={project} link={link} saved={saved} toFile={toFile} openTheirs={v => openLatest(v.id)} close={() => setDialog('')} />}
     {dialog === 'team' && <TeamDialog close={() => setDialog('')} />}
     <main>
-      {!info && <p className="loading">{error || L('Lädt ...', 'Loading ...')}</p>}
+      {!info && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
       {info && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
       {info && step === 'wire' && <Wire key={opened} {...{ project, change, info, plan }} />}
       {info && step === 'check' && <Check {...{ project, info, plan, fresh }} started={() => { setCheckedKey(key); localStorage.setItem('hoplab-checked', key) }} go={() => { location.hash = 'fly' }} />}
