@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-amg8833",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "AMG8833",
+  "about": {"en": "Thermal camera 8 x 8.", "de": "Wärmebildkamera 8 x 8."},
+  "source": "https://www.adafruit.com/product/3538",
+  "price": {
+    "amount": 44.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 10.4,
+  "height": 11,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "hot",
+      "name": {"en": "Hottest spot", "de": "Wärmster Punkt"},
+      "unit": "°C",
+      "sim": {
+        "base": 32,
+        "perMetre": 0,
+        "noise": 0.8
+      }
+    },
+    {
+      "id": "mean",
+      "name": {"en": "Mean temperature", "de": "Mitteltemperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 17,
+        "perMetre": 0,
+        "noise": 0.5
+      }
+    }
+  ]
+}

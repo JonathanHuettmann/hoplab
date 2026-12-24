@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-tsl2591",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c79a1e",
+  "name": "TSL2591",
+  "about": {"en": "Brightness from moonlight to sun.", "de": "Helligkeit von Mondlicht bis Sonne."},
+  "source": "https://www.adafruit.com/product/1980",
+  "price": {
+    "amount": 6.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.3,
+  "height": 11,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "lux",
+      "name": {"en": "Brightness", "de": "Helligkeit"},
+      "unit": "lx",
+      "sim": {
+        "base": 9000,
+        "perMetre": 4,
+        "noise": 120
+      }
+    }
+  ]
+}

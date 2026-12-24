@@ -1,0 +1,30 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-p1604-3800-3520",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "T-Motor P1604 3800KV, propeller 3.5x2",
+  "about": {"en": "With propeller propeller 3.5x2 (3.5 inch). Thrust measured by the manufacturer. The mass includes 2.6 g for propeller and nut.", "de": "Mit Propeller propeller 3.5x2 (3.5 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 2.6 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/p1604-fpv-motor.html",
+  "mass": 14.2,
+  "drive": {
+    "diameter": 88.9,
+    "pitch": 50.8,
+    "kv": 3800,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [20.0, 91.2, 16.8, 1.5],
+          [40.0, 202.2, 16.7, 4.6],
+          [60.0, 292.4, 16.7, 7.7],
+          [80.0, 380.5, 16.6, 11.0],
+          [100.0, 514.1, 16.5, 16.8]
+        ]
+      }
+    ]
+  }
+}

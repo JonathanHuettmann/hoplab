@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-velox-v2306-5-v2-2550-5146",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "T-Motor Velox V2306.5 V2 2550KV, T5146",
+  "about": {"en": "With propeller T5146 (5.1 inch). Thrust measured by the manufacturer. The mass includes 5.2 g for propeller and nut.", "de": "Mit Propeller T5146 (5.1 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 5.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/v2306_5-v2-fpv-motor.html",
+  "mass": 39.0,
+  "drive": {
+    "diameter": 129.5,
+    "pitch": 116.8,
+    "kv": 2550,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 458.94, 15.45, 6.45],
+          [60.0, 612.91, 15.37, 10.24],
+          [70.0, 760.42, 15.27, 14.53],
+          [80.0, 921.48, 15.15, 19.87],
+          [90.0, 1064.65, 15.01, 25.62],
+          [100.0, 1209.05, 14.86, 31.95]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "camera-dji-o4-pro",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#2b3a42",
+  "name": "DJI O4 Air Unit Pro",
+  "about": {"en": "Live video and recording in better quality. Needs goggles from DJI.", "de": "Livebild und Aufnahme in besserer Qualität. Braucht eine DJI-Brille."},
+  "source": "https://www.dji.com/o4-air-unit/specs",
+  "mass": 37,
+  "height": 23,
+  "connection": "none",
+  "category": "camera"
+}

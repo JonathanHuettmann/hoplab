@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-gaoneng-gnb-3s-2200",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5f7d3a",
+  "name": "Gaoneng GNB 3S 2200 mAh",
+  "about": {"en": "120C continuous.", "de": "120C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/gaoneng/gaoneng-lipo-akku-battery-gnb-3s-111v-2200mah-120c-xt60",
+  "price": {
+    "amount": 34.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 190.0,
+  "height": 110.0,
+  "battery": {
+    "cells": 3,
+    "capacity": 2200,
+    "maxCurrent": 264,
+    "width": 34.0,
+    "depth": 25.0
+  }
+}

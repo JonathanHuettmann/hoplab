@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-quest-d16",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#8a9a3b",
+  "name": "Quest D16",
+  "about": {"en": "Composite, 12.4 Ns, single use. Curve: thrustcurve.org, public domain.", "de": "Composite, 12,4 Ns, Einweg. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e90000000893/",
+  "curve": "motor.eng"
+}

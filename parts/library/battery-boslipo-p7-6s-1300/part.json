@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-boslipo-p7-6s-1300",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "BosLipo P7 6S 1300 mAh",
+  "about": {"en": "150C continuous.", "de": "150C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/boslipo/boslipo-p7-batterie-1300mah-222v-6s-150c-lipo-akku-xt60-plug",
+  "price": {
+    "amount": 36.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 210.0,
+  "height": 77.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1300,
+    "maxCurrent": 195,
+    "width": 39.0,
+    "depth": 37.0
+  }
+}

@@ -36,9 +36,9 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 
 Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
-## Your own parts
+## Parts
 
-Drop a file into Build, "Import parts":
+More than 160 motors, propeller drives, batteries, sensors and cameras from common shops are [included](docs/part-library.md). To add your own, drop a file into Build, "Import parts":
 
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)

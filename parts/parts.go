@@ -11,17 +11,19 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/mainlydesign/hoplab/internal/rocket"
 )
 
-//go:embed */part.json */*.eng
+//go:embed */part.json */*.eng library/*/part.json library/*/*.eng
 var builtin embed.FS
 
 const (
@@ -34,6 +36,13 @@ const (
 )
 
 var kinds = []string{Payload, SolidMotor, Battery, Drive, Legs}
+
+// Price is what a part cost at its source on a day.
+type Price struct {
+	Amount   float64 `json:"amount"`
+	Currency string  `json:"currency"`
+	Date     string  `json:"date"`
+}
 
 type Output struct {
 	ID   string      `json:"id"`
@@ -86,6 +95,9 @@ func (s *Setting) Text(v any) (string, bool) {
 	return "", false
 }
 
+// Categories sort the payload in Build.
+var categories = []string{"", "air", "motion", "light", "position", "measure", "camera", "signal", "experiment"}
+
 // Part is the content of a part.json.
 type Part struct {
 	Format  string      `json:"format"`
@@ -101,9 +113,11 @@ type Part struct {
 	Mass    float64     `json:"mass"`   // g
 	Height  float64     `json:"height"` // mm
 	Model   string      `json:"model,omitempty"`
+	Price   *Price      `json:"price,omitempty"`
 
 	// payload
 	Connection string    `json:"connection,omitempty"` // none, switch or serial
+	Category   string    `json:"category,omitempty"`   // see categories
 	Outputs    []Output  `json:"outputs"`
 	Signals    []Signal  `json:"signals"`
 	Settings   []Setting `json:"settings"`
@@ -117,15 +131,17 @@ type Part struct {
 	Drive   *rocket.Drive   `json:"drive,omitempty"`
 	Legs    *rocket.Legs    `json:"legs,omitempty"`
 
-	Own bool `json:"own"` // from the user's folder
+	Own     bool `json:"own"`     // from the user's folder
+	Library bool `json:"library"` // bought part from the library that comes with HopLab
 }
 
 var (
-	okID    = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
-	okPort  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
-	okColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	okValue = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,16}$`)
-	okFile  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$`)
+	okID       = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+	okPort     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
+	okColor    = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	okValue    = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,16}$`)
+	okCurrency = regexp.MustCompile(`^[A-Z]{3}$`)
+	okFile     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$`)
 )
 
 // Read reads and validates the part in folder dir of f.
@@ -138,7 +154,7 @@ func Read(f fs.FS, dir string) (Part, error) {
 	if err := json.Unmarshal(data, &p); err != nil {
 		return p, err
 	}
-	p.Own, p.Motor = false, nil
+	p.Own, p.Library, p.Motor = false, false, nil
 	if p.Color == "" {
 		p.Color = "#5b6770"
 	}
@@ -151,6 +167,8 @@ func Read(f fs.FS, dir string) (Part, error) {
 		return p, errors.New("name is missing")
 	case !okColor.MatchString(p.Color):
 		return p, errors.New("color must look like #2f7f86")
+	case p.Price != nil && (p.Price.Amount <= 0 || !okCurrency.MatchString(p.Price.Currency)):
+		return p, errors.New("price needs an amount and a currency such as EUR")
 	case p.Source != "" && !strings.HasPrefix(p.Source, "https://"):
 		return p, errors.New("source must start with https://")
 	}
@@ -259,6 +277,8 @@ func (p *Part) checkPayload() error {
 	switch {
 	case p.Mass <= 0 || p.Mass > 1000 || p.Height <= 0 || p.Height > 500:
 		return errors.New("mass (g) and height (mm) must be positive and plausible")
+	case !slices.Contains(categories, p.Category):
+		return fmt.Errorf("category has to be one of%s", strings.Join(categories, " "))
 	case !slices.Contains([]string{"", "none", "switch", "serial"}, p.Connection):
 		return errors.New("connection must be none, switch or serial")
 	case len(p.Outputs) > 4 || len(p.Signals) > 8:
@@ -329,11 +349,31 @@ func Dir() string {
 	return filepath.Join(d, "hoplab", "parts")
 }
 
+// shipped returns the parts in the program. A broken one is a mistake that the tests find.
+var shipped = sync.OnceValue(func() (list []Part) {
+	for _, pattern := range []string{"*/part.json", "library/*/part.json"} {
+		files, _ := fs.Glob(builtin, pattern)
+		for _, n := range files {
+			p, err := Read(builtin, path.Dir(n))
+			if err != nil {
+				panic(n + ": " + err.Error())
+			}
+			p.Library = strings.HasPrefix(n, "library/")
+			list = append(list, p)
+		}
+	}
+	return list
+})
+
 // Load returns all parts and the problems found in the user's folder.
 func Load(dir string) ([]Part, []string) {
 	list, problems := []Part{}, []string{}
 	ids := map[string]bool{}
-	read := func(f fs.FS, own bool) {
+	for _, p := range shipped() {
+		ids[p.ID] = true
+		list = append(list, p)
+	}
+	read := func(f fs.FS) {
 		files, _ := fs.Glob(f, "*/part.json")
 		for _, n := range files {
 			folder := strings.TrimSuffix(n, "/part.json")
@@ -344,24 +384,26 @@ func Load(dir string) ([]Part, []string) {
 			if err == nil && ids[p.ID] {
 				err = fmt.Errorf("id %q is already in use", p.ID)
 			}
-			if err == nil && own && folder != p.ID {
+			if err == nil && folder != p.ID {
 				err = fmt.Errorf("rename the folder to %q, the id of the part", p.ID)
 			}
 			if err != nil {
 				problems = append(problems, folder+": "+err.Error())
 				continue
 			}
-			p.Own, ids[p.ID] = own, true
+			p.Own, ids[p.ID] = true, true
 			list = append(list, p)
 		}
 	}
-	read(builtin, false)
 	if dir != "" {
-		read(os.DirFS(dir), true)
+		read(os.DirFS(dir))
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if list[i].Own != list[j].Own {
 			return list[j].Own
+		}
+		if list[i].Library != list[j].Library {
+			return list[j].Library
 		}
 		return list[i].Name.EN < list[j].Name.EN
 	})

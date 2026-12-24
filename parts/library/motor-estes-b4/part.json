@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-estes-b4",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c9853d",
+  "name": "Estes B4",
+  "about": {"en": "Black powder, 5 Ns, single use. Curve: thrustcurve.org, public domain.", "de": "Schwarzpulver, 5 Ns, Einweg. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e90000000834/",
+  "curve": "motor.eng"
+}

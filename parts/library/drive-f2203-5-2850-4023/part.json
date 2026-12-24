@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f2203-5-2850-4023",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor F2203.5 2850KV, Gemfan 4023",
+  "about": {"en": "With propeller Gemfan 4023 (4.0 inch). Thrust measured by the manufacturer. The mass includes 3.2 g for propeller and nut.", "de": "Mit Propeller Gemfan 4023 (4.0 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 3.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f2203_5-fpv-motor.html",
+  "mass": 22.9,
+  "drive": {
+    "diameter": 101.6,
+    "pitch": 58.4,
+    "kv": 2850,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 246.11, 15.96, 3.77],
+          [60.0, 353.01, 15.91, 6.33],
+          [70.0, 450.44, 15.86, 8.62],
+          [80.0, 576.43, 15.79, 12.31],
+          [90.0, 669.85, 15.72, 15.81],
+          [100.0, 874.24, 15.62, 22.92]
+        ]
+      },
+      {
+        "cells": 6,
+        "rows": [
+          [50.0, 397.95, 23.85, 6.48],
+          [60.0, 499.22, 23.78, 9.19],
+          [70.0, 626.7, 23.7, 12.15],
+          [80.0, 782.88, 23.6, 16.53],
+          [90.0, 881.61, 23.5, 20.76],
+          [100.0, 1068.77, 23.39, 27.96]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-mlx90640",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "MLX90640",
+  "about": {"en": "Thermal camera 32 x 24.", "de": "Wärmebildkamera 32 x 24."},
+  "source": "https://www.adafruit.com/product/4407",
+  "price": {
+    "amount": 74.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 10.7,
+  "height": 21,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "hot",
+      "name": {"en": "Hottest spot", "de": "Wärmster Punkt"},
+      "unit": "°C",
+      "sim": {
+        "base": 32,
+        "perMetre": 0,
+        "noise": 0.5
+      }
+    },
+    {
+      "id": "mean",
+      "name": {"en": "Mean temperature", "de": "Mitteltemperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 17,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

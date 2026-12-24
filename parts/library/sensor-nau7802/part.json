@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-nau7802",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "NAU7802",
+  "about": {"en": "Force with a load cell.", "de": "Kraft mit einer Wägezelle."},
+  "source": "https://www.adafruit.com/product/4538",
+  "price": {
+    "amount": 5.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.5,
+  "height": 11,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "force",
+      "name": {"en": "Force", "de": "Kraft"},
+      "unit": "N",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.01
+      }
+    }
+  ]
+}

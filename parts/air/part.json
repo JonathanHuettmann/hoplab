@@ -7,6 +7,7 @@
   "color": "#2f7f86",
   "mass": 18,
   "height": 16,
+  "category": "air",
   "connection": "serial",
   "name": {"en": "Air sensor", "de": "Luftsensor"},
   "about": {"en": "Measures temperature, humidity and CO2.", "de": "Misst Temperatur, Luftfeuchte und CO2."},

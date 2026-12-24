@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-tattu-r-line-6-0-st-6s-1600",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "Tattu R-Line 6.0 ST 6S 1600 mAh",
+  "about": {"en": "160C continuous.", "de": "160C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/tattu/tattu-r-line-version-60-lipo-akku-1600mah-160c-6s-222v-xt60-plug-st",
+  "price": {
+    "amount": 48.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 240.0,
+  "height": 77.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1600,
+    "maxCurrent": 256,
+    "width": 40.0,
+    "depth": 37.5
+  }
+}

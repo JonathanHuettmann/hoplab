@@ -1,0 +1,30 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-velox-v2306-v3-1750-5143",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor Velox V2306 V3 1750KV, T5143S",
+  "about": {"en": "With propeller T5143S (5.1 inch). Thrust measured by the manufacturer. The mass includes 5.2 g for propeller and nut.", "de": "Mit Propeller T5143S (5.1 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 5.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/v2306-v3-kv1750-fpv-motor.html",
+  "mass": 37.8,
+  "drive": {
+    "diameter": 129.5,
+    "pitch": 109.2,
+    "kv": 1750,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 6,
+        "rows": [
+          [20.0, 167.1, 24.0, 1.9],
+          [40.0, 426.8, 24.0, 6.0],
+          [60.0, 659.1, 23.9, 10.8],
+          [80.0, 961.5, 23.8, 17.9],
+          [100.0, 1356.8, 23.6, 30.3]
+        ]
+      }
+    ]
+  }
+}

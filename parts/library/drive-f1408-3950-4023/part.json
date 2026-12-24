@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f1408-3950-4023",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5f7d3a",
+  "name": "T-Motor F1408 3950KV, Gemfan 4023",
+  "about": {"en": "With propeller Gemfan 4023 (4.0 inch). Thrust measured by the manufacturer. The mass includes 3.2 g for propeller and nut.", "de": "Mit Propeller Gemfan 4023 (4.0 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 3.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f1408-2-fpv-motor.html",
+  "mass": 18.1,
+  "drive": {
+    "diameter": 101.6,
+    "pitch": 58.4,
+    "kv": 3950,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 3,
+        "rows": [
+          [50.0, 230.59, 12.59, 5.27],
+          [60.0, 302.78, 12.56, 7.55],
+          [70.0, 374.49, 12.53, 10.16],
+          [80.0, 450.53, 12.5, 13.31],
+          [90.0, 521.73, 12.46, 16.71],
+          [100.0, 592.73, 12.41, 20.76]
+        ]
+      }
+    ]
+  }
+}

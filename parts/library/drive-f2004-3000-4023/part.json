@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f2004-3000-4023",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "T-Motor F2004 3000KV, Gemfan 4023",
+  "about": {"en": "With propeller Gemfan 4023 (4.0 inch). Thrust measured by the manufacturer. The mass includes 3.2 g for propeller and nut.", "de": "Mit Propeller Gemfan 4023 (4.0 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 3.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f2004-fpv-motor.html",
+  "mass": 19.6,
+  "drive": {
+    "diameter": 101.6,
+    "pitch": 58.4,
+    "kv": 3000,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 281.13, 15.91, 4.94],
+          [60.0, 382.64, 15.84, 7.73],
+          [70.0, 479.7, 15.78, 10.41],
+          [80.0, 609.44, 15.69, 14.45],
+          [90.0, 695.66, 15.61, 18.29],
+          [100.0, 890.03, 15.51, 25.46]
+        ]
+      }
+    ]
+  }
+}

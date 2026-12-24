@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-sgp40",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#3f7d4e",
+  "name": "SGP40",
+  "about": {"en": "Air quality (VOC).", "de": "Luftqualität (VOC)."},
+  "source": "https://www.adafruit.com/product/4829",
+  "price": {
+    "amount": 14.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.0,
+  "height": 11,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "voc",
+      "name": {"en": "VOC index", "de": "VOC-Index"},
+      "unit": "",
+      "sim": {
+        "base": 100,
+        "perMetre": 0,
+        "noise": 3
+      }
+    }
+  ]
+}

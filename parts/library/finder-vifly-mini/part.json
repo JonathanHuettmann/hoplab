@@ -1,0 +1,26 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "finder-vifly-mini",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#d3a10f",
+  "name": "VIFLY Finder Mini",
+  "about": {"en": "Small 100 dB beeper with its own battery.", "de": "Kleiner 100-dB-Pieper mit eigenem Akku."},
+  "source": "https://www.fpv24.com/de/vifly/vifly-finder-mini-buzzer-100db",
+  "price": {
+    "amount": 15.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 7.7,
+  "height": 14,
+  "connection": "switch",
+  "category": "signal",
+  "outputs": [
+    {
+      "id": "sound",
+      "name": {"en": "Beep", "de": "Piepen"}
+    }
+  ]
+}

@@ -7,6 +7,7 @@
   "color": "#7b5ea7",
   "mass": 40,
   "height": 38,
+  "category": "experiment",
   "connection": "switch",
   "name": {"en": "Free-fall box", "de": "Fallbox"},
   "about": {"en": "Small chamber for reduced-gravity experiments, with a switched output.", "de": "Kleiner Raum für Versuche mit verringerter Schwere, mit Schaltausgang."},

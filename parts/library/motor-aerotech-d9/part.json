@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-aerotech-d9",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5a4b81",
+  "name": "AeroTech D9",
+  "about": {"en": "Composite, 18.76 Ns, reloadable. Curve: thrustcurve.org, public domain.", "de": "Composite, 18,8 Ns, nachladbar. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/6ae12ec28f42880002951e10/",
+  "curve": "motor.eng"
+}

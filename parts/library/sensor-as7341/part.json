@@ -1,0 +1,62 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-as7341",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c79a1e",
+  "name": "AS7341",
+  "about": {"en": "Light in 8 colours, for spectra.", "de": "Licht in 8 Farben, für Spektren."},
+  "source": "https://www.adafruit.com/product/4698",
+  "price": {
+    "amount": 18.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "blue",
+      "name": {"en": "Blue 480 nm", "de": "Blau 480 nm"},
+      "unit": "",
+      "sim": {
+        "base": 900,
+        "perMetre": 0,
+        "noise": 12
+      }
+    },
+    {
+      "id": "green",
+      "name": {"en": "Green 555 nm", "de": "Grün 555 nm"},
+      "unit": "",
+      "sim": {
+        "base": 1200,
+        "perMetre": 0,
+        "noise": 15
+      }
+    },
+    {
+      "id": "red",
+      "name": {"en": "Red 680 nm", "de": "Rot 680 nm"},
+      "unit": "",
+      "sim": {
+        "base": 800,
+        "perMetre": 0,
+        "noise": 12
+      }
+    },
+    {
+      "id": "nir",
+      "name": {"en": "Near infrared", "de": "Nahes Infrarot"},
+      "unit": "",
+      "sim": {
+        "base": 600,
+        "perMetre": 0,
+        "noise": 10
+      }
+    }
+  ]
+}

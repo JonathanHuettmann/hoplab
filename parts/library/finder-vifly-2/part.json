@@ -1,0 +1,26 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "finder-vifly-2",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#d3a10f",
+  "name": "VIFLY Finder 2",
+  "about": {"en": "100 dB beeper with its own battery, still beeps when the rocket has no power.", "de": "100-dB-Pieper mit eigenem Akku, piept auch ohne Strom von der Rakete."},
+  "source": "https://www.fpv24.com/de/vifly/vifly-finder-v2-buzzer-beeper-mit-eigenem-akku",
+  "price": {
+    "amount": 15.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 10,
+  "height": 16,
+  "connection": "switch",
+  "category": "signal",
+  "outputs": [
+    {
+      "id": "sound",
+      "name": {"en": "Beep", "de": "Piepen"}
+    }
+  ]
+}

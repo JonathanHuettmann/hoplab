@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-tattu-r-line-6-0-6s-1300",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "Tattu R-Line 6.0 6S 1300 mAh",
+  "about": {"en": "160C continuous.", "de": "160C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/tattu/tattu-r-line-version-60-1300mah-222v-160c-6s1p-lipo-akku-xt60u-f-plug",
+  "price": {
+    "amount": 36.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 197.0,
+  "height": 76.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1300,
+    "maxCurrent": 208,
+    "width": 39.0,
+    "depth": 33.0
+  }
+}

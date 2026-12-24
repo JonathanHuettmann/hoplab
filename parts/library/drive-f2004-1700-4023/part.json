@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f2004-1700-4023",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor F2004 1700KV, Gemfan 4023",
+  "about": {"en": "With propeller Gemfan 4023 (4.0 inch). Thrust measured by the manufacturer. The mass includes 3.2 g for propeller and nut.", "de": "Mit Propeller Gemfan 4023 (4.0 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 3.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f2004-fpv-motor.html",
+  "mass": 19.6,
+  "drive": {
+    "diameter": 101.6,
+    "pitch": 58.4,
+    "kv": 1700,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 6,
+        "rows": [
+          [50.0, 224.7, 23.98, 2.38],
+          [60.0, 321.74, 23.95, 4.29],
+          [70.0, 424.27, 23.92, 6.15],
+          [80.0, 555.63, 23.87, 9.27],
+          [90.0, 650.62, 23.83, 12.03],
+          [100.0, 857.41, 23.77, 18.19]
+        ]
+      }
+    ]
+  }
+}

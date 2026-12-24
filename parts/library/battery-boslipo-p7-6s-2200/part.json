@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-boslipo-p7-6s-2200",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "BosLipo P7 6S 2200 mAh",
+  "about": {"en": "95C continuous.", "de": "95C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/boslipo/boslipo-p7-batterie-2200mah-222v-6s-95c-lipo-akku-xt60-plug",
+  "price": {
+    "amount": 45.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 338.0,
+  "height": 110.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 2200,
+    "maxCurrent": 209,
+    "width": 45.0,
+    "depth": 35.0
+  }
+}

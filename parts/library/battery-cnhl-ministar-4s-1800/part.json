@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-cnhl-ministar-4s-1800",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "CNHL MiniStar 4S 1800 mAh",
+  "about": {"en": "120C continuous.", "de": "120C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-ministar-lipo-akku-1800mah-148v-4s-xt60",
+  "price": {
+    "amount": 24.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 209.0,
+  "height": 86.0,
+  "battery": {
+    "cells": 4,
+    "capacity": 1800,
+    "maxCurrent": 216,
+    "width": 38.5,
+    "depth": 34.0
+  }
+}

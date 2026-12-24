@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-estes-c5",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c9853d",
+  "name": "Estes C5",
+  "about": {"en": "Black powder, 7.79 Ns, single use. Curve: thrustcurve.org, public domain.", "de": "Schwarzpulver, 7,8 Ns, Einweg. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e900000008c0/",
+  "curve": "motor.eng"
+}

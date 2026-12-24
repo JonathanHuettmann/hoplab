@@ -1,0 +1,52 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-pmsa003i",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#6b6f3a",
+  "name": "PMSA003I",
+  "about": {"en": "Fine dust PM1, PM2.5, PM10.", "de": "Feinstaub PM1, PM2.5, PM10."},
+  "source": "https://www.adafruit.com/product/4632",
+  "price": {
+    "amount": 44.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 35.2,
+  "height": 25,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "pm1",
+      "name": "PM1",
+      "unit": "µg/m³",
+      "sim": {
+        "base": 5,
+        "perMetre": 0,
+        "noise": 1
+      }
+    },
+    {
+      "id": "pm25",
+      "name": "PM2.5",
+      "unit": "µg/m³",
+      "sim": {
+        "base": 8,
+        "perMetre": 0,
+        "noise": 1.2
+      }
+    },
+    {
+      "id": "pm10",
+      "name": "PM10",
+      "unit": "µg/m³",
+      "sim": {
+        "base": 14,
+        "perMetre": 0,
+        "noise": 2
+      }
+    }
+  ]
+}

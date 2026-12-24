@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-cnhl-black-4s-2000",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "CNHL Black 4S 2000 mAh",
+  "about": {"en": "100C continuous.", "de": "100C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-black-series-lipo-akku-2000mah-148v-4s-100c-xt60",
+  "price": {
+    "amount": 22.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 234.0,
+  "height": 76.0,
+  "battery": {
+    "cells": 4,
+    "capacity": 2000,
+    "maxCurrent": 200,
+    "width": 47.0,
+    "depth": 38.0
+  }
+}

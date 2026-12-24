@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-sph0645",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "SPH0645",
+  "about": {"en": "Sound level by microphone.", "de": "Lautstärke per Mikrofon."},
+  "source": "https://www.adafruit.com/product/3421",
+  "price": {
+    "amount": 6.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 7.6,
+  "height": 11,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "level",
+      "name": {"en": "Sound level", "de": "Lautstärke"},
+      "unit": "dB",
+      "sim": {
+        "base": 62,
+        "perMetre": 0,
+        "noise": 2
+      }
+    }
+  ]
+}

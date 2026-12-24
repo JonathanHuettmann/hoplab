@@ -50,6 +50,7 @@ The limit is 30 MB per file to import. Importing the same `id` again replaces th
 | `version` | yes | any text |
 | `name`, `about` | name | English text, or translations: `{"en": "Light sensor", "de": "Lichtsensor"}` |
 | `author`, `source` | no | who made it, and an `https://` link to the project |
+| `price` | no | what it cost at `source` on a day: `{"amount": 14.95, "currency": "USD", "date": "2026-12-24"}` |
 | `license` | recommended | [SPDX identifier](https://spdx.org/licenses/), for example `CERN-OHL-S-2.0` |
 | `color` | no | `#2f7f86` |
 | `model` | no | name of an `.stl` file in mm. The z axis points to the nose. HopLab centres it and puts it on its base. Shown for payloads |
@@ -64,6 +65,7 @@ A part in the payload bay (70 mm tube, 85 mm high, 100 g in total).
 |---|---|
 | `mass`, `height` | required, g and mm |
 | `connection` | `none`, `switch` or `serial` |
+| `category` | where Build lists it: `air`, `motion`, `light`, `position`, `measure`, `camera`, `signal` or `experiment` |
 | `outputs` | up to 4 switched outputs (PWM 1000 / 2000 µs): `{"id": "led", "name": "LED"}` |
 | `signals` | up to 8 values: `{"id": "lux", "name": "Light", "unit": "lx", "sim": {"base": 800, "perMetre": 2, "noise": 10}}` |
 | `settings` | up to 8 things a team can choose: `{"id": "interval", "name": "Measure every", "type": "number", "unit": "s", "min": 0.1, "max": 60, "step": 0.1, "default": 1}` |

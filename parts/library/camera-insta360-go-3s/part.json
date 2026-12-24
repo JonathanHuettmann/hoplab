@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "camera-insta360-go-3s",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#2b3a42",
+  "name": "Insta360 GO 3S",
+  "about": {"en": "4K action camera, 39 g. Start it by hand before launch.", "de": "4K-Actionkamera, 39 g. Vor dem Start von Hand einschalten."},
+  "source": "https://www.insta360.com/specs/go3s",
+  "mass": 44.1,
+  "height": 28,
+  "connection": "none",
+  "category": "camera"
+}

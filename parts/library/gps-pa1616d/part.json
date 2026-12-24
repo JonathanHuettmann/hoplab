@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "gps-pa1616d",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "GPS PA1616D",
+  "about": {"en": "Second GPS, independent of the rocket.", "de": "Zweites GPS, unabhängig von der Rakete."},
+  "source": "https://www.adafruit.com/product/5440",
+  "price": {
+    "amount": 29.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 16.2,
+  "height": 16,
+  "connection": "serial",
+  "category": "position",
+  "signals": [
+    {
+      "id": "sats",
+      "name": {"en": "Satellites", "de": "Satelliten"},
+      "unit": "",
+      "sim": {
+        "base": 11,
+        "perMetre": 0,
+        "noise": 0.4
+      }
+    },
+    {
+      "id": "speed",
+      "name": {"en": "Speed", "de": "Tempo"},
+      "unit": "m/s",
+      "sim": {
+        "base": 0,
+        "perMetre": 0,
+        "noise": 0.2
+      }
+    }
+  ]
+}

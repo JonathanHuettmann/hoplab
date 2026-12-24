@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-cnhl-pizza-pro-6s-1500",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "CNHL Pizza Pro 6S 1500 mAh",
+  "about": {"en": "150C continuous.", "de": "150C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-pizza-pro-series-lipo-akku-1500mah-6s-150c-xt60",
+  "price": {
+    "amount": 38.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 247.0,
+  "height": 77.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1500,
+    "maxCurrent": 225,
+    "width": 43.0,
+    "depth": 37.0
+  }
+}

@@ -7,6 +7,7 @@
   "color": "#2b3a42",
   "mass": 32,
   "height": 26,
+  "category": "camera",
   "connection": "switch",
   "name": {"en": "Camera", "de": "Kamera"},
   "about": {"en": "Records on its own and gets its trigger from the rocket.", "de": "Zeichnet selbst auf und bekommt Auslöser von der Rakete."},

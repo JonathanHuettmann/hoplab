@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-lis3mdl",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33518a",
+  "name": "LIS3MDL",
+  "about": {"en": "Magnetic field, compass.", "de": "Magnetfeld, Kompass."},
+  "source": "https://www.adafruit.com/product/4479",
+  "price": {
+    "amount": 12.5,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.7,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "field",
+      "name": {"en": "Magnetic field", "de": "Magnetfeld"},
+      "unit": "µT",
+      "sim": {
+        "base": 49,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

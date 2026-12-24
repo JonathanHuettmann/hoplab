@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-mmc5603",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33518a",
+  "name": "MMC5603",
+  "about": {"en": "Magnetic field, compass.", "de": "Magnetfeld, Kompass."},
+  "source": "https://www.adafruit.com/product/5579",
+  "price": {
+    "amount": 5.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "field",
+      "name": {"en": "Magnetic field", "de": "Magnetfeld"},
+      "unit": "µT",
+      "sim": {
+        "base": 49,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

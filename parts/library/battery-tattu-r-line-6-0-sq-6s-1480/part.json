@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-tattu-r-line-6-0-sq-6s-1480",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "Tattu R-Line 6.0 SQ 6S 1480 mAh",
+  "about": {"en": "160C continuous.", "de": "160C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/tattu/tattu-r-line-version-60-lipo-akku-1480mah-160c-6s-222v-xt60-plug-sq",
+  "price": {
+    "amount": 46.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 220.0,
+  "height": 69.5,
+  "battery": {
+    "cells": 6,
+    "capacity": 1480,
+    "maxCurrent": 237,
+    "width": 42.0,
+    "depth": 36.5
+  }
+}

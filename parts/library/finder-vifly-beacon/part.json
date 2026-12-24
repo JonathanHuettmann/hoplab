@@ -1,0 +1,21 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "finder-vifly-beacon",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#d3a10f",
+  "name": "VIFLY Beacon",
+  "about": {"en": "Wireless 100 dB alarm with light. Not connected to the rocket.", "de": "Kabelloser 100-dB-Alarm mit Licht. Nicht mit der Rakete verbunden."},
+  "source": "https://www.fpv24.com/de/vifly/vifly-beacon-wireless-alarm-buzzer-led-100db",
+  "price": {
+    "amount": 18.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 11,
+  "height": 16,
+  "connection": "none",
+  "category": "signal",
+  "outputs": []
+}

@@ -92,6 +92,27 @@
     "model": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]*\\.[sS][tT][lL]$"
+    },
+    "price": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
     }
   },
   "oneOf": [
@@ -316,6 +337,18 @@
               }
             }
           }
+        },
+        "category": {
+          "enum": [
+            "air",
+            "motion",
+            "light",
+            "position",
+            "measure",
+            "camera",
+            "signal",
+            "experiment"
+          ]
         }
       },
       "required": [

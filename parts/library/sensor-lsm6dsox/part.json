@@ -1,0 +1,52 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-lsm6dsox",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#7a4a9e",
+  "name": "LSM6DSOX + LIS3MDL",
+  "about": {"en": "Acceleration, turn rate, magnetic field.", "de": "Beschleunigung, Drehrate, Magnetfeld."},
+  "source": "https://www.adafruit.com/product/4517",
+  "price": {
+    "amount": 19.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "accel",
+      "name": {"en": "Acceleration", "de": "Beschleunigung"},
+      "unit": "g",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.05
+      }
+    },
+    {
+      "id": "rate",
+      "name": {"en": "Turn rate", "de": "Drehrate"},
+      "unit": "°/s",
+      "sim": {
+        "base": 2,
+        "perMetre": 0,
+        "noise": 1
+      }
+    },
+    {
+      "id": "field",
+      "name": {"en": "Magnetic field", "de": "Magnetfeld"},
+      "unit": "µT",
+      "sim": {
+        "base": 49,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

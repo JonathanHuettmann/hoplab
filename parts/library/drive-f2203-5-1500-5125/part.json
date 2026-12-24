@@ -1,0 +1,31 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f2203-5-1500-5125",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor F2203.5 1500KV, Gemfan 5125",
+  "about": {"en": "With propeller Gemfan 5125 (5.1 inch). Thrust measured by the manufacturer. The mass includes 4.8 g for propeller and nut.", "de": "Mit Propeller Gemfan 5125 (5.1 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 4.8 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f2203_5-fpv-motor.html",
+  "mass": 24.5,
+  "drive": {
+    "diameter": 129.5,
+    "pitch": 63.5,
+    "kv": 1500,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 6,
+        "rows": [
+          [50.0, 285.63, 23.98, 2.89],
+          [60.0, 401.55, 23.95, 4.95],
+          [70.0, 524.2, 23.9, 7.22],
+          [80.0, 660.72, 23.84, 10.38],
+          [90.0, 763.46, 23.79, 13.59],
+          [100.0, 949.91, 23.74, 19.48]
+        ]
+      }
+    ]
+  }
+}

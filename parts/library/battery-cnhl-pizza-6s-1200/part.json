@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-cnhl-pizza-6s-1200",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "CNHL Pizza 6S 1200 mAh",
+  "about": {"en": "120C continuous.", "de": "120C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-pizza-series-lipo-akku-1200mah-222v-6s-120c-xt60",
+  "price": {
+    "amount": 24.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 210.0,
+  "height": 75.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1200,
+    "maxCurrent": 144,
+    "width": 48.0,
+    "depth": 35.0
+  }
+}

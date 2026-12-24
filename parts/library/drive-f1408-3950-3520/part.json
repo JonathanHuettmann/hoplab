@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-f1408-3950-3520",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "T-Motor F1408 3950KV, propeller 3.5x2",
+  "about": {"en": "With propeller propeller 3.5x2 (3.5 inch). Thrust measured by the manufacturer. The mass includes 2.6 g for propeller and nut.", "de": "Mit Propeller propeller 3.5x2 (3.5 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 2.6 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/f1408-2-fpv-motor.html",
+  "mass": 17.6,
+  "drive": {
+    "diameter": 88.9,
+    "pitch": 50.8,
+    "kv": 3950,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 3,
+        "rows": [
+          [50.0, 163.82, 12.59, 3.75],
+          [60.0, 224.86, 12.58, 5.43],
+          [70.0, 286.47, 12.55, 7.35],
+          [80.0, 348.33, 12.53, 9.39],
+          [90.0, 414.34, 12.5, 11.94],
+          [100.0, 485.65, 12.47, 15.1]
+        ]
+      },
+      {
+        "cells": 4,
+        "rows": [
+          [50.0, 274.53, 16.75, 5.79],
+          [60.0, 360.43, 16.72, 8.38],
+          [70.0, 442.97, 16.69, 10.88],
+          [80.0, 538.8, 16.66, 14.09],
+          [90.0, 629.15, 16.61, 17.8],
+          [100.0, 734.72, 16.55, 22.42]
+        ]
+      }
+    ]
+  }
+}

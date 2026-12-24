@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-sls-xtron-3s-1800",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5f7d3a",
+  "name": "SLS Xtron 3S 1800 mAh",
+  "about": {"en": "30C continuous.", "de": "30C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/sls-lipo-akku/sls-lipo-akku-xtron-1800mah-3s1p-111v-30c60c",
+  "price": {
+    "amount": 23.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 163.0,
+  "height": 105.0,
+  "battery": {
+    "cells": 3,
+    "capacity": 1800,
+    "maxCurrent": 54,
+    "width": 34.0,
+    "depth": 21.0
+  }
+}

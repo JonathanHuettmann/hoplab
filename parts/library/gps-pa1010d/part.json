@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "gps-pa1010d",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "GPS PA1010D",
+  "about": {"en": "Small second GPS, independent of the rocket.", "de": "Kleines zweites GPS, unabhängig von der Rakete."},
+  "source": "https://www.adafruit.com/product/4415",
+  "price": {
+    "amount": 29.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 12.2,
+  "height": 13,
+  "connection": "serial",
+  "category": "position",
+  "signals": [
+    {
+      "id": "sats",
+      "name": {"en": "Satellites", "de": "Satelliten"},
+      "unit": "",
+      "sim": {
+        "base": 9,
+        "perMetre": 0,
+        "noise": 0.4
+      }
+    },
+    {
+      "id": "speed",
+      "name": {"en": "Speed", "de": "Tempo"},
+      "unit": "m/s",
+      "sim": {
+        "base": 0,
+        "perMetre": 0,
+        "noise": 0.2
+      }
+    }
+  ]
+}

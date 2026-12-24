@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-dogcom-ucell-6s-1350",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "Dogcom UCell 6S 1350 mAh",
+  "about": {"en": "150C continuous.", "de": "150C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/dogcom/dogcom-batterie-1350mah-222v-6s-150c-ucell-lipo-akku-xt60",
+  "price": {
+    "amount": 34.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 232.0,
+  "height": 80.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1350,
+    "maxCurrent": 202,
+    "width": 39.0,
+    "depth": 36.5
+  }
+}

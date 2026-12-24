@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-aht20",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#2f7f86",
+  "name": "AHT20",
+  "about": {"en": "Temperature and humidity, low cost.", "de": "Temperatur und Luftfeuchte, günstig."},
+  "source": "https://www.adafruit.com/product/4566",
+  "price": {
+    "amount": 4.5,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "temp",
+      "name": {"en": "Temperature", "de": "Temperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 18,
+        "perMetre": -0.0065,
+        "noise": 0.05
+      }
+    },
+    {
+      "id": "humidity",
+      "name": {"en": "Humidity", "de": "Luftfeuchte"},
+      "unit": "%",
+      "sim": {
+        "base": 55,
+        "perMetre": 0,
+        "noise": 0.4
+      }
+    }
+  ]
+}

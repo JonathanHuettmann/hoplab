@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-boslipo-p7-4s-1550",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "BosLipo P7 4S 1550 mAh",
+  "about": {"en": "150C continuous.", "de": "150C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/boslipo/boslipo-p7-batterie-1550mah-148v-4s-150c-lipo-akku-xt60-plug",
+  "price": {
+    "amount": 27.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 171.0,
+  "height": 78.0,
+  "battery": {
+    "cells": 4,
+    "capacity": 1550,
+    "maxCurrent": 232,
+    "width": 39.0,
+    "depth": 31.0
+  }
+}

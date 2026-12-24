@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-bmp388",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "BMP388",
+  "about": {"en": "Air pressure and altitude.", "de": "Luftdruck und Höhe."},
+  "source": "https://www.adafruit.com/product/3966",
+  "price": {
+    "amount": 9.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "pressure",
+      "name": {"en": "Pressure", "de": "Luftdruck"},
+      "unit": "hPa",
+      "sim": {
+        "base": 1013,
+        "perMetre": -0.12,
+        "noise": 0.03
+      }
+    },
+    {
+      "id": "temp",
+      "name": {"en": "Temperature", "de": "Temperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 18,
+        "perMetre": -0.0065,
+        "noise": 0.05
+      }
+    }
+  ]
+}

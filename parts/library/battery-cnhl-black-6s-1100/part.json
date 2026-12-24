@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-cnhl-black-6s-1100",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "CNHL Black 6S 1100 mAh",
+  "about": {"en": "130C continuous.", "de": "130C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/cnhl/cnhl-black-series-lipo-akku-1100mah-222v-6s-130c-xt60",
+  "price": {
+    "amount": 22.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 211.0,
+  "height": 75.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1100,
+    "maxCurrent": 143,
+    "width": 39.5,
+    "depth": 35.0
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-sgp41",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#3f7d4e",
+  "name": "SGP41",
+  "about": {"en": "Air quality (VOC and NOx).", "de": "Luftqualität (VOC und NOx)."},
+  "source": "https://www.adafruit.com/product/6455",
+  "price": {
+    "amount": 19.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.0,
+  "height": 11,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "voc",
+      "name": {"en": "VOC index", "de": "VOC-Index"},
+      "unit": "",
+      "sim": {
+        "base": 100,
+        "perMetre": 0,
+        "noise": 3
+      }
+    },
+    {
+      "id": "nox",
+      "name": {"en": "NOx index", "de": "NOx-Index"},
+      "unit": "",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.2
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-p2207-v3-1750-49436",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor P2207 V3 1750KV, P49436",
+  "about": {"en": "With propeller P49436 (4.9 inch). Thrust measured by the manufacturer. The mass includes 5 g for propeller and nut.", "de": "Mit Propeller P49436 (4.9 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 5 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/p2207-v3-fpv-motor.html",
+  "mass": 39.2,
+  "drive": {
+    "diameter": 125.5,
+    "pitch": 91.4,
+    "kv": 1750,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 6,
+        "rows": [
+          [20.0, 229.5, 25.2, 2.3],
+          [40.0, 571.4, 25.2, 7.6],
+          [60.0, 853.4, 25.1, 14.0],
+          [80.0, 1283.6, 25.0, 23.0],
+          [100.0, 1696.9, 24.8, 37.9]
+        ]
+      }
+    ]
+  }
+}

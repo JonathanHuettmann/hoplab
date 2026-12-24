@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-ens160",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#3f7d4e",
+  "name": "ENS160",
+  "about": {"en": "Air quality, estimated CO2.", "de": "Luftqualität, geschätztes CO2."},
+  "source": "https://www.adafruit.com/product/5606",
+  "price": {
+    "amount": 21.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.0,
+  "height": 11,
+  "connection": "serial",
+  "category": "air",
+  "signals": [
+    {
+      "id": "tvoc",
+      "name": "TVOC",
+      "unit": "ppb",
+      "sim": {
+        "base": 60,
+        "perMetre": 0,
+        "noise": 5
+      }
+    },
+    {
+      "id": "eco2",
+      "name": {"en": "Estimated CO2", "de": "Geschätztes CO2"},
+      "unit": "ppm",
+      "sim": {
+        "base": 430,
+        "perMetre": 0,
+        "noise": 10
+      }
+    }
+  ]
+}

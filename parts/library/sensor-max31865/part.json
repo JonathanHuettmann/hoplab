@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-max31865",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "MAX31865",
+  "about": {"en": "PT100 probe, precise temperature.", "de": "PT100-Fühler, genaue Temperatur."},
+  "source": "https://www.adafruit.com/product/3328",
+  "price": {
+    "amount": 14.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "probe",
+      "name": {"en": "Probe temperature", "de": "Fühlertemperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 18,
+        "perMetre": -0.0065,
+        "noise": 0.03
+      }
+    }
+  ]
+}

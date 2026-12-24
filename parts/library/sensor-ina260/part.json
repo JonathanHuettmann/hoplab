@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-ina260",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "INA260",
+  "about": {"en": "Voltage, current, power.", "de": "Spannung, Strom, Leistung."},
+  "source": "https://www.adafruit.com/product/4226",
+  "price": {
+    "amount": 9.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.2,
+  "height": 11,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "voltage",
+      "name": {"en": "Voltage", "de": "Spannung"},
+      "unit": "V",
+      "sim": {
+        "base": 5,
+        "perMetre": 0,
+        "noise": 0.01
+      }
+    },
+    {
+      "id": "current",
+      "name": {"en": "Current", "de": "Strom"},
+      "unit": "mA",
+      "sim": {
+        "base": 120,
+        "perMetre": 0,
+        "noise": 2
+      }
+    }
+  ]
+}

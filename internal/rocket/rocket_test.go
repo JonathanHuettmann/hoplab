@@ -76,6 +76,9 @@ func TestParts(t *testing.T) {
 		t.Errorf("standard rocket: gain %.3f", base.Gain)
 	}
 	for _, p := range list {
+		if p.Library {
+			continue // see TestLibrary
+		}
 		c := standard
 		switch p.Kind {
 		case parts.Battery:
@@ -92,6 +95,41 @@ func TestParts(t *testing.T) {
 			t.Errorf("%s: %v", p.ID, f)
 		}
 		t.Logf("%-16s %4.0f g, CG %.0f, ratio %.2f, tip %.0f, hover %.0f W %.0f s, full %.0f A, apogee %.1f m, %.1f of %.1f m/s, gain %.2f", p.ID, r.Mass, r.CG, r.ThrustRatio, r.TipAngle, r.HoverPower, r.HoverTime, r.FullCurrent, r.Apogee, r.TopSpeed, r.SpeedLimit, r.Gain)
+	}
+}
+
+// Every bought part from the library has to work in at least one rocket.
+func TestLibrary(t *testing.T) {
+	list, _ := parts.Load("")
+	works := map[string]int{}
+	for _, b := range list {
+		for _, d := range list {
+			if b.Kind != parts.Battery || d.Kind != parts.Drive {
+				continue
+			}
+			c := Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3, Battery: b.ID, Drive: d.ID}
+			if faults(compute(c, nil)) == nil {
+				works[b.ID]++
+				works[d.ID]++
+			}
+		}
+	}
+	for _, p := range list {
+		if p.Kind == parts.SolidMotor {
+			// Strong motors need fast propellers
+			for _, d := range [][2]string{{"", ""}, {"drive-velox-v2306-5-v2-2550-5146", ""}, {"drive-f60-pro-v-1950-5147", "battery-tattu-r-line-6-0-6s-1300"}} {
+				c := Config{Motor: p.ID, Count: 1, Fins: true, Assist: 1, Drive: d[0], Battery: d[1]}
+				if f := faults(compute(c, nil)); f == nil {
+					works[p.ID]++
+					break
+				} else {
+					t.Log(p.ID, d, f)
+				}
+			}
+		}
+		if p.Kind != parts.Payload && p.Kind != parts.Legs && works[p.ID] == 0 {
+			t.Errorf("%s works with nothing", p.ID)
+		}
 	}
 }
 

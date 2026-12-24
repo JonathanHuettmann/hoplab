@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-hx711",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "HX711",
+  "about": {"en": "Force with a load cell, low cost.", "de": "Kraft mit einer Wägezelle, günstig."},
+  "source": "https://www.adafruit.com/product/5974",
+  "price": {
+    "amount": 9.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 11.1,
+  "height": 17,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "force",
+      "name": {"en": "Force", "de": "Kraft"},
+      "unit": "N",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.02
+      }
+    }
+  ]
+}

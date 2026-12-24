@@ -93,7 +93,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
 .none { color: var(--soft); margin: auto 0 }
 .usage { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); padding-bottom: 10px }
 .usage .over { color: var(--bad); font-weight: 700 }
-.library { display: flex; flex-direction: column; gap: 6px }
+.library { display: grid; align-content: start; gap: 6px; max-height: 340px; min-height: 200px; overflow: auto; flex: none }
+.find { display: grid; gap: 6px; margin-bottom: 8px }.find input, .find select { width: 100%; min-width: 0 }
 .library button { width: 100%; text-align: left; justify-content: flex-start; gap: 10px; padding: 8px 10px }
 .library span { flex: 1; line-height: 1.25 }.library small { display: block }.library em { font-style: normal; font-size: 22px; color: var(--deep) }
 
@@ -220,3 +221,4 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .picker li i { width: 10px; height: 26px; border-radius: 3px }
 .picker li b { display: block; font-weight: 600 }
 .picker li small { display: block }
+.picker .clash { color: #9a3412 }

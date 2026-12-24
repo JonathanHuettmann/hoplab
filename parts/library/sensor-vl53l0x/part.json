@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-vl53l0x",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "VL53L0X",
+  "about": {"en": "Distance up to 1 m by laser.", "de": "Abstand bis 1 m per Laser."},
+  "source": "https://www.adafruit.com/product/3317",
+  "price": {
+    "amount": 14.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.5,
+  "height": 11,
+  "connection": "serial",
+  "category": "position",
+  "signals": [
+    {
+      "id": "range",
+      "name": {"en": "Distance", "de": "Abstand"},
+      "unit": "mm",
+      "sim": {
+        "base": 900,
+        "perMetre": 0,
+        "noise": 8
+      }
+    }
+  ]
+}

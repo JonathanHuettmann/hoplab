@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-cesaroni-e22",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#a33b3b",
+  "name": "Cesaroni E22",
+  "about": {"en": "Composite, 24.2 Ns, reloadable. Curve: thrustcurve.org, public domain.", "de": "Composite, 24,2 Ns, nachladbar. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e900000007c3/",
+  "curve": "motor.eng"
+}

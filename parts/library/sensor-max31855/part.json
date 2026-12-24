@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-max31855",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "MAX31855",
+  "about": {"en": "Thermocouple, for hot places such as the motor.", "de": "Thermoelement, für heiße Stellen wie den Motor."},
+  "source": "https://www.adafruit.com/product/269",
+  "price": {
+    "amount": 14.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "measure",
+  "signals": [
+    {
+      "id": "hot",
+      "name": {"en": "Probe temperature", "de": "Fühlertemperatur"},
+      "unit": "°C",
+      "sim": {
+        "base": 25,
+        "perMetre": 0,
+        "noise": 0.5
+      }
+    }
+  ]
+}

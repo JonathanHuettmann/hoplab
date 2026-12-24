@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-ltr390",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c79a1e",
+  "name": "LTR390",
+  "about": {"en": "UV index and brightness.", "de": "UV-Index und Helligkeit."},
+  "source": "https://www.adafruit.com/product/4831",
+  "price": {
+    "amount": 4.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "uvi",
+      "name": {"en": "UV index", "de": "UV-Index"},
+      "unit": "",
+      "sim": {
+        "base": 2,
+        "perMetre": 0.001,
+        "noise": 0.05
+      }
+    },
+    {
+      "id": "lux",
+      "name": {"en": "Brightness", "de": "Helligkeit"},
+      "unit": "lx",
+      "sim": {
+        "base": 9000,
+        "perMetre": 4,
+        "noise": 120
+      }
+    }
+  ]
+}

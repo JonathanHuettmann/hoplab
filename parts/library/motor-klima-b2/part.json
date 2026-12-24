@@ -1,0 +1,12 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-klima-b2",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#b5651d",
+  "name": "Klima B2",
+  "about": {"en": "Composite, 5 Ns, single use. Curve: thrustcurve.org, public domain.", "de": "Composite, 5 Ns, Einweg. Kurve: thrustcurve.org, gemeinfrei."},
+  "source": "https://www.thrustcurve.org/simfiles/5f8c7be563ef420004f3dfcc/",
+  "curve": "motor.eng"
+}

@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-vl53l4cx",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5b6770",
+  "name": "VL53L4CX",
+  "about": {"en": "Distance up to 6 m by laser.", "de": "Abstand bis 6 m per Laser."},
+  "source": "https://www.adafruit.com/product/5425",
+  "price": {
+    "amount": 14.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "position",
+  "signals": [
+    {
+      "id": "range",
+      "name": {"en": "Distance", "de": "Abstand"},
+      "unit": "mm",
+      "sim": {
+        "base": 3000,
+        "perMetre": 0,
+        "noise": 15
+      }
+    }
+  ]
+}

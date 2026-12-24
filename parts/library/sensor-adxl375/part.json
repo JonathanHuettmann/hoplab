@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-adxl375",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#8e3b5c",
+  "name": "ADXL375",
+  "about": {"en": "Strong shocks up to 200 g.", "de": "Starke Stöße bis 200 g."},
+  "source": "https://www.adafruit.com/product/5374",
+  "price": {
+    "amount": 31.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.2,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "accel",
+      "name": {"en": "Acceleration", "de": "Beschleunigung"},
+      "unit": "g",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

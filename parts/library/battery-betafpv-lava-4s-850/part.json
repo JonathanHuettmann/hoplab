@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-betafpv-lava-4s-850",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "BetaFPV Lava 4S 850 mAh",
+  "about": {"en": "100C continuous.", "de": "100C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/betafpv/betafpv-lipo-lava-series-4s-850mah-100c-xt30-2-stueck",
+  "price": {
+    "amount": 26.95,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 98.0,
+  "height": 58.0,
+  "battery": {
+    "cells": 4,
+    "capacity": 850,
+    "maxCurrent": 85,
+    "width": 30.0,
+    "depth": 30.0
+  }
+}

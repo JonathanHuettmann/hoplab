@@ -1,0 +1,30 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-velox-v2207-v3-1750-5147",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "T-Motor Velox V2207 V3 1750KV, T5147",
+  "about": {"en": "With propeller T5147 (5.1 inch). Thrust measured by the manufacturer. The mass includes 5.2 g for propeller and nut.", "de": "Mit Propeller T5147 (5.1 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 5.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/v2207-v3-kv1750-fpv-motor.html",
+  "mass": 41.7,
+  "drive": {
+    "diameter": 129.5,
+    "pitch": 119.4,
+    "kv": 1750,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 6,
+        "rows": [
+          [20.0, 210.1, 24.0, 2.2],
+          [40.0, 525.7, 24.0, 7.0],
+          [60.0, 784.6, 23.8, 12.7],
+          [80.0, 1158.9, 23.7, 21.1],
+          [100.0, 1591.1, 23.5, 34.6]
+        ]
+      }
+    ]
+  }
+}

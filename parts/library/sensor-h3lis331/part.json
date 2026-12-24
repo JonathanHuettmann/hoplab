@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-h3lis331",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#8e3b5c",
+  "name": "H3LIS331",
+  "about": {"en": "Strong shocks up to 400 g.", "de": "Starke Stöße bis 400 g."},
+  "source": "https://www.adafruit.com/product/4627",
+  "price": {
+    "amount": 24.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "accel",
+      "name": {"en": "Acceleration", "de": "Beschleunigung"},
+      "unit": "g",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.4
+      }
+    }
+  ]
+}

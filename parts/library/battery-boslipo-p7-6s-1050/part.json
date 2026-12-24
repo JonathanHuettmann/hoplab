@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-boslipo-p7-6s-1050",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "BosLipo P7 6S 1050 mAh",
+  "about": {"en": "150C continuous.", "de": "150C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/boslipo/boslipo-p7-batterie-1050mah-222v-6s-150c-lipo-akku-xt60-plug",
+  "price": {
+    "amount": 23.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 182.0,
+  "height": 76.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 1050,
+    "maxCurrent": 158,
+    "width": 38.0,
+    "depth": 31.0
+  }
+}

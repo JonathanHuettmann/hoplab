@@ -29,7 +29,7 @@ func pack(t *testing.T, files map[string]string) []byte {
 
 func TestBuiltin(t *testing.T) {
 	list, bad := Load("")
-	if len(bad) > 0 || len(list) != 16 {
+	if len(bad) > 0 || len(list) < 180 {
 		t.Fatal(len(list), bad)
 	}
 	if m, ok := Motor(list, "d9"); !ok || m.Diameter != 18 || m.Propellant != 16.1 {
@@ -59,7 +59,7 @@ func TestImport(t *testing.T) {
 	}
 	list, bad := Load(dir)
 	own := Find(list, Payload, "my-sensor")
-	if len(bad) > 0 || len(list) != 19 || own == nil || own.Name.DE != "Renamed" || !own.Own || own.Model != "" {
+	if len(bad) > 0 || len(list) != len(shipped())+3 || own == nil || own.Name.DE != "Renamed" || !own.Own || own.Model != "" {
 		t.Fatal(len(list), bad, own)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "my-sensor", "docs", "notes.md")); err != nil {

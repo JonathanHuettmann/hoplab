@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-boslipo-p7-4s-850",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "BosLipo P7 4S 850 mAh",
+  "about": {"en": "95C continuous.", "de": "95C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/boslipo/boslipo-p7-batterie-850mah-148v-4s-95c-lipo-akku-xt30-plug",
+  "price": {
+    "amount": 18.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 91.0,
+  "height": 62.0,
+  "battery": {
+    "cells": 4,
+    "capacity": 850,
+    "maxCurrent": 81,
+    "width": 29.0,
+    "depth": 29.0
+  }
+}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { importPart, post, type HopPart, type Info, type Plan, type Project, type Text } from './api'
 import { Inspect, type Selection } from './Inspect'
 import { useLang } from './lang'
+import { matches } from './PartPicker'
 import { freeId, kitOf, moduleName } from './project'
 import { removeModule } from './rules'
 import { Figure, Issues, Mark, Panel } from './ui'
@@ -13,13 +14,20 @@ const PLACES: Record<HopPart['kind'], Text> = {
   battery: { de: 'liegt jetzt unter Akku.', en: 'now listed under Battery.' }, 'propeller-drive': { de: 'liegt jetzt unter Propeller.', en: 'now listed under Propellers.' }, legs: { de: 'liegt jetzt unter Landebeine.', en: 'now listed under Landing legs.' },
 }
 
+const CATEGORIES: Record<string, Text> = {
+  air: { de: 'Luft und Wetter', en: 'Air and weather' }, motion: { de: 'Bewegung', en: 'Motion' }, light: { de: 'Licht und Wärmebild', en: 'Light and thermal' }, position: { de: 'Ort und Abstand', en: 'Position and distance' },
+  measure: { de: 'Messtechnik', en: 'Measuring' }, camera: { de: 'Kameras', en: 'Cameras' }, signal: { de: 'Licht- und Tonsignal', en: 'Beacons and beepers' }, experiment: { de: 'Experimente', en: 'Experiments' },
+}
+
 export function Build({ project, change, info, plan, reload }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay')
   const c = project.rocket, r = plan?.report
   const payloads = info.parts.filter(p => p.kind === 'payload')
   // A part that is not on this computer stays visible, so it can be imported or removed
-  const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
+  const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
+  const [query, setQuery] = useState(''), [category, setCategory] = useState('')
+  const offered = payloads.filter(p => (!category || p.category === category) && matches(query, L(p.name), L(p.about), ...p.signals.map(s => L(s.name))))
   const move = (i: number, d: number) => { const p = [...project.payload]; [p[i], p[i + d]] = [p[i + d], p[i]]; change({ payload: p }) }
   const usedH = mods.reduce((s, m) => s + m.height, 0), usedM = mods.reduce((s, m, i) => s + (project.payload[i].mass ?? m.mass), 0)
 
@@ -64,8 +72,13 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
         <li>{row('legs', L('Landebeine', 'Landing legs'), mass('legs'))}</li>
       </ul>
       <h3>{L('Modul hinzufügen', 'Add a module')}</h3>
-      <ul className="library">{payloads.map(m => <li key={m.id}><button onClick={() => add(m)}>
-        <i style={{ background: m.color }} /><span><b>{L(m.name)}</b><small>{L(m.about)}</small></span><em aria-hidden="true">+</em></button></li>)}</ul>
+      <div className="find">
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label={L('Module durchsuchen', 'Search modules')} placeholder={L(`${payloads.length} Module durchsuchen`, `Search ${payloads.length} modules`)} />
+        <select value={category} onChange={e => setCategory(e.target.value)} aria-label={L('Art', 'Kind')}><option value="">{L('Alle Arten', 'All kinds')}</option>{Object.entries(CATEGORIES).map(([k, t]) => <option key={k} value={k}>{L(t)}</option>)}</select>
+      </div>
+      <ul className="library">{offered.map(m => <li key={m.id}><button onClick={() => add(m)}>
+        <i style={{ background: m.color }} /><span><b>{L(m.name)}</b><small>{L(m.about)}</small></span><em aria-hidden="true">+</em></button></li>)}
+        {!offered.length && <li className="none">{L('Nichts gefunden.', 'Nothing found.')}</li>}</ul>
       <h3>{L('Teile importieren', 'Import parts')}</h3>
       <button className="import" onClick={() => picker.current?.click()}><b>{L('Datei wählen oder hier ablegen', 'Choose a file or drop it here')}</b><small>{L('Teil als .zip oder part.json, Feststoffmotor als .eng', 'Part as .zip or part.json, solid motor as .eng')}</small></button>
       <input ref={picker} id="import" type="file" multiple hidden accept=".zip,.json,.eng" onChange={e => { bring([...(e.target.files ?? [])]); e.target.value = '' }} />

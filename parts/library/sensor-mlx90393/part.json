@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-mlx90393",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#8e3b5c",
+  "name": "MLX90393",
+  "about": {"en": "Strong magnetic fields.", "de": "Starke Magnetfelder."},
+  "source": "https://www.adafruit.com/product/4022",
+  "price": {
+    "amount": 9.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "field",
+      "name": {"en": "Magnetic field", "de": "Magnetfeld"},
+      "unit": "µT",
+      "sim": {
+        "base": 49,
+        "perMetre": 0,
+        "noise": 0.3
+      }
+    }
+  ]
+}

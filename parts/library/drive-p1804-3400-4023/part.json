@@ -1,0 +1,30 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "propeller-drive",
+  "id": "drive-p1804-3400-4023",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#33658a",
+  "name": "T-Motor P1804 3400KV, Gemfan 4023",
+  "about": {"en": "With propeller Gemfan 4023 (4.0 inch). Thrust measured by the manufacturer. The mass includes 3.2 g for propeller and nut.", "de": "Mit Propeller Gemfan 4023 (4.0 Zoll). Schub vom Hersteller gemessen. Die Masse enthält 3.2 g für Propeller und Mutter."},
+  "source": "https://www.ligpower.com/product/p1804-fpv-motor.html",
+  "mass": 18.1,
+  "drive": {
+    "diameter": 101.6,
+    "pitch": 58.4,
+    "kv": 3400,
+    "estimate": false,
+    "tests": [
+      {
+        "cells": 4,
+        "rows": [
+          [20.0, 72.5, 16.1, 1.2],
+          [40.0, 186.6, 16.0, 4.1],
+          [60.0, 274.6, 16.0, 8.6],
+          [80.0, 437.5, 15.9, 12.5],
+          [100.0, 611.4, 15.8, 20.2]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-veml7700",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c79a1e",
+  "name": "VEML7700",
+  "about": {"en": "Brightness.", "de": "Helligkeit."},
+  "source": "https://www.adafruit.com/product/4162",
+  "price": {
+    "amount": 4.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.9,
+  "height": 11,
+  "connection": "serial",
+  "category": "light",
+  "signals": [
+    {
+      "id": "lux",
+      "name": {"en": "Brightness", "de": "Helligkeit"},
+      "unit": "lx",
+      "sim": {
+        "base": 9000,
+        "perMetre": 4,
+        "noise": 120
+      }
+    }
+  ]
+}

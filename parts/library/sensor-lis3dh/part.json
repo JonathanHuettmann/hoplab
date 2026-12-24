@@ -1,0 +1,32 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-lis3dh",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#7a4a9e",
+  "name": "LIS3DH",
+  "about": {"en": "Acceleration up to 16 g.", "de": "Beschleunigung bis 16 g."},
+  "source": "https://www.adafruit.com/product/2809",
+  "price": {
+    "amount": 4.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 8.7,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "accel",
+      "name": {"en": "Acceleration", "de": "Beschleunigung"},
+      "unit": "g",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.05
+      }
+    }
+  ]
+}

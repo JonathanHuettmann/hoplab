@@ -1,0 +1,42 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "sensor-mpu6050",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#7a4a9e",
+  "name": "MPU-6050",
+  "about": {"en": "Acceleration and turn rate.", "de": "Beschleunigung und Drehrate."},
+  "source": "https://www.adafruit.com/product/3886",
+  "price": {
+    "amount": 12.95,
+    "currency": "USD",
+    "date": "2026-12-24"
+  },
+  "mass": 9.0,
+  "height": 11,
+  "connection": "serial",
+  "category": "motion",
+  "signals": [
+    {
+      "id": "accel",
+      "name": {"en": "Acceleration", "de": "Beschleunigung"},
+      "unit": "g",
+      "sim": {
+        "base": 1,
+        "perMetre": 0,
+        "noise": 0.08
+      }
+    },
+    {
+      "id": "rate",
+      "name": {"en": "Turn rate", "de": "Drehrate"},
+      "unit": "°/s",
+      "sim": {
+        "base": 2,
+        "perMetre": 0,
+        "noise": 1
+      }
+    }
+  ]
+}

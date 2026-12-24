@@ -1,0 +1,25 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "battery",
+  "id": "battery-gaoneng-gnb-6s-2200",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#9c4a2f",
+  "name": "Gaoneng GNB 6S 2200 mAh",
+  "about": {"en": "120C continuous.", "de": "120C Dauerstrom."},
+  "source": "https://www.fpv24.com/de/gaoneng/gaoneng-gnb-6s-2200mah-222v-120c-xt-60-lipo-akku",
+  "price": {
+    "amount": 69.9,
+    "currency": "EUR",
+    "date": "2026-12-24"
+  },
+  "mass": 357.0,
+  "height": 110.0,
+  "battery": {
+    "cells": 6,
+    "capacity": 2200,
+    "maxCurrent": 264,
+    "width": 50.0,
+    "depth": 34.0
+  }
+}
