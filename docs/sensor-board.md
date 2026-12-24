@@ -34,9 +34,11 @@ Two sensors with the same I2C address do not work together. HopLab says so in Bu
 
 ## Try it on the desk
 
+In the browser: open [Measure](measure.md), choose the port, and see and record all values. In a terminal:
+
 ```bash
 hoplab sensors                        # finds the board on USB and shows all values
-hoplab sensors -csv room.csv          # also writes a table: time, value, number
+hoplab sensors -csv room.csv          # also writes a table, see measure.md
 hoplab sensors -set "sensors=sht4x,adxl375 sht4x.interval=1"
 ```
 
@@ -62,7 +64,7 @@ If a sensor loses contact, the others go on, and it is found again within a few 
 
 ## Good to know
 
-- **Load cells** (HX711, NAU7802) take the load in the first second as zero. To calibrate: `hoplab sensors -set "sensors=hx711"`, put a known weight on it and read `counts`. Divide by the force in newton (100 g are 0.981 N) and enter the result in Build. Until then there is no force.
+- **Load cells** (HX711, NAU7802) take the load in the first second as zero. To calibrate, add the sensor in [Measure](measure.md), put a known weight on it and press "Apply". For a rocket, enter the resulting number in Build. Until then there is no force.
 - **ADXL375 and H3LIS331** report the strongest shock since the last value, so short peaks are not lost.
 - **Tilt** (BNO055, BNO085) is the angle between the top of the sensor board and the sky. Mount it flat.
 - **SGP40, SGP41** need 45 s for the first index, the **ENS160** up to three minutes, more on its very first day.

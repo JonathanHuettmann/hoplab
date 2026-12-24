@@ -5,19 +5,18 @@ package main
 import (
 	"bufio"
 	"context"
-	"encoding/csv"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
 	"go.bug.st/serial"
-)
 
-var valueLine = regexp.MustCompile(`^([a-z][a-z0-9_]*\.[a-z0-9_]+)=(-?[0-9.]+)$`)
+	"github.com/mainlydesign/hoplab/internal/measure"
+)
 
 // sensors reads a sensor board on USB without a rocket: a check on the desk, or a small data logger.
 func sensors(ctx context.Context, args []string) int {
@@ -79,29 +78,30 @@ func findBoard(ports []string) string {
 	return found
 }
 
-// logSensors prints each value and writes it as a row: time, value, number. Such a table fits any set of sensors.
+// logSensors prints each value and writes it as a row, in the same format as a recording in the browser.
 func logSensors(in io.Reader, file, show io.Writer, now func() time.Time) error {
-	var table *csv.Writer
+	var table *measure.Table
 	if file != nil {
-		table = csv.NewWriter(file)
-		table.Write([]string{"time", "value", "number"})
+		table = measure.NewTable(file, now())
 	}
+	known := map[string]measure.Channel{}
 	lines := bufio.NewScanner(in)
 	for lines.Scan() {
 		line := strings.TrimSpace(lines.Text())
-		m := valueLine.FindStringSubmatch(line)
-		if m == nil {
-			if strings.HasPrefix(line, "#") {
-				fmt.Fprintln(show, line)
-			}
-			continue
+		if strings.HasPrefix(line, "#") {
+			fmt.Fprintln(show, line)
 		}
-		fmt.Fprintf(show, "%-24s %s\n", m[1], m[2])
-		if table != nil {
-			table.Write([]string{now().UTC().Format("2006-01-02T15:04:05.000Z"), m[1], m[2]})
-			table.Flush()
-			if err := table.Error(); err != nil {
-				return err
+		for _, v := range measure.Parse(line) {
+			c, ok := known[v.ID]
+			if !ok {
+				c = measure.Describe(v.ID)
+				known[v.ID] = c
+			}
+			fmt.Fprintf(show, "%-24s %.*f %s\n", v.ID, v.Digits, v.Number, c.Unit)
+			if table != nil {
+				if err := errors.Join(table.Add(now(), c, v.Number), table.Flush()); err != nil {
+					return err
+				}
 			}
 		}
 	}

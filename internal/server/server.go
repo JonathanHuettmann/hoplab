@@ -26,6 +26,7 @@ import (
 
 	"github.com/mainlydesign/hoplab/firmware"
 	"github.com/mainlydesign/hoplab/internal/link"
+	"github.com/mainlydesign/hoplab/internal/measure"
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/sim"
 	"github.com/mainlydesign/hoplab/internal/wind"
@@ -55,13 +56,16 @@ type Server struct {
 	rocket   *session // the real rocket
 	rocketAt string
 	wind     *wind.Sensor // at the launch site
+	lab      *measure.Lab // sensor board on the desk
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
 }
 
 func New(ctx context.Context, version string) *Server {
-	return &Server{Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
+	lab := measure.New(filepath.Join(Settings(), "measurements"), version)
+	context.AfterFunc(ctx, lab.Close)
+	return &Server{lab: lab, Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
 }
 
 // check is a series of test flights.
@@ -147,6 +151,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("GET /api/team", s.team)
 	s.projects(mux)
+	s.measuring(mux)
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),

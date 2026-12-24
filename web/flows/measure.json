@@ -1,0 +1,87 @@
+{
+  "name": "Messen",
+  "start": "http://localhost:8799/#measure",
+  "viewport": "1440x900",
+  "timeout": 20000,
+  "strict": false,
+  "steps": [
+    {
+      "wait": "#pretend"
+    },
+    {
+      "click": ".lang"
+    },
+    {
+      "expect_visible": "h1 >> text=Messen ohne Rakete",
+      "shot": "1-start"
+    },
+    {
+      "click": "#pretend"
+    },
+    {
+      "expect_visible": ".tchart >> text=Luftfeuchte"
+    },
+    {
+      "click": ".devices >> text=SHT40"
+    },
+    {
+      "fill": "#sht4x-interval",
+      "text": "0.1"
+    },
+    {
+      "fill": "#rec-name",
+      "text": "Klickdurchlauf"
+    },
+    {
+      "click": "text=Aufzeichnung starten"
+    },
+    {
+      "expect_visible": ".recording"
+    },
+    {
+      "wait": 4000
+    },
+    {
+      "fill": "#mark-text",
+      "text": "Fenster auf"
+    },
+    {
+      "click": ".recording form button"
+    },
+    {
+      "wait": 2000,
+      "shot": "2-laeuft"
+    },
+    {
+      "click": "text=Aufzeichnung beenden"
+    },
+    {
+      "expect_visible": "h1 >> text=Klickdurchlauf"
+    },
+    {
+      "expect_visible": ".marks >> text=Fenster auf"
+    },
+    {
+      "click": ".marks button"
+    },
+    {
+      "expect_visible": "text=Werte im Ausschnitt",
+      "shot": "3-ausschnitt"
+    },
+    {
+      "click": "text=Ganze Aufzeichnung zeigen"
+    },
+    {
+      "click": "text=Zurück zu Live"
+    },
+    {
+      "expect_visible": "h1 >> text=Live"
+    },
+    {
+      "click": "text=Trennen"
+    },
+    {
+      "expect_visible": "#pretend"
+    }
+  ]
+}

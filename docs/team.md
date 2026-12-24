@@ -28,6 +28,7 @@ sudo firewall-cmd --permanent --add-port=8711/tcp && sudo firewall-cmd --reload
 | **Real rocket** | shared. One computer connects it, the others press "Watch live". It stays connected until the last one stops watching. Nobody can swap it for another rocket while others watch. |
 | **Simulated flights** | separate for every browser. At most half as many at the same time as the HopLab computer has processor cores (at least 2). |
 | **Test flights (Check)** | separate, but one after the other, because each check uses all processor cores. |
+| **Sensor board (Measure)** | shared. Everybody sees the same board and recordings, and can start and stop them. A running recording cannot be disconnected. |
 | **Projects** | "Save" puts them on the HopLab computer, "Open" lists those of the whole team. What you change stays in your browser until you save. |
 | **Imported parts** | shared, everybody can add and remove them. |
 

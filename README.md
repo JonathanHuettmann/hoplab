@@ -45,7 +45,7 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
-The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket.
+The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).
 
 `hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
 
@@ -70,6 +70,7 @@ How a real launch would work, and what is still missing for it: [docs/launch.md]
 | `internal/onboard` | flight script and parameters that run on the flight controller |
 | `web/src/make` | printed parts, shopping list and building steps |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
+| `internal/measure` | sensor board without a rocket: live values, recordings, export |
 | `internal/wind` | wind sensor at the launch site |
 | `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |
 | `internal/server` | local web server, reachable from this computer only |
@@ -80,7 +81,7 @@ How a real launch would work, and what is still missing for it: [docs/launch.md]
 **Safety boundary:** wiring can read values, switch payload outputs, record and report. It cannot reach propulsion, ignition or the parachute.
 
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
-simulated flights. `web/flows/complete.json` is a click-through of the whole workflow (server on port 8799).
+simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
 ## Results, 24 December 2026
 

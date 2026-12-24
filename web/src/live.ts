@@ -6,7 +6,7 @@ import type { CheckStatus, FlightEvent, Room, Sample, Status, Wind } from './api
 import { Playhead } from './playhead'
 
 type Live = { online: boolean; locked: boolean; session: number; status: Status | null; events: FlightEvent[]; track: Sample[]; check: CheckStatus | null; room: Room; wind: Wind | null }
-let live: Live = { online: true, locked: false, session: 0, status: null, events: [], track: [], check: null, room: { rocket: '', watchers: 0, saves: 0 }, wind: null }
+let live: Live = { online: true, locked: false, session: 0, status: null, events: [], track: [], check: null, room: { rocket: '', watchers: 0, saves: 0, recording: false }, wind: null }
 const listeners = new Set<() => void>()
 const set = (p: Partial<Live>) => { live = { ...live, ...p }; listeners.forEach(f => f()) }
 

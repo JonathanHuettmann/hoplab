@@ -51,11 +51,25 @@ export type Status = {
   result: FlightResult | null; error: string
 }
 /** The real rocket is shared by all computers that use this HopLab */
-export type Room = { rocket: string; watchers: number; saves: number }
+export type Room = { rocket: string; watchers: number; saves: number; recording: boolean }
 /** Wind sensor at the launch site, speeds in m/s */
 export type Wind = { at: string; connected: boolean; now: number; mean: number; gust: number; from: number | null; aloft: number; level: '' | 'good' | 'warn' | 'bad'; seconds: number; error: string }
 /** One version of a project on the HopLab computer */
 export type Saved = { id: string; rev: number; name: string; by: string; time: string; project?: Project }
+/** The sensor board on the desk, see internal/measure. One for everybody, like the real rocket */
+export type BoardChannel = { id: string; device: string; sensor: string; name: Text; unit: string; digits: number }
+export type Remark = { t: number; text: string; auto: boolean }
+export type Board = {
+  session: number; at: string; pretend: boolean; open: boolean; error: string; board: string; found: string[]; missing: string[]; wanted: string[]; settings: Record<string, string>
+  channels: (BoardChannel & { last: number; age: number; every: number })[]; now: number
+  recording: { id: string; name: string; by: string; seconds: number; count: number; marks: Remark[]; start: number } | null
+}
+export type Recorded = BoardChannel & { count: number; min: number; max: number; mean: number; sd: number }
+export type Measurement = {
+  id: string; name: string; by: string; note: string; started: string; ended: string | null; seconds: number; stopped?: string; simulated: boolean; board: string; hoplab: string
+  settings: Record<string, string>; channels: Recorded[]; marks: Remark[]
+}
+export type Curve = Recorded & { points: [number, number][] }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }
 export type Sample = { t: number; phase: string; height: number; climb: number; north: number; east: number; roll: number; pitch: number; yaw: number; volts: number; amps: number; values?: Record<string, number> }
 export type CheckStatus = {

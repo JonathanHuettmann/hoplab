@@ -29,9 +29,10 @@ type desk struct {
 
 // room is what all desks share.
 type room struct {
-	Rocket   string `json:"rocket"`   // address or port of the connected real rocket
-	Watchers int    `json:"watchers"` // desks that look at it with an open page
-	Saves    int    `json:"saves"`    // grows whenever a project of the team changes
+	Rocket    string `json:"rocket"`    // address or port of the connected real rocket
+	Watchers  int    `json:"watchers"`  // desks that look at it with an open page
+	Saves     int    `json:"saves"`     // grows whenever a project of the team changes
+	Recording bool   `json:"recording"` // the sensor board on the desk is being recorded
 }
 
 const deskCookie = "hoplab-desk"
@@ -98,13 +99,13 @@ func (s *Server) current(d *desk) *session {
 
 // room describes the shared rocket.
 func (s *Server) room() room {
-	saves := s.Store.changes()
+	saves, recording := s.Store.changes(), s.lab.Recording()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.rocket == nil {
-		return room{Saves: saves}
+		return room{Saves: saves, Recording: recording}
 	}
-	return room{s.rocketAt, s.watchers(nil), saves}
+	return room{s.rocketAt, s.watchers(nil), saves, recording}
 }
 
 // watchers counts the desks that look at the real rocket with an open page. The caller holds the lock.

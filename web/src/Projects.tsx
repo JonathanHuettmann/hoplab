@@ -11,7 +11,7 @@ export type Link = { id: string; rev: number; content: string }
 export const loadLink = (): Link | null => { try { const l = JSON.parse(localStorage.getItem(LINK) ?? ''); return typeof l?.id === 'string' && typeof l.rev === 'number' ? l : null } catch { return null } }
 export const storeLink = (l: Link | null) => { try { l ? localStorage.setItem(LINK, JSON.stringify(l)) : localStorage.removeItem(LINK) } catch { /* private mode */ } }
 export const who = () => localStorage.getItem(WHO) ?? ''
-const setWho = (n: string) => { try { localStorage.setItem(WHO, n) } catch { /* private mode */ } }
+export const setWho = (n: string) => { try { localStorage.setItem(WHO, n) } catch { /* private mode */ } }
 
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null), { L } = useLang()

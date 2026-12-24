@@ -12,11 +12,12 @@ import { start, useLive } from './live'
 import { example, load, parse, store } from './project'
 import { loadLink, Login, OpenDialog, SaveDialog, storeLink, TeamDialog, useWhen, who, type Link } from './Projects'
 import { Make } from './make/Make'
+import { Measure } from './Measure'
 import { Mark } from './ui'
 import { Wire } from './Wire'
 
-type Step = 'build' | 'wire' | 'check' | 'make' | 'fly'
-const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly']]
+type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'measure'
+const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['measure', 'Messen', 'Measure']]
 const step0 = () => (STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build')
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
@@ -26,7 +27,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const [opened, setOpened] = useState(0), [checkedKey, setCheckedKey] = useState(() => localStorage.getItem('hoplab-checked') ?? '')
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
   const file = useRef<HTMLInputElement>(null)
-  const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), when = useWhen()
+  const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), when = useWhen()
   const [link, setLinkState] = useState<Link | null>(loadLink), [dialog, setDialog] = useState<'' | 'open' | 'save' | 'team'>(''), [newer, setNewer] = useState<Saved | null>(null), [note, setNote] = useState('')
   const setLink = (l: Link | null) => { setLinkState(l); storeLink(l); setNewer(null) }
   const dirty = link ? JSON.stringify(project) !== link.content : true
@@ -64,7 +65,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const open = async (f?: File) => { if (f) try { replace(parse(await f.text())); setLink(null); setDialog('') } catch { alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } }
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
   const fresh = checkedKey === key, passed = fresh && check?.verdict === 'passed'
-  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '' }
+  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', measure: recording ? 'busy' : '' }
 
   if (locked) return <><header className="top"><strong className="brand">HopLab</strong><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
@@ -95,6 +96,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       {info && step === 'wire' && <Wire key={opened} {...{ project, change, info, plan }} />}
       {info && step === 'check' && <Check {...{ project, info, plan, fresh }} started={() => { setCheckedKey(key); localStorage.setItem('hoplab-checked', key) }} go={() => { location.hash = 'fly' }} />}
       {info && step === 'make' && <Make {...{ project, change, info, plan }} />}
+      {info && step === 'measure' && <Measure info={info} />}
       {info && step === 'fly' && <Fly {...{ project, info, plan }} checked={passed} />}
     </main>
   </>
