@@ -16,6 +16,7 @@ hoplab sim -count 2 -stages 2   # two pairs of solid motors, one after the other
 hoplab sim -h              # all options
 hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
 hoplab wind                # pretend to be a wind sensor
+hoplab sensors             # show and record the values of a sensor board on USB
 ```
 
 Build it yourself with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
@@ -44,6 +45,8 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
+The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket.
+
 `hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
 
 A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a second: `wind=3.4 dir=270`.
@@ -70,6 +73,7 @@ How a real launch would work, and what is still missing for it: [docs/launch.md]
 | `internal/wind` | wind sensor at the launch site |
 | `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |
 | `internal/server` | local web server, reachable from this computer only |
+| `firmware` | program of the sensor board, with its tests in a chip emulator |
 | `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |
 

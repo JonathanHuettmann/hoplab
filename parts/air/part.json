@@ -2,15 +2,16 @@
   "format": "hoplab-part/0.1",
   "kind": "payload",
   "id": "air",
-  "version": "1",
+  "version": "2",
   "license": "GPL-3.0-or-later",
   "color": "#2f7f86",
   "mass": 18,
   "height": 16,
   "category": "air",
   "connection": "serial",
+  "driver": "scd4x",
   "name": {"en": "Air sensor", "de": "Luftsensor"},
-  "about": {"en": "Measures temperature, humidity and CO2.", "de": "Misst Temperatur, Luftfeuchte und CO2."},
+  "about": {"en": "Measures temperature, humidity and CO2 with an SCD40 or SCD41, every 5 s.", "de": "Misst Temperatur, Luftfeuchte und CO2 mit einem SCD40 oder SCD41, alle 5 s."},
   "signals": [
     {
       "id": "temp",
@@ -23,7 +24,7 @@
       }
     },
     {
-      "id": "hum",
+      "id": "humidity",
       "name": {"en": "Humidity", "de": "Luftfeuchte"},
       "unit": "%",
       "sim": {

@@ -16,6 +16,7 @@
   "mass": 8.9,
   "height": 11,
   "connection": "serial",
+  "driver": "bme280",
   "category": "air",
   "signals": [
     {
@@ -47,6 +48,18 @@
         "perMetre": -0.12,
         "noise": 0.03
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.2
     }
   ]
 }

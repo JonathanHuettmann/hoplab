@@ -16,6 +16,7 @@
   "mass": 9.9,
   "height": 11,
   "connection": "serial",
+  "driver": "max31865",
   "category": "measure",
   "signals": [
     {
@@ -27,6 +28,29 @@
         "perMetre": -0.0065,
         "noise": 0.03
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.25
+    },
+    {
+      "id": "wires",
+      "name": {"en": "Wires of the probe", "de": "Adern des Fühlers"},
+      "type": "choice",
+      "options": [
+        {"value": "2"},
+        {"value": "3"},
+        {"value": "4"}
+      ],
+      "default": "3"
     }
   ]
 }

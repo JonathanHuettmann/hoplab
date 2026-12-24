@@ -146,7 +146,10 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		signals[s.id] = s.lua
 	}
 	counts := map[string]int{}
-	n, serial := 0, 0
+	n := 0
+	var board []string // drivers on the sensor board
+	var onBoard, talkers []rocket.Text
+	times := map[string]int{}
 	for _, pl := range placed {
 		m := parts.Find(mods, parts.Payload, pl.Module)
 		if m == nil {
@@ -157,6 +160,22 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		title, suffix := pl.Title(m), ""
 		if counts[title.EN]++; counts[title.EN] > 1 {
 			suffix = fmt.Sprintf(" %d", counts[title.EN])
+		}
+		// The sensor board reads several sensors, so it puts the driver in front of each name
+		prefix, age := "", 20.
+		if m.Driver != "" {
+			board = append(board, m.Driver)
+			onBoard = append(onBoard, rocket.Text{DE: title.DE + suffix, EN: title.EN + suffix})
+			prefix = m.Driver
+			if times[m.Driver]++; times[m.Driver] > 1 {
+				prefix += fmt.Sprintf("_%d", times[m.Driver])
+			}
+			prefix += "."
+		} else if m.Connection == "serial" {
+			talkers = append(talkers, rocket.Text{DE: title.DE + suffix, EN: title.EN + suffix})
+		}
+		if v, ok := pl.Settings["interval"].(float64); ok && v > 0 {
+			age = math.Max(age, 3*v)
 		}
 		for _, o := range m.Outputs {
 			outputs[pl.UID+"."+o.ID] = len(outputs)
@@ -174,7 +193,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			name := fmt.Sprintf("S%d", n)
 			signals[pl.UID+"."+s.ID] = fmt.Sprintf("value[%d]", n)
 			p.Channels = append(p.Channels, Channel{name, pl.UID + "." + s.ID, rocket.Text{DE: title.DE + suffix + ": " + s.Name.DE, EN: title.EN + suffix + ": " + s.Name.EN}, s.Unit})
-			fmt.Fprintf(&defs, "  { name = %q, key = %q, base = %g, slope = %g, noise = %g, offset = %g },\n", name, s.ID, s.Sim.Base, s.Sim.PerMetre, s.Sim.Noise, a.Offset)
+			fmt.Fprintf(&defs, "  { name = %q, key = %q, from = %s, age = %g, base = %g, slope = %g, noise = %g, offset = %g },\n", name, prefix+s.ID, quote(title.EN+suffix), age, s.Sim.Base, s.Sim.PerMetre, s.Sim.Noise, a.Offset)
 		}
 		for _, s := range m.Settings {
 			v, set := pl.Settings[s.ID]
@@ -187,13 +206,31 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 				add("error", t.DE+": "+s.Name.DE+" hat keinen gültigen Wert.", t.EN+": "+s.Name.EN+" has no valid value.")
 				continue
 			}
-			fmt.Fprintf(&tell, "%q, ", s.ID+"="+text)
+			fmt.Fprintf(&tell, "%q, ", prefix+s.ID+"="+text)
 		}
-		if m.Connection == "serial" && serial > 0 {
-			add("warning", "Mehrere Module nutzen dieselbe serielle Leitung. Die Namen ihrer Werte und Einstellungen müssen sich unterscheiden.", "Several modules share the serial line. The names of their values and settings must differ.")
+	}
+	sensors := ""
+	if len(board) > 0 {
+		talkers = append(talkers, rocket.Text{DE: "die Sensorplatine", EN: "the sensor board"})
+		sensors = fmt.Sprintf("%q, ", "sensors="+strings.Join(board, ","))
+	}
+	if len(talkers) > 1 {
+		add("warning", "Die Rakete hat eine serielle Leitung für die Nutzlast, darauf kann nur eine Platine senden. Hier sind es mehrere: "+join(talkers, true)+".",
+			"The rocket has one serial line for the payload, and only one board can send on it. Here are several: "+join(talkers, false)+".")
+	}
+	pairs, jumper := parts.Clash(board)
+	for _, p := range pairs {
+		a, b := onBoard[p[0]], onBoard[p[1]]
+		if len(parts.Drivers[board[p[1]]].Addresses) > 0 {
+			add("warning", a.DE+" und "+b.DE+" haben dieselbe Adresse und funktionieren nicht zusammen an einer Sensorplatine.", a.EN+" and "+b.EN+" have the same address and do not work together on one sensor board.")
+		} else {
+			add("warning", a.DE+" und "+b.DE+" brauchen dieselben Anschlüsse des QT Py. Mit einem Raspberry Pi Pico als Sensorplatine geht es, außer beide sind vom selben Typ.", a.EN+" and "+b.EN+" need the same pins of the QT Py. A Raspberry Pi Pico as sensor board solves it, unless both are of the same type.")
 		}
-		if m.Connection == "serial" {
-			serial++
+	}
+	for i := range onBoard {
+		if a, ok := jumper[i]; ok {
+			add("info", fmt.Sprintf("%s braucht die Adresse 0x%X, weil ein anderer Sensor seine nutzt. Sie wird mit einer Lötbrücke auf der Platine eingestellt.", onBoard[i].DE, a),
+				fmt.Sprintf("%s needs the address 0x%X, because another sensor uses its own. A solder jumper on its board sets it.", onBoard[i].EN, a))
 		}
 	}
 
@@ -352,10 +389,19 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
     for _ = 1, math.min(200, port:available():toint()) do
       local c = port:read()
       if c == 10 then
-        local key, v = string.match(line, "^%s*([%w_]+)%s*=%s*(-?[%d.]+)")
-        if key then for i, s in ipairs(signals) do if s.key == key then value[i] = (tonumber(v) or 0/0) + s.offset end end end
+        local key, v = string.match(line, "^%s*([%w_.]+)%s*=%s*(-?[%d.]+)")
+        if key then for i, s in ipairs(signals) do if s.key == key then value[i], heard[i] = (tonumber(v) or 0/0) + s.offset, now end end end
         line = ""
       elseif c >= 32 and #line < 40 then line = line .. string.char(c) end
+    end
+    for i, s in ipairs(signals) do if heard[i] and now - heard[i] > s.age then value[i] = nil end end
+    if not asked and phase < 2 and now > 60 then
+      asked = true
+      local ok = {}
+      for i, s in ipairs(signals) do ok[s.from] = ok[s.from] or heard[i] ~= nil end
+      for from, there in pairs(ok) do
+        if not there then gcs:send_text(4, "PL no values yet: " .. from) end
+      end
     end
     -- settings of the modules, repeated until the flight in case one restarts
     if phase < 2 and now - told > 5 then
@@ -368,7 +414,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
   end
 `
 	setup := "local port, line = serial:find_serial(0), \"\"\nif port then port:begin(115200) end\n" +
-		"local settings, told = { " + strings.TrimSuffix(tell.String(), ", ") + " }, -10\n"
+		"local settings, told, heard, asked = { " + strings.TrimSuffix(sensors+tell.String(), ", ") + " }, -10, {}, false\n"
 	loop := "local function loop() step() return loop, 50 end\n"
 	if simulated {
 		setup = ""
@@ -443,6 +489,18 @@ end
 return start, 500
 `, defs.String(), setup, fires.String(), source, watch.String(), loop)
 	return p
+}
+
+func join(list []rocket.Text, german bool) string {
+	var s []string
+	for _, t := range list {
+		if german {
+			s = append(s, t.DE)
+		} else {
+			s = append(s, t.EN)
+		}
+	}
+	return strings.Join(s, ", ")
 }
 
 // Missing is the message for a part that is not on this computer.

@@ -140,6 +140,10 @@
             "serial"
           ]
         },
+        "driver": {
+          "type": "string",
+          "description": "the sensor board of HopLab reads this sensor, see docs/sensor-board.md"
+        },
         "outputs": {
           "type": "array",
           "maxItems": 4,

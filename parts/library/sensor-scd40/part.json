@@ -16,6 +16,7 @@
   "mass": 10.0,
   "height": 13,
   "connection": "serial",
+  "driver": "scd4x",
   "category": "air",
   "signals": [
     {
@@ -47,6 +48,18 @@
         "perMetre": 0,
         "noise": 0.4
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.5
     }
   ]
 }

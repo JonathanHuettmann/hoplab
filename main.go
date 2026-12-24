@@ -50,13 +50,16 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "wind" {
 		os.Exit(breeze(ctx, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "sensors" {
+		os.Exit(sensors(ctx, os.Args[2:]))
+	}
 	port := flag.Int("port", 8711, "port of the control centre")
 	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, with a team code")
 	code := flag.String("code", "", "use this team code from now on, \"none\" lets everybody in")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB")
 		flag.PrintDefaults()
 	}
 	flag.Parse()

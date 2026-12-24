@@ -121,6 +121,7 @@ type Part struct {
 	Outputs    []Output  `json:"outputs"`
 	Signals    []Signal  `json:"signals"`
 	Settings   []Setting `json:"settings"`
+	Driver     string    `json:"driver,omitempty"` // read by the sensor board that comes with HopLab, see Drivers
 
 	// solid-motor
 	Curve string        `json:"curve,omitempty"`
@@ -287,6 +288,9 @@ func (p *Part) checkPayload() error {
 		return errors.New("at most 8 settings")
 	case len(p.Settings) > 0 && p.Connection != "serial":
 		return errors.New("settings need the connection serial")
+	}
+	if _, known := Drivers[p.Driver]; p.Driver != "" && (!known || p.Connection != "serial") {
+		return fmt.Errorf("driver %q: the sensor board does not know it, or connection is not serial", p.Driver)
 	}
 	seen := map[string]bool{}
 	check := func(id string, t *rocket.Text) error {

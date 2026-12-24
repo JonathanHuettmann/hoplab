@@ -16,6 +16,7 @@
   "mass": 9.7,
   "height": 11,
   "connection": "serial",
+  "driver": "bno085",
   "category": "motion",
   "signals": [
     {
@@ -47,6 +48,18 @@
         "perMetre": 0,
         "noise": 1
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.1
     }
   ]
 }

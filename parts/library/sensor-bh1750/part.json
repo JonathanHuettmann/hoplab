@@ -16,6 +16,7 @@
   "mass": 8.9,
   "height": 11,
   "connection": "serial",
+  "driver": "bh1750",
   "category": "light",
   "signals": [
     {
@@ -27,6 +28,18 @@
         "perMetre": 4,
         "noise": 120
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.2
     }
   ]
 }

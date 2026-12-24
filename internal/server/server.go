@@ -24,6 +24,7 @@ import (
 
 	"go.bug.st/serial"
 
+	"github.com/mainlydesign/hoplab/firmware"
 	"github.com/mainlydesign/hoplab/internal/link"
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/sim"
@@ -191,6 +192,15 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		w.Header().Set("Content-Type", "model/stl")
 		w.Header().Set("Cache-Control", "no-store")
 		http.ServeFile(w, r, filepath.Join(parts.Dir(), list[i].ID, list[i].Model))
+	})
+	mux.HandleFunc("GET /api/firmware/{file}", func(w http.ResponseWriter, r *http.Request) {
+		data, err := firmware.Files.ReadFile(r.PathValue("file"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Write(data)
 	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var p Project

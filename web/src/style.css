@@ -249,3 +249,6 @@ input[type=text], input:not([type]) { font-weight: 400 }
   html, body, #root, main, .make { height: auto !important; overflow: visible !important; position: static !important }
   .print-grid { display: block }.print-list { max-height: none; overflow: visible; grid-template-columns: 1fr 1fr }.shop tr, .steps li { break-inside: avoid }
 }
+
+.files { display: flex; flex-wrap: wrap; gap: 6px 18px }
+.files a { color: inherit }

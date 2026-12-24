@@ -51,7 +51,10 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   if (kit.legs?.legs && kit.legs.legs.damping > 10) add('leg-spring', 'body', 4, T('Compression spring, 11 mm wide, 45 mm long', 'Druckfeder, 11 mm breit, 45 mm lang'), { note: T(`For the dampers. Goal: about ${kit.legs.legs.stiffness} N/m per leg.`, `Für die Dämpfer. Ziel: etwa ${kit.legs.legs.stiffness} N/m je Bein.`) })
   add('shield', 'body', 1, T(`Aluminium sheet 0.5 mm, disc of ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`, `Alublech 0,5 mm, Scheibe mit ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`), { note: T('Heat shield above the solid motor.', 'Hitzeschott über dem Feststoffmotor.') })
 
-  modules.forEach(({ part: m, name }, i) => add(`${m.id}-${i}`, 'payload', 1, { en: name, de: name }, { price: m.price, url: m.source, note: m.connection === 'serial' && m.library ? T('Plus a small controller board that sends the values as text lines.', 'Dazu eine kleine Controllerplatine, die die Werte als Textzeilen schickt.') : undefined }))
+  modules.forEach(({ part: m, name }, i) => add(`${m.id}-${i}`, 'payload', 1, { en: name, de: name }, { price: m.price, url: m.source }))
+  const sensors = modules.filter(m => m.part.driver), plugs = sensors.filter(m => !(m.part.driver! in SOLDERED)).length
+  if (sensors.length) add('sensor-board', 'payload', 1, T('Sensor board, Adafruit QT Py RP2040', 'Sensorplatine, Adafruit QT Py RP2040'), { price: { amount: 9.95, currency: 'USD' }, url: 'https://www.adafruit.com/product/4900', note: T('Reads all sensors and sends their values to the flight controller. A Raspberry Pi Pico works too, but has no plug for the sensors.', 'Liest alle Sensoren und schickt ihre Werte an den Flugregler. Ein Raspberry Pi Pico geht auch, hat aber keinen Stecker für die Sensoren.') })
+  if (plugs) add('stemma', 'payload', plugs, T('Cable STEMMA QT / Qwiic, 50 or 100 mm', 'Kabel STEMMA QT / Qwiic, 50 oder 100 mm'), { price: { amount: 0.95, currency: 'USD' }, url: 'https://www.adafruit.com/product/4210', note: T('From sensor to sensor, no soldering.', 'Von Sensor zu Sensor, ohne Löten.') })
 
   const decks = printed.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
   add('m3x8', 'small', decks * 3 + 6 + 16 + 2, T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
@@ -75,8 +78,13 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   return out
 }
 
+/** Sensors without a plug: what goes to which pin of the QT Py. The same as in firmware/sensor-board/pins.h */
+const SOLDERED: Record<string, string> = {
+  pa1616d: 'TX - A0, RX - A1', hx711: 'DAT - A2, CLK - A3', max31855: 'CLK - SCK, DO - MI, CS - SDA', max31865: 'CLK - SCK, SDO - MI, SDI - MO, CS - SCL', sph0645: 'BCLK - SDA, LRCL - SCL, DOUT - MI, SEL - GND',
+}
+
 /** Building steps. The names of printed parts match the files. */
-export function steps(p: Project, s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[]): { title: Text; text: Text[] }[] {
+export function steps(p: Project, s: Settings, printed: Printed[], outputs: { module: Text; output: Text }[], drill: Hole[], sensors: { name: string; driver: string }[]): { title: Text; text: Text[] }[] {
   const has = (id: string) => printed.some(x => x.id === id)
   const f = (id: string) => `${id}.stl`
   return [
@@ -102,6 +110,12 @@ export function steps(p: Project, s: Settings, printed: Printed[], outputs: { mo
       ...outputs.map((o, i) => T(`Output ${11 + i}: ${o.module.en}, ${o.output.en}.`, `Ausgang ${11 + i}: ${o.module.de}, ${o.output.de}.`)),
       ...(p.rocket.stages === 2 ? [T('Output 15: igniter of the second pair, leave it open. Check that your flight controller has this output.', 'Ausgang 15: Zünder des zweiten Paars, bleibt frei. Prüfe, ob dein Flugregler diesen Ausgang hat.')] : []),
       T('One serial port each for GPS, range sensor, ESP32, receiver and the payload boards. See docs/live-data.md for the ESP32.', 'Je ein serieller Anschluss für GPS, Abstandssensor, ESP32, Empfänger und die Nutzlastplatinen. Zum ESP32 siehe docs/live-data.md.')] },
+    ...(sensors.length ? [{ title: T('Sensor board', 'Sensorplatine'), text: [
+      T('Hold BOOT on the QT Py while you plug it into the computer. A drive called RPI-RP2 appears. Drag sensor-board-qtpy.uf2 onto it (sensor-board-pico.uf2 for a Raspberry Pi Pico). That is all, there is nothing to program.', 'BOOT auf dem QT Py gedrückt halten und ihn an den Rechner stecken. Ein Laufwerk namens RPI-RP2 erscheint. sensor-board-qtpy.uf2 darauf ziehen (sensor-board-pico.uf2 für einen Raspberry Pi Pico). Das ist alles, programmieren musst du nichts.'),
+      ...(sensors.some(x => !(x.driver in SOLDERED)) ? [T(`Connect these with the plug cables, one after the other, in any order: ${sensors.filter(x => !(x.driver in SOLDERED)).map(x => x.name).join(', ')}.`, `Diese mit den Steckkabeln verbinden, einen an den anderen, Reihenfolge egal: ${sensors.filter(x => !(x.driver in SOLDERED)).map(x => x.name).join(', ')}.`)] : []),
+      ...sensors.filter(x => x.driver in SOLDERED).map(x => T(`Solder ${x.name} to the QT Py: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`, `${x.name} an den QT Py löten: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`)),
+      T('Test it on the desk before you mount it: "hoplab sensors" shows all values over USB.', 'Vor dem Einbau am Schreibtisch testen: „hoplab sensors“ zeigt alle Werte über USB.'),
+      T('To the payload port of the flight controller: TX to RX, RX to TX, GND to GND, 5V to 5V. This port needs SERIALn_PROTOCOL 28 (scripting) in ArduPilot.', 'An den Nutzlastanschluss des Flugreglers: TX an RX, RX an TX, GND an GND, 5V an 5V. Der Anschluss braucht in ArduPilot SERIALn_PROTOCOL 28 (Scripting).')] }] : []),
     { title: T('Parachute', 'Fallschirm'), text: [
       T(`Screw the servo on ${f('servo-deck')} and mount it. Then spring, ${f('piston')} and the folded parachute.`, `Servo auf ${f('servo-deck')} schrauben und einbauen. Darauf Feder, ${f('piston')} und der gefaltete Fallschirm.`),
       T(`Tie the cord to ${f('bay-floor')}, lead it down past the parachute and hook it on the servo. When the servo turns, the spring pushes everything out. Tie body, bay and parachute together with the shock cord. Test it 20 times on the ground.`, `Die Schnur an ${f('bay-floor')} knoten, am Fallschirm vorbei nach unten führen und am Servo einhängen. Dreht das Servo, wirft die Feder alles aus. Rumpf, Fach und Fallschirm mit der Fangleine verbinden. 20 Mal am Boden testen.`)] },

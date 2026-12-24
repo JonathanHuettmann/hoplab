@@ -10,7 +10,7 @@ export type Motor = { id: string; name: string; diameter: number; length: number
 /** A part in the open part format, see docs/part-format.md */
 export type HopPart = {
   kind: 'payload' | 'solid-motor' | 'battery' | 'propeller-drive' | 'legs'; id: string; version: string; name: Text; about: Text; author?: string; license?: string; source?: string; price?: { amount: number; currency: string; date?: string }; library: boolean; category?: string
-  color: string; mass: number; height: number; model?: string; connection?: string; own: boolean; motor?: Motor
+  color: string; mass: number; height: number; model?: string; connection?: string; driver?: string; own: boolean; motor?: Motor
   battery?: { cells: number; capacity: number; maxCurrent: number; width: number; depth: number }
   drive?: { diameter: number; pitch: number; kv: number; estimate: boolean; tests: { cells: number; rows: number[][] }[] }
   legs?: { radius: number; clearance: number; stiffness: number; damping: number }

@@ -16,6 +16,7 @@
   "mass": 10.7,
   "height": 21,
   "connection": "serial",
+  "driver": "mlx90640",
   "category": "light",
   "signals": [
     {
@@ -37,6 +38,18 @@
         "perMetre": 0,
         "noise": 0.3
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 1
     }
   ]
 }

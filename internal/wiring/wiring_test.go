@@ -56,19 +56,19 @@ func TestModules(t *testing.T) {
 		r := Compile(Graph{}, []Placed{p}, mods, false)
 		return &r
 	}
-	p := set(Placed{Name: "  Außenluft ", Settings: map[string]any{"interval": .5}, Signals: map[string]Adjust{"hum": {Off: true}, "temp": {Offset: -1.5}}})
+	p := set(Placed{Name: "  Außenluft ", Settings: map[string]any{"interval": .5}, Signals: map[string]Adjust{"humidity": {Off: true}, "temp": {Offset: -1.5}}})
 	if !p.OK() || len(p.Channels) != 2 || p.Channels[0].Label.EN != "Außenluft: Temperature" {
 		t.Errorf("%+v %+v", p.Channels, p.Issues)
 	}
-	for _, want := range []string{`"interval=0.5"`, "offset = -1.5"} {
+	for _, want := range []string{`"sensors=scd4x"`, `"scd4x.interval=0.5"`, `"scd4x.temp"`, "offset = -1.5"} {
 		if !strings.Contains(p.Lua, want) {
 			t.Errorf("%s is missing", want)
 		}
 	}
-	if strings.Contains(p.Lua, `"hum"`) {
+	if strings.Contains(p.Lua, `"scd4x.humidity"`) {
 		t.Error("a value that is switched off is still sent")
 	}
-	if p := set(Placed{}); !strings.Contains(p.Lua, `"interval=1"`) {
+	if p := set(Placed{}); !strings.Contains(p.Lua, `"scd4x.interval=1"`) {
 		t.Error("the default is not sent")
 	}
 	for _, bad := range []any{0.0, 1e9, "0.5", true, nil, "1\nos.exit()", map[string]any{}} {
@@ -96,6 +96,57 @@ func TestReject(t *testing.T) {
 	} {
 		if p := Compile(g, bay, mods, true); p.OK() || p.Lua != "" {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestSensorBoard(t *testing.T) {
+	mods, _ := parts.Load("")
+	issues := func(ids ...string) (warn, info int, lua string) {
+		var bay []Placed
+		for i, id := range ids {
+			bay = append(bay, Placed{UID: "m" + string(rune('1'+i)), Module: id})
+		}
+		p := Compile(Graph{}, bay, mods, false)
+		if !p.OK() {
+			t.Fatal(ids, p.Issues)
+		}
+		for _, i := range p.Issues {
+			if i.Level == "warning" {
+				warn++
+			} else {
+				info++
+			}
+		}
+		return warn, info, p.Lua
+	}
+	for _, c := range []struct {
+		ids        string
+		warn, info int
+	}{
+		{"sensor-sht45 sensor-bmp390 sensor-bno085", 0, 0},
+		{"sensor-sht45 sensor-sht40", 0, 1},                 // the second one moves
+		{"sensor-ltr390 sensor-ens160", 0, 1},               // only the ENS160 can move
+		{"sensor-ens160 sensor-ltr390", 0, 1},               // in any order
+		{"sensor-tsl2591 sensor-vl53l0x", 1, 0},             // 0x29, no choice
+		{"sensor-ms8607 sensor-bme280", 0, 0},               // 0x76 and 0x77
+		{"sensor-ms8607 sensor-bme280 sensor-bmp390", 1, 0}, // nothing left for the third
+		{"sensor-max31855 sensor-sph0645", 1, 0},            // same pin
+		{"sensor-max31855 sensor-max31865 sensor-hx711", 0, 0},
+		{"sensor-sht45 own-board", 1, 0}, // two boards on one line
+	} {
+		warn, info, _ := issues(strings.Fields(c.ids)...)
+		if warn != c.warn || info != c.info {
+			t.Errorf("%s: %d warnings and %d hints, want %d and %d", c.ids, warn, info, c.warn, c.info)
+		}
+	}
+	if _, jumper := parts.Clash([]string{"sht4x", "sht4x"}); len(jumper) != 1 || jumper[1] != 0x45 {
+		t.Errorf("the second sensor should move, not the first: %v", jumper)
+	}
+	_, _, lua := issues("sensor-sht45", "sensor-sht40", "sensor-hx711")
+	for _, want := range []string{`"sensors=sht4x,sht4x,hx711"`, `"sht4x.temp"`, `"sht4x_2.temp"`, `"sht4x_2.interval=0.2"`, `"hx711.scale=0"`} {
+		if !strings.Contains(lua, want) {
+			t.Errorf("%s is missing", want)
 		}
 	}
 }

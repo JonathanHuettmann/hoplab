@@ -18,11 +18,24 @@ jobs:
         working-directory: web
       - run: go vet ./... && go test ./...
       - run: go build -o hoplab .
+      - name: Sensor board in the chip emulator
+        run: npm ci && node run.mjs bay && node run.mjs pico
+        working-directory: firmware/test
       - name: Fly 40 landings and every failure case
         run: ./hoplab sim -n 40 && HOPLAB_FLY=1 go test ./internal/sim
       - name: Build for all systems
         run: for t in darwin/arm64 darwin/amd64 windows/amd64 linux/arm64; do GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null . || exit 1; done
-  # Costs more minutes, so only on request
+  # These cost more minutes, so only on request
+  sensors:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci && node run.mjs
+        working-directory: firmware/test
   desktop:
     if: github.event_name == 'workflow_dispatch'
     strategy: {matrix: {os: [macos-latest, windows-latest]}}

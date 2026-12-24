@@ -41,6 +41,8 @@
     {"wait": 800, "shot": "3b-bauplan", "expect_visible": ".shop >> text=GEPRC Taker"},
     {"click": ".shop input >> nth=0"},
     {"expect_visible": "h2 >> text=Zusammenbau"},
+    {"expect_visible": ".shop >> text=Sensorplatine, Adafruit QT Py RP2040"},
+    {"expect_visible": ".files a >> text=sensor-board-qtpy.uf2"},
     {"click": "nav a[href='#check']"},
     {"click": ".choice label:first-child"},
     {"shot": "4-pruefen-leer"},

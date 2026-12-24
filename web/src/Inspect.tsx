@@ -64,6 +64,7 @@ function ModuleSettings({ project, change, part, placed, index, removed }: { pro
           {!a.off && <Num id={`off-${placed.uid}-${s.id}`} label={L('Korrektur', 'Correction')} unit={s.unit} step={0.1} min={-1e6} max={1e6} value={a.offset ?? 0} onChange={offset => adjust({ offset })} />}</div>
       })}
       <p className="quiet">{L('Die Korrektur wird zu jedem Messwert addiert.', 'The correction is added to every measurement.')}</p></section>}
+    {part.driver && <p className="quiet">{L('Die Sensorplatine liest diesen Sensor. Programm und Anleitung stehen unter ', 'The sensor board reads this sensor. Its program and the wiring are in ')}<a href="#make">{L('Bauplan', 'Make')}</a>.</p>}
     <p className="quiet">{N(part.height)} mm {L('hoch', 'high')}{part.connection === 'serial' ? L(', serielle Leitung', ', serial line') : part.connection === 'switch' ? L(', Schaltausgang', ', switched output') : ''}{part.author ? ', ' + part.author : ''}{part.license ? ', ' + part.license : ''}</p>
     <button onClick={() => { change(removeModule(project, placed.uid)); removed() }}>{L('Modul entfernen', 'Remove module')}</button>
   </>

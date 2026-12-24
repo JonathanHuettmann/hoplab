@@ -16,6 +16,7 @@
   "mass": 9.5,
   "height": 11,
   "connection": "serial",
+  "driver": "nau7802",
   "category": "measure",
   "signals": [
     {
@@ -27,6 +28,26 @@
         "perMetre": 0,
         "noise": 0.01
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "interval",
+      "name": {"en": "Measure every", "de": "Messen alle"},
+      "type": "number",
+      "unit": "s",
+      "min": 0.05,
+      "max": 60,
+      "step": 0.05,
+      "default": 0.1
+    },
+    {
+      "id": "scale",
+      "name": {"en": "Counts per newton (0: not calibrated)", "de": "Zählwerte je Newton (0: nicht kalibriert)"},
+      "type": "number",
+      "min": -1000000,
+      "max": 1000000,
+      "default": 0
     }
   ]
 }

@@ -13,6 +13,7 @@ import { defaults, design, forPrint, stl, type Printed } from './cad'
 import { csv, GROUPS, rocketOf, shopping, steps, template, type Group } from './plan'
 import { Preview, type Shape } from './Preview'
 
+const BOARD = ['sensor-board-qtpy.uf2', 'sensor-board-pico.uf2', 'THIRD-PARTY.txt']
 const DENSITY = 1.27e-3 // PETG, g/mm³
 let engine: Promise<ManifoldToplevel> | undefined
 const load = () => engine ??= import('manifold-3d').then(async m => { const w = await m.default({ locateFile: () => wasmUrl }); w.setup(); return w }).catch(e => { engine = undefined; throw e })
@@ -57,7 +58,8 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
   // Outputs are numbered through the payload like in wiring.Compile, four at most
   const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name }))).slice(0, 4)
-  const guide = ok ? steps(project, settings, ok.parts, outputs, ok.drill) : []
+  const sensors = modules.filter(m => m.part.driver).map(m => ({ name: moduleName(project.payload, m.i, m.part, L), driver: m.part.driver! }))
+  const guide = ok ? steps(project, settings, ok.parts, outputs, ok.drill, sensors) : []
   const own = modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
   const missing = items.filter(i => !have.has(i.id) && i.group !== 'launch'), sums = new Map<string, number>()
   for (const i of missing) if (i.price) sums.set(i.price.currency, (sums.get(i.price.currency) ?? 0) + i.price.amount * i.count)
@@ -74,6 +76,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
       const files: Record<string, Uint8Array> = {}
       for (const p of ok.parts) files[`print/${p.count}x ${p.id}.stl`] = p.file
       for (const m of own) { const r = await fetch(`/api/parts/${m.part.id}/model`); if (r.ok) files[`print/${m.part.id}.stl`] = new Uint8Array(await r.arrayBuffer()) }
+      if (sensors.length) for (const f of BOARD) { const r = await fetch('/api/firmware/' + f); if (!r.ok) throw new Error(f); files['sensor-board/' + f] = new Uint8Array(await r.arrayBuffer()) }
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
       files['drill-template.svg'] = strToU8(template(settings, ok.drill))
       files['building-steps.md'] = strToU8(`# ${project.name}\n\n${guide.map((s, i) => `## ${i + 1}. ${L(s.title)}\n\n${s.text.map(t => L(t)).join('\n\n')}`).join('\n\n')}\n\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
@@ -119,7 +122,8 @@ export function Make({ project, change, info, plan }: { project: Project; change
         </table></section>
 
       <section><h2>{L('Zusammenbau', 'Building steps')}</h2>
-        <ol className="steps">{guide.map((s, i) => <li key={i}><h3>{L(s.title)}</h3>{s.text.map((t: Text, k) => <p key={k}>{L(t)}</p>)}</li>)}</ol></section>
+        <ol className="steps">{guide.map((s, i) => <li key={i}><h3>{L(s.title)}</h3>{s.text.map((t: Text, k) => <p key={k}>{L(t)}</p>)}
+          {s.title.en === 'Sensor board' && <p className="files">{BOARD.slice(0, 2).map(f => <a key={f} href={'/api/firmware/' + f} download={f}>{f}</a>)}</p>}</li>)}</ol></section>
     </>}
   </div>
 }
