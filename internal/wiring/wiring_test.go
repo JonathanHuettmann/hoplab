@@ -9,7 +9,7 @@ import (
 	"github.com/mainlydesign/hoplab/parts"
 )
 
-var bay = []Placed{{"m1", "camera"}, {"m2", "air"}}
+var bay = []Placed{{UID: "m1", Module: "camera"}, {UID: "m2", Module: "air"}}
 
 func sample() Graph {
 	return Graph{Nodes: []Node{
@@ -46,6 +46,38 @@ func TestCompile(t *testing.T) {
 				t.Errorf("%s", o)
 			}
 		}
+	}
+}
+
+func TestModules(t *testing.T) {
+	mods, _ := parts.Load("")
+	set := func(p Placed) *Program {
+		p.UID, p.Module = "m1", "air"
+		r := Compile(Graph{}, []Placed{p}, mods, false)
+		return &r
+	}
+	p := set(Placed{Name: "  Außenluft ", Settings: map[string]any{"interval": .5}, Signals: map[string]Adjust{"hum": {Off: true}, "temp": {Offset: -1.5}}})
+	if !p.OK() || len(p.Channels) != 2 || p.Channels[0].Label.EN != "Außenluft: Temperature" {
+		t.Errorf("%+v %+v", p.Channels, p.Issues)
+	}
+	for _, want := range []string{`"interval=0.5"`, "offset = -1.5"} {
+		if !strings.Contains(p.Lua, want) {
+			t.Errorf("%s is missing", want)
+		}
+	}
+	if strings.Contains(p.Lua, `"hum"`) {
+		t.Error("a value that is switched off is still sent")
+	}
+	if p := set(Placed{}); !strings.Contains(p.Lua, `"interval=1"`) {
+		t.Error("the default is not sent")
+	}
+	for _, bad := range []any{0.0, 1e9, "0.5", true, nil, "1\nos.exit()", map[string]any{}} {
+		if set(Placed{Settings: map[string]any{"interval": bad}}).OK() {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+	if set(Placed{Signals: map[string]Adjust{"temp": {Offset: 1e300}}}).OK() {
+		t.Error("accepted a huge correction")
 	}
 }
 

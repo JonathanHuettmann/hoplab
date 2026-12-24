@@ -20,8 +20,28 @@ import (
 
 // Placed is a module in the payload bay. UID tells two modules of the same kind apart.
 type Placed struct {
-	UID    string `json:"uid"`
-	Module string `json:"module"`
+	UID      string            `json:"uid"`
+	Module   string            `json:"module"`
+	Name     string            `json:"name,omitempty"`     // chosen by the team
+	Mass     float64           `json:"mass,omitempty"`     // g, weighed, 0 for the value of the part
+	Settings map[string]any    `json:"settings,omitempty"` // what differs from the defaults of the part
+	Signals  map[string]Adjust `json:"signals,omitempty"`
+}
+
+// Adjust changes how a value of a module is used.
+type Adjust struct {
+	Off    bool    `json:"off,omitempty"`
+	Offset float64 `json:"offset,omitempty"` // added to every measurement
+}
+
+// Title is the name of a module in all displays.
+func (p Placed) Title(m *parts.Part) rocket.Text {
+	if n := strings.TrimSpace(p.Name); n != "" {
+		r := []rune(n)
+		n = string(r[:min(len(r), 30)])
+		return rocket.Text{DE: n, EN: n}
+	}
+	return m.Name
 }
 
 type Node struct {
@@ -121,12 +141,12 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 	}
 
 	signals, outputs := map[string]string{}, map[string]int{}
-	var defs strings.Builder
+	var defs, tell strings.Builder
 	for _, s := range base {
 		signals[s.id] = s.lua
 	}
 	counts := map[string]int{}
-	n := 0
+	n, serial := 0, 0
 	for _, pl := range placed {
 		m := parts.Find(mods, parts.Payload, pl.Module)
 		if m == nil {
@@ -134,26 +154,46 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			add("error", t.DE, t.EN)
 			continue
 		}
-		counts[m.ID]++
-		suffix := ""
-		if counts[m.ID] > 1 {
-			suffix = fmt.Sprintf(" %d", counts[m.ID])
+		title, suffix := pl.Title(m), ""
+		if counts[title.EN]++; counts[title.EN] > 1 {
+			suffix = fmt.Sprintf(" %d", counts[title.EN])
 		}
 		for _, o := range m.Outputs {
 			outputs[pl.UID+"."+o.ID] = len(outputs)
 		}
 		for _, s := range m.Signals {
+			a := pl.Signals[s.ID]
+			if a.Off {
+				continue
+			}
+			if math.IsNaN(a.Offset) || math.Abs(a.Offset) > 1e6 {
+				add("error", "Der Abgleich eines Messwerts ist ungültig.", "The correction of a value is not valid.")
+				continue
+			}
 			n++
 			name := fmt.Sprintf("S%d", n)
 			signals[pl.UID+"."+s.ID] = fmt.Sprintf("value[%d]", n)
-			p.Channels = append(p.Channels, Channel{name, pl.UID + "." + s.ID, rocket.Text{DE: m.Name.DE + suffix + ": " + s.Name.DE, EN: m.Name.EN + suffix + ": " + s.Name.EN}, s.Unit})
-			fmt.Fprintf(&defs, "  { name = %q, key = %q, base = %g, slope = %g, noise = %g },\n", name, s.ID, s.Sim.Base, s.Sim.PerMetre, s.Sim.Noise)
+			p.Channels = append(p.Channels, Channel{name, pl.UID + "." + s.ID, rocket.Text{DE: title.DE + suffix + ": " + s.Name.DE, EN: title.EN + suffix + ": " + s.Name.EN}, s.Unit})
+			fmt.Fprintf(&defs, "  { name = %q, key = %q, base = %g, slope = %g, noise = %g, offset = %g },\n", name, s.ID, s.Sim.Base, s.Sim.PerMetre, s.Sim.Noise, a.Offset)
 		}
-		if m.Connection == "serial" && counts["serial"] > 0 {
-			add("warning", "Mehrere Module nutzen dieselbe serielle Leitung. Die Namen der Werte müssen sich unterscheiden.", "Several modules share the serial line. Their value names must differ.")
+		for _, s := range m.Settings {
+			v, set := pl.Settings[s.ID]
+			if !set {
+				v = s.Default
+			}
+			text, ok := s.Text(v)
+			if !ok {
+				t := pl.Title(m)
+				add("error", t.DE+": "+s.Name.DE+" hat keinen gültigen Wert.", t.EN+": "+s.Name.EN+" has no valid value.")
+				continue
+			}
+			fmt.Fprintf(&tell, "%q, ", s.ID+"="+text)
+		}
+		if m.Connection == "serial" && serial > 0 {
+			add("warning", "Mehrere Module nutzen dieselbe serielle Leitung. Die Namen ihrer Werte und Einstellungen müssen sich unterscheiden.", "Several modules share the serial line. The names of their values and settings must differ.")
 		}
 		if m.Connection == "serial" {
-			counts["serial"]++
+			serial++
 		}
 	}
 
@@ -227,7 +267,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			src, ok := signals[nd.Signal]
 			v, fine := number(nd.Value, -100000, 100000)
 			if !ok {
-				add("error", "Ein Messwert gehört zu einem Modul, das nicht mehr im Nutzlastfach ist.", "A value belongs to a module that is no longer in the payload bay.")
+				add("error", "Ein Messwert ist ausgeschaltet oder sein Modul ist nicht mehr im Nutzlastfach.", "A value is switched off or its module is no longer in the payload bay.")
 				return "", false
 			}
 			if !fine || (nd.Op != ">" && nd.Op != "<") {
@@ -313,13 +353,22 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
       local c = port:read()
       if c == 10 then
         local key, v = string.match(line, "^%s*([%w_]+)%s*=%s*(-?[%d.]+)")
-        if key then for i, s in ipairs(signals) do if s.key == key then value[i] = tonumber(v) end end end
+        if key then for i, s in ipairs(signals) do if s.key == key then value[i] = (tonumber(v) or 0/0) + s.offset end end end
         line = ""
       elseif c >= 32 and #line < 40 then line = line .. string.char(c) end
     end
+    -- settings of the modules, repeated until the flight in case one restarts
+    if phase < 2 and now - told > 5 then
+      told = now
+      for _, t in ipairs(settings) do
+        for i = 1, #t do port:write(t:byte(i)) end
+        port:write(10)
+      end
+    end
   end
 `
-	setup := "local port, line = serial:find_serial(0), \"\"\nif port then port:begin(115200) end\n"
+	setup := "local port, line = serial:find_serial(0), \"\"\nif port then port:begin(115200) end\n" +
+		"local settings, told = { " + strings.TrimSuffix(tell.String(), ", ") + " }, -10\n"
 	loop := "local function loop() step() return loop, 50 end\n"
 	if simulated {
 		setup = ""
@@ -332,7 +381,7 @@ local function loop()
   return loop, 50
 end
 `
-		source = "  for i, s in ipairs(signals) do value[i] = s.base + s.slope * height + s.noise * (math.random() + math.random() - 1) end\n"
+		source = "  for i, s in ipairs(signals) do value[i] = s.base + s.slope * height + s.noise * (math.random() + math.random() - 1) + s.offset end\n"
 	}
 	p.Lua = fmt.Sprintf(`-- Payload program, generated by HopLab. Changes made here are lost.
 local signals = {

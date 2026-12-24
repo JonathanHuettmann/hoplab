@@ -100,7 +100,13 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	var missing []rocket.Issue
 	for _, pl := range p.Payload {
 		if m := parts.Find(list, parts.Payload, pl.Module); m != nil {
-			loads = append(loads, rocket.Load{Name: m.Name, Mass: m.Mass, Height: m.Height})
+			l := rocket.Load{Name: pl.Title(m), Mass: m.Mass, Height: m.Height}
+			if pl.Mass > 0 && pl.Mass <= 1000 {
+				l.Mass = pl.Mass
+			} else if pl.Mass != 0 {
+				missing = append(missing, rocket.Issue{Level: "error", Area: "build", Text: rocket.Text{DE: l.Name.DE + ": Die Masse muss zwischen 0 und 1000 g liegen.", EN: l.Name.EN + ": the mass must be between 0 and 1000 g."}})
+			}
+			loads = append(loads, l)
 		} else {
 			missing = append(missing, rocket.Issue{Level: "error", Text: wiring.Missing(pl.Module), Area: "build"})
 		}

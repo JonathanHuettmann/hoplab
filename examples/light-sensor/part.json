@@ -3,14 +3,8 @@
   "kind": "payload",
   "id": "light-sensor",
   "version": "1",
-  "name": {
-    "en": "Light sensor",
-    "de": "Lichtsensor"
-  },
-  "about": {
-    "en": "Measures brightness during the flight.",
-    "de": "Misst die Helligkeit im Flug."
-  },
+  "name": {"en": "Light sensor", "de": "Lichtsensor"},
+  "about": {"en": "Measures brightness during the flight.", "de": "Misst die Helligkeit im Flug."},
   "license": "CERN-OHL-S-2.0",
   "color": "#c98a1b",
   "mass": 18,
@@ -26,16 +20,31 @@
   "signals": [
     {
       "id": "lux",
-      "name": {
-        "en": "Light",
-        "de": "Licht"
-      },
+      "name": {"en": "Light", "de": "Licht"},
       "unit": "lx",
       "sim": {
         "base": 800,
         "perMetre": 2,
         "noise": 10
       }
+    }
+  ],
+  "settings": [
+    {
+      "id": "range",
+      "name": {"en": "Range", "de": "Messbereich"},
+      "type": "choice",
+      "options": [
+        {
+          "value": "low",
+          "name": {"en": "Indoors", "de": "Drinnen"}
+        },
+        {
+          "value": "high",
+          "name": {"en": "Sunlight", "de": "Sonne"}
+        }
+      ],
+      "default": "high"
     }
   ]
 }

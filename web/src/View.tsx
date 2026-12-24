@@ -4,7 +4,7 @@ import { RocketScene, type Look } from './scene'
 import { useLang } from './lang'
 
 /** 3D view. Without WebGL it shows a note and the rest of the app keeps working. */
-export function View({ look, flying = false, scene }: { look: Look; flying?: boolean; scene?: RefObject<RocketScene | null> }) {
+export function View({ look, flying = false, scene, selected = '', pick }: { look: Look; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
   const { L } = useLang()
   const host = useRef<HTMLDivElement>(null), own = useRef<RocketScene>(null)
   const [broken, setBroken] = useState(false)
@@ -15,6 +15,8 @@ export function View({ look, flying = false, scene }: { look: Look; flying?: boo
   }, [flying, scene])
   const key = JSON.stringify(look)
   useEffect(() => { own.current?.build(look) }, [key, flying]) // eslint-disable-line
+  useEffect(() => { if (own.current) own.current.pick = pick })
+  useEffect(() => { own.current?.select(selected) }, [selected, key, flying])
   return <div className="view" ref={host} role="img" aria-label={L('3D-Modell der Rakete', '3D model of the rocket')}>
     {broken && <p className="view-note">{L('Dein Browser zeigt keine 3D-Grafik an. Alles andere funktioniert trotzdem.', 'Your browser cannot show 3D graphics. Everything else still works.')}</p>}
   </div>

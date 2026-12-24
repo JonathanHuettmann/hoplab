@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Project } from './api'
+import type { HopPart, Placed, Project, Text } from './api'
+
+export const EVENTS = ['BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
+
+/** Name of a module, numbered if several have the same. Matches wiring.Compile. */
+export function moduleName(payload: Placed[], i: number, part: HopPart, L: (t: Text) => string) {
+  const title = (p: Placed) => p.name?.trim() || p.module
+  const n = payload.slice(0, i + 1).filter(p => title(p) === title(payload[i])).length
+  return (payload[i].name?.trim() || L(part.name)) + (n > 1 ? ' ' + n : '')
+}
 
 // The example every new project starts with: film the way down, record everything, report a height.
 export const example = (de: boolean): Project => ({
@@ -27,7 +36,7 @@ const KEY = 'hoplab-project'
 export function parse(json: string): Project {
   const p = JSON.parse(json)
   const ok = p && typeof p.name === 'string' && p.rocket && typeof p.rocket.motor === 'string' && typeof p.rocket.count === 'number'
-    && Array.isArray(p.payload) && Array.isArray(p.wiring?.nodes) && Array.isArray(p.wiring?.edges)
+    && Array.isArray(p.payload) && p.payload.every((m: any) => typeof m?.uid === 'string' && typeof m.module === 'string') && Array.isArray(p.wiring?.nodes) && Array.isArray(p.wiring?.edges)
     && p.wiring.nodes.every((n: any) => typeof n.id === 'string' && typeof n.x === 'number' && typeof n.y === 'number')
   if (!ok) throw new Error('not a HopLab project')
   return p

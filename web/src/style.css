@@ -201,3 +201,13 @@ dialog::backdrop { background: rgb(21 25 27 / .5) }
 .choices { display: grid; gap: 8px }.code { font-size: 34px; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; user-select: all }.addresses code { user-select: all }
 .login { width: min(420px, calc(100vw - 32px)); margin: 12vh auto 0; display: grid; gap: 16px }.login input { min-height: 50px; font-size: 22px; letter-spacing: .08em; text-transform: uppercase }
 .toast { position: fixed; left: 50%; bottom: 24px; translate: -50%; z-index: 20; background: var(--paper); border-radius: 99px; padding: 10px 20px; display: flex; gap: 8px; box-shadow: 0 6px 30px rgb(21 25 27 / .3); font-weight: 600 }
+.tree, .tree ul { display: grid; gap: 2px }.tree ul { padding-left: 14px }
+.tree button { width: 100%; justify-content: flex-start; gap: 8px; text-align: left; border-color: transparent; min-height: 34px; padding: 4px 8px }.tree span { flex: 1; font-weight: 600; line-height: 1.2 }.tree small { font-variant-numeric: tabular-nums; white-space: nowrap }
+.tree i { width: 10px; height: 18px; border-radius: 3px; flex: none }.tree button:hover { background: var(--ground) }.tree button[aria-current] { background: var(--ink); color: #fff }.tree button[aria-current] small { color: #d5dad4 }
+.link { flex: 1; display: block; text-align: left; border-color: transparent; padding: 4px; font-weight: 600; line-height: 1.2 }.link small { display: block; font-weight: 400 }
+.right section { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px }.right section button:not(.icon) { justify-self: start }
+.num-field { display: grid; grid-template-columns: 1fr 124px; gap: 4px 8px; align-items: center }.num-field label { font-weight: 600 }.num-field > span { display: flex; align-items: center; gap: 6px }.num-field em { font-style: normal; color: var(--soft); font-size: 13px; min-width: 26px }
+.num-field .problem { grid-column: 1 / -1; text-align: right }.num-field input[aria-invalid=true] { border-color: var(--bad) }
+.rule { display: grid; grid-template-columns: 1fr 88px 30px; gap: 6px; align-items: center }.rule .num-field { grid-column: 1 / -1 }
+.signal { display: grid; gap: 2px }.signal .num-field { padding-left: 50px }.signal .num-field label { font-weight: 400 }.signal .switch small { font-weight: 400 }
+input[type=text], input:not([type]) { font-weight: 400 }

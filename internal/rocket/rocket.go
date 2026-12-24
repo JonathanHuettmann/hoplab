@@ -127,6 +127,7 @@ type Part struct {
 	Mass   float64 `json:"mass"`   // g
 	Height float64 `json:"height"` // mm above ground
 	length float64 // m
+	Place  string  `json:"place"` // which part of the 3D model it belongs to
 }
 
 // Issue is a finding of a check. Level: error, warning, info.
@@ -188,21 +189,21 @@ func Compute(c Config, motor *Motor, loads []Load) Report {
 	}
 	n := float64(c.Count)
 	r.Parts = []Part{
-		{Text{"Nose cone", "Spitze"}, 28, 835, .12}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54},
-		{Text{"Emergency parachute", "Notfallschirm"}, 50, 600, .13}, {Text{"GPS and radio", "GPS und Funk"}, 20, 640, .04},
-		{Text{"Flight controller", "Flugregler"}, 7, 497, .01}, {Text{"Battery 4S 1500 mAh", "Akku 4S 1500 mAh"}, 174, 415, .076},
-		{Text{"Motor controller", "Motorregler"}, 20, 305, .01}, {Text{"Frame and heat shield", "Träger und Hitzeschott"}, 80, 260, .2},
-		{Text{"4 motors with propellers", "4 Motoren mit Propellern"}, 150, 349, .02}, {Text{"Arm cross", "Auslegerkreuz"}, 60, 331, .01},
-		{Text{"4 landing legs", "4 Landebeine"}, 130, 140, .24}, {Text{"Range sensor", "Abstandssensor"}, 5, 100, 0},
-		{Text{"Payload bay", "Nutzlastfach"}, 35, 735, .1}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3},
+		{Text{"Nose cone", "Spitze"}, 28, 835, .12, "body"}, {Text{"Body tube", "Rumpfrohr"}, 85, 420, .54, "body"},
+		{Text{"Emergency parachute", "Notfallschirm"}, 50, 600, .13, "parachute"}, {Text{"GPS and radio", "GPS und Funk"}, 20, 640, .04, "electronics"},
+		{Text{"Flight controller", "Flugregler"}, 7, 497, .01, "electronics"}, {Text{"Battery 4S 1500 mAh", "Akku 4S 1500 mAh"}, 174, 415, .076, "battery"},
+		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Frame and heat shield", "Träger und Hitzeschott"}, 80, 260, .2, "body"},
+		{Text{"4 motors with propellers", "4 Motoren mit Propellern"}, 150, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60, 331, .01, "propellers"},
+		{Text{"4 landing legs", "4 Landebeine"}, 130, 140, .24, "legs"}, {Text{"Range sensor", "Abstandssensor"}, 5, 100, 0, "electronics"},
+		{Text{"Payload bay", "Nutzlastfach"}, 35, 735, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"},
 	}
 	if c.Fins {
-		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 24, 185, .06})
+		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 24, 185, .06, "fins"})
 	}
-	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 1000*NozzleHeight + m.Length/2, m.Length / 1000})
+	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 1000*NozzleHeight + m.Length/2, m.Length / 1000, "motor"})
 	z := BayFloor
 	for _, l := range loads {
-		r.Parts = append(r.Parts, Part{l.Name, l.Mass, z + l.Height/2, l.Height / 1000})
+		r.Parts = append(r.Parts, Part{l.Name, l.Mass, z + l.Height/2, l.Height / 1000, "module"})
 		z += l.Height
 		r.PayloadMass += l.Mass
 	}

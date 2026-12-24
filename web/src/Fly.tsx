@@ -4,6 +4,7 @@ import { get, post, type FlightEvent, type Info, type Plan, type Project, type S
 import { OUTCOMES, PHASES, useLang } from './lang'
 import { advance, now, useLive } from './live'
 import { sampleAt } from './playhead'
+import { moduleName } from './project'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
@@ -93,7 +94,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
     if (e.kind === 'phase') return L(PHASES[e.text] ?? e.text)
     if (e.kind === 'payload') {
       const m = /^(\S+)\.(\S+) (on|off)$/.exec(e.text)
-      if (m) { const mod = info.parts.find(x => x.id === project.payload.find(p => p.uid === m[1])?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${L(mod.name)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
+      if (m) { const i = project.payload.findIndex(p => p.uid === m[1]), mod = info.parts.find(x => x.id === project.payload[i]?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${moduleName(project.payload, i, mod, L)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
       if (e.text === 'recording on') return L('Aufzeichnung läuft', 'Recording')
       if (e.text === 'recording off') return L('Aufzeichnung beendet', 'Recording stopped')
     }

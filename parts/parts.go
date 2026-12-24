@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/mainlydesign/hoplab/internal/rocket"
@@ -46,6 +47,40 @@ type Signal struct {
 	} `json:"sim"` // stands in for the sensor in simulated flights
 }
 
+// Setting is something a team can choose for a part. HopLab sends it over the serial line as "id=value".
+type Setting struct {
+	ID      string      `json:"id"`
+	Name    rocket.Text `json:"name"`
+	Type    string      `json:"type"` // number, switch or choice
+	Unit    string      `json:"unit,omitempty"`
+	Min     float64     `json:"min"`
+	Max     float64     `json:"max"`
+	Step    float64     `json:"step,omitempty"`
+	Options []Option    `json:"options,omitempty"`
+	Default any         `json:"default"`
+}
+
+type Option struct {
+	Value string      `json:"value"`
+	Name  rocket.Text `json:"name"`
+}
+
+// Text returns a value as it is sent, and whether the setting allows it.
+func (s *Setting) Text(v any) (string, bool) {
+	switch x := v.(type) {
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64), s.Type == "number" && x >= s.Min && x <= s.Max
+	case bool:
+		if x {
+			return "1", s.Type == "switch"
+		}
+		return "0", s.Type == "switch"
+	case string:
+		return x, s.Type == "choice" && slices.ContainsFunc(s.Options, func(o Option) bool { return o.Value == x })
+	}
+	return "", false
+}
+
 // Part is the content of a part.json.
 type Part struct {
 	Format  string      `json:"format"`
@@ -63,9 +98,10 @@ type Part struct {
 	Model   string      `json:"model,omitempty"`
 
 	// payload
-	Connection string   `json:"connection,omitempty"` // none, switch or serial
-	Outputs    []Output `json:"outputs"`
-	Signals    []Signal `json:"signals"`
+	Connection string    `json:"connection,omitempty"` // none, switch or serial
+	Outputs    []Output  `json:"outputs"`
+	Signals    []Signal  `json:"signals"`
+	Settings   []Setting `json:"settings"`
 
 	// solid-motor
 	Curve string        `json:"curve,omitempty"`
@@ -78,12 +114,13 @@ var (
 	okID    = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 	okPort  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
 	okColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	okValue = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,16}$`)
 	okFile  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$`)
 )
 
 // Read reads and validates the part in folder dir of f.
 func Read(f fs.FS, dir string) (Part, error) {
-	p := Part{Outputs: []Output{}, Signals: []Signal{}}
+	p := Part{Outputs: []Output{}, Signals: []Signal{}, Settings: []Setting{}}
 	data, err := fs.ReadFile(f, join(dir, "part.json"))
 	if err != nil {
 		return p, err
@@ -146,11 +183,15 @@ func (p *Part) checkPayload() error {
 		return errors.New("connection must be none, switch or serial")
 	case len(p.Outputs) > 4 || len(p.Signals) > 8:
 		return errors.New("at most 4 outputs and 8 signals")
+	case len(p.Settings) > 8:
+		return errors.New("at most 8 settings")
+	case len(p.Settings) > 0 && p.Connection != "serial":
+		return errors.New("settings need the connection serial")
 	}
 	seen := map[string]bool{}
 	check := func(id string, t *rocket.Text) error {
 		if !okPort.MatchString(id) || seen[id] {
-			return fmt.Errorf("output or signal id %q is invalid or used twice", id)
+			return fmt.Errorf("id %q is invalid or used twice", id)
 		}
 		seen[id] = true
 		if t.EN == "" {
@@ -166,6 +207,27 @@ func (p *Part) checkPayload() error {
 	for i := range p.Signals {
 		if err := check(p.Signals[i].ID, &p.Signals[i].Name); err != nil {
 			return err
+		}
+	}
+	for i := range p.Settings {
+		s := &p.Settings[i]
+		if err := check(s.ID, &s.Name); err != nil {
+			return err
+		}
+		if s.Type == "number" && s.Min >= s.Max || s.Type == "choice" && len(s.Options) > 20 {
+			return fmt.Errorf("setting %q: min must be below max, and there are at most 20 options", s.ID)
+		}
+		for k := range s.Options {
+			o := &s.Options[k]
+			if !okValue.MatchString(o.Value) {
+				return fmt.Errorf("setting %q: option %q is invalid", s.ID, o.Value)
+			}
+			if o.Name.EN == "" {
+				o.Name.DE, o.Name.EN = o.Value, o.Value
+			}
+		}
+		if _, ok := s.Text(s.Default); !ok {
+			return fmt.Errorf("setting %q: type must be number, switch or choice, with a default it allows", s.ID)
 		}
 	}
 	return nil

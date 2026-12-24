@@ -208,6 +208,111 @@
               }
             }
           }
+        },
+        "settings": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "needs the connection serial",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "type",
+              "default"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,15}$"
+              },
+              "name": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string"
+                      },
+                      "de": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              },
+              "type": {
+                "enum": [
+                  "number",
+                  "switch",
+                  "choice"
+                ]
+              },
+              "unit": {
+                "type": "string"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "options": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.-]{1,16}$"
+                    },
+                    "name": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "de": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "en"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "default": {
+                "type": [
+                  "number",
+                  "boolean",
+                  "string"
+                ]
+              }
+            }
+          }
         }
       },
       "required": [

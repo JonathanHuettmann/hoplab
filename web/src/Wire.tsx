@@ -4,7 +4,7 @@ import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, a
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { post, save, type Block, type Info, type Plan, type Project, type Text } from './api'
 import { PHASES, useLang } from './lang'
-import { freeId } from './project'
+import { EVENTS, freeId, moduleName } from './project'
 import { Issues } from './ui'
 
 type Kind = 'trigger' | 'logic' | 'action'
@@ -20,7 +20,6 @@ const TYPES: Record<string, { kind: Kind; name: Text; hint: Text; start: Partial
   message: { kind: 'action', name: { de: 'Meldung senden', en: 'Send message' }, hint: { de: 'erscheint in der Zentrale', en: 'appears in the control centre' }, start: { text: '' } },
 }
 const KINDS: [Kind, Text][] = [['trigger', { de: 'Wenn', en: 'When' }], ['logic', { de: 'Dann vielleicht', en: 'Then maybe' }], ['action', { de: 'Tu das', en: 'Do this' }]]
-const EVENTS = ['BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
 
 type Option = { value: string; label: string; unit?: string }
 type BlockNode = Node<{ block: Block }, 'block'>
@@ -81,15 +80,14 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
   useEffect(() => { if (key !== saved.current) { saved.current = key; change({ wiring }) } }, [key]) // eslint-disable-line
 
   const ctx = useMemo(() => {
-    const seen: Record<string, number> = {}
     const signals: Option[] = [{ value: 'height', label: L('Höhe', 'Height'), unit: 'm' }, { value: 'speed', label: L('Steiggeschwindigkeit', 'Climb speed'), unit: 'm/s' },
       { value: 'load', label: L('Beschleunigung', 'Acceleration'), unit: 'g' }, { value: 'battery', label: L('Akkuspannung', 'Battery voltage'), unit: 'V' }]
     const outputs: Option[] = []
-    for (const p of project.payload) {
+    for (const [i, p] of project.payload.entries()) {
       const m = info.parts.find(x => x.id === p.module)
       if (!m) continue
-      const n = (seen[m.id] = (seen[m.id] ?? 0) + 1), name = L(m.name) + (n > 1 ? ' ' + n : '')
-      m.signals?.forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
+      const name = moduleName(project.payload, i, m, L)
+      m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
       m.outputs?.forEach(o => outputs.push({ value: p.uid + '.' + o.id, label: name + ': ' + L(o.name) }))
     }
     return { signals, outputs,

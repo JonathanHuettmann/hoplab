@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The right side of Build: settings of the selected part.
+import { useEffect, useState, type ReactNode } from 'react'
+import type { HopPart, Info, Placed, Plan, Project, Setting } from './api'
+import { PHASES, useLang } from './lang'
+import { EVENTS, moduleName } from './project'
+import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
+import { Choice, Panel, Slider } from './ui'
+
+/** What is selected: 'bay', 'motor' and so on, or 'm:' with the uid of a module. */
+export type Selection = string
+
+/** Number field that keeps what is being typed and passes on valid numbers only. */
+export function Num({ id, value, onChange, label, step = 1, min, max, unit }: { id: string; value: number; onChange: (v: number) => void; label: string; step?: number; min?: number; max?: number; unit?: string }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => { if (+text !== value) setText(String(value)) }, [value]) // eslint-disable-line
+  const ok = text !== '' && Number.isFinite(+text) && (min === undefined || +text >= min) && (max === undefined || +text <= max)
+  const { L } = useLang()
+  return <div className="num-field"><label htmlFor={id}>{label}</label><span><input id={id} type="number" step={step} min={min} max={max} value={text} aria-invalid={!ok}
+    onChange={e => { const t = e.target.value; setText(t); if (t !== '' && Number.isFinite(+t) && (min === undefined || +t >= min) && (max === undefined || +t <= max)) onChange(+t) }} onBlur={() => { if (!ok) setText(String(value)) }} />{unit && <em>{unit}</em>}</span>
+    {!ok && <small className="problem">{min !== undefined && max !== undefined ? `${min} ${L('bis', 'to')} ${max}` : L('Zahl eingeben', 'enter a number')}</small>}</div>
+}
+
+function SettingField({ uid, s, value, set }: { uid: string; s: Setting; value: Setting['default']; set: (v: Setting['default']) => void }) {
+  const { L } = useLang(), id = `set-${uid}-${s.id}`
+  if (s.type === 'switch') return <label className="switch"><input type="checkbox" checked={value === true} onChange={e => set(e.target.checked)} /><span>{L(s.name)}</span></label>
+  if (s.type === 'choice') return <label className="field" htmlFor={id}>{L(s.name)}<select id={id} value={String(value)} onChange={e => set(e.target.value)}>{s.options?.map(o => <option key={o.value} value={o.value}>{L(o.name)}</option>)}</select></label>
+  return <Num id={id} label={L(s.name)} unit={s.unit} min={s.min} max={s.max} step={s.step || 1} value={Number(value)} onChange={set} />
+}
+
+function ModuleSettings({ project, change, part, placed, index, removed }: { project: Project; change: (p: Partial<Project>) => void; part: HopPart; placed: Placed; index: number; removed: () => void }) {
+  const { L, N } = useLang()
+  const set = (p: Partial<Placed>) => change({ payload: project.payload.map((m, i) => (i === index ? { ...m, ...p } : m)) })
+  const wire = (wiring: Project['wiring']) => change({ wiring })
+  return <>
+    {L(part.about) && <p className="quiet">{L(part.about)}</p>}
+    <label className="field" htmlFor="mod-name">{L('Name', 'Name')}<input id="mod-name" value={placed.name ?? ''} maxLength={30} placeholder={L(part.name)} onChange={e => set({ name: e.target.value || undefined })} /></label>
+    <Num id="mod-mass" label={L('Gewogene Masse', 'Weighed mass')} unit="g" min={0.1} max={1000} step={1} value={placed.mass ?? part.mass} onChange={v => set({ mass: v === part.mass ? undefined : v })} />
+
+    {part.settings.length > 0 && <section><h3>{L('Einstellungen', 'Settings')}</h3>
+      {part.settings.map(s => <SettingField key={s.id} uid={placed.uid} s={s} value={placed.settings?.[s.id] ?? s.default} set={v => set({ settings: { ...placed.settings, [s.id]: v } })} />)}
+      <p className="quiet">{L('Die Rakete schickt sie vor dem Start an das Modul.', 'The rocket sends them to the module before launch.')}</p></section>}
+
+    {part.outputs.map(o => {
+      const key = placed.uid + '.' + o.id, { rules, other } = rulesOf(project.wiring, key)
+      return <section key={o.id}><h3>{L(o.name)}</h3>
+        {rules.map(r => <div className="rule" key={r.id}>
+          <select aria-label={L('Wann', 'When')} value={r.phase} onChange={e => wire(changeRule(project.wiring, r, { phase: e.target.value }))}>{EVENTS.map(p => <option key={p} value={p}>{L(PHASES[p])}</option>)}</select>
+          <select aria-label={L('Schalten', 'Switch')} value={r.mode} onChange={e => wire(changeRule(project.wiring, r, { mode: e.target.value }))}><option value="on">{L('an', 'on')}</option><option value="off">{L('aus', 'off')}</option><option value="pulse">{L('kurz an', 'on for')}</option></select>
+          <button className="icon" onClick={() => wire(removeRule(project.wiring, r))} aria-label={L('Regel löschen', 'Delete rule')}>×</button>
+          {r.mode === 'pulse' && <Num id={'pulse-' + r.id} label={L('Dauer', 'Duration')} unit="s" min={0.05} max={60} step={0.1} value={r.value} onChange={value => wire(changeRule(project.wiring, r, { value }))} />}
+        </div>)}
+        {!rules.length && !other && <p className="quiet">{L('Wird noch nicht geschaltet.', 'Not switched yet.')}</p>}
+        {other > 0 && <p className="quiet">{L('Weitere Regeln unter ', 'More rules in ')}<a href="#wire">{L('Verschalten', 'Wire')}</a>: {other}</p>}
+        <button onClick={() => wire(addRule(project.wiring, key))}>{L('Regel hinzufügen', 'Add a rule')}</button>
+      </section>
+    })}
+
+    {part.signals.length > 0 && <section><h3>{L('Messwerte', 'Values')}</h3>
+      {part.signals.map(s => {
+        const a = placed.signals?.[s.id] ?? {}, adjust = (p: typeof a) => set({ signals: { ...placed.signals, [s.id]: { ...a, ...p } } })
+        return <div key={s.id} className="signal"><label className="switch"><input type="checkbox" checked={!a.off} onChange={e => adjust({ off: !e.target.checked })} /><span>{L(s.name)}{s.unit && <small> {s.unit}</small>}</span></label>
+          {!a.off && <Num id={`off-${placed.uid}-${s.id}`} label={L('Korrektur', 'Correction')} unit={s.unit} step={0.1} min={-1e6} max={1e6} value={a.offset ?? 0} onChange={offset => adjust({ offset })} />}</div>
+      })}
+      <p className="quiet">{L('Die Korrektur wird zu jedem Messwert addiert.', 'The correction is added to every measurement.')}</p></section>}
+    <p className="quiet">{N(part.height)} mm {L('hoch', 'high')}{part.connection === 'serial' ? L(', serielle Leitung', ', serial line') : part.connection === 'switch' ? L(', Schaltausgang', ', switched output') : ''}{part.author ? ', ' + part.author : ''}{part.license ? ', ' + part.license : ''}</p>
+    <button onClick={() => { change(removeModule(project, placed.uid)); removed() }}>{L('Modul entfernen', 'Remove module')}</button>
+  </>
+}
+
+export function Inspect({ project, change, info, plan, selected, select, mods, bay }: {
+  project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; selected: Selection; select: (s: Selection) => void; mods: HopPart[]; bay: ReactNode
+}) {
+  const { L, N } = useLang()
+  const c = project.rocket, set = (p: Partial<typeof c>) => change({ rocket: { ...c, ...p } })
+  const motors = info.parts.filter(p => p.motor), motor = motors.find(m => m.id === c.motor)
+  const fuel = (m: HopPart) => `${N(m.motor!.propellant)} g ${L('Treibstoff', 'propellant')}`
+  const lines = plan?.report.parts.filter(p => p.place === selected) ?? []
+  const contents = lines.length > 0 && <table className="parts"><tbody>{lines.map((p, i) => <tr key={i}><td>{L(p.name)}</td><td>{N(p.mass)} g</td></tr>)}</tbody></table>
+  const fixed = <p className="quiet">{L('Dieses Teil ist bei der ersten Rakete noch fest vorgegeben.', 'This part is still fixed for the first rocket.')}</p>
+  const panel = (title: string, children: ReactNode) => <Panel key={selected} title={title} className="right">{children}</Panel>
+
+  const index = project.payload.findIndex(p => 'm:' + p.uid === selected)
+  if (index >= 0) return panel(moduleName(project.payload, index, mods[index], L), <ModuleSettings {...{ project, change, index }} part={mods[index]} placed={project.payload[index]} removed={() => select('bay')} />)
+  switch (selected) {
+    case 'motor': return panel(L('Feststoffmotor', 'Solid motor'), <>
+      {motors.length <= 2
+        ? <Choice label={L('Typ', 'Type')} value={c.motor} onChange={motor => set({ motor })} options={motors.map(m => ({ value: m.id, label: L(m.name), note: fuel(m) }))} />
+        : <label className="field" htmlFor="motor">{L('Typ', 'Type')}<select id="motor" value={motor ? c.motor : ''} onChange={e => set({ motor: e.target.value })}>
+          {!motor && <option value="">{L('fehlt: ', 'missing: ') + c.motor}</option>}{motors.map(m => <option key={m.id} value={m.id}>{L(m.name)}, {fuel(m)}</option>)}</select></label>}
+      <Choice label={L('Anzahl', 'Number')} value={c.count} onChange={count => set({ count })} options={[1, 2, 3].map(n => ({ value: n, label: String(n) }))} />{contents}
+      <p className="quiet">{L('Weitere Motoren: links eine .eng-Datei von thrustcurve.org importieren.', 'More motors: import an .eng file from thrustcurve.org on the left.')}</p></>)
+    case 'propellers': return panel(L('Propeller', 'Propellers'), <>
+      <Slider id="assist" label={L('Schub beim Start', 'Thrust at launch')} min={0.8} max={1.9} step={0.1} value={c.assist} show={`${N(c.assist, 1)} × ${L('Gewicht', 'weight')}`} onChange={assist => set({ assist })} />
+      <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p>{contents}</>)
+    case 'fins': return panel(L('Heckflossen', 'Tail fins'), <>
+      <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
+      <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 24 g.', 'They keep the rocket straight in wind and weigh 24 g.')}</p></>)
+    case 'parachute': return panel(L('Notfallschirm', 'Emergency parachute'), <><p>{L('Öffnet sich von selbst, wenn die Rakete die Kontrolle verliert.', 'Opens by itself if the rocket loses control.')}</p>{contents}{fixed}</>)
+    case 'battery': return panel(L('Akku', 'Battery'), <><p>{L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')}</p>{contents}{fixed}</>)
+    case 'electronics': return panel(L('Bordelektronik', 'Electronics'), <>{contents}{fixed}</>)
+    case 'legs': return panel(L('Landebeine', 'Landing legs'), <><p>{L('Kippt im Stand erst ab', 'Tips over only beyond')} {N(plan?.report.tipAngle ?? 0)}°.</p>{contents}{fixed}</>)
+    case 'body': return panel(L('Rumpf und Spitze', 'Body and nose'), <>{contents}{fixed}</>)
+  }
+  return panel(L('Nutzlastfach', 'Payload bay'), bay)
+}

@@ -6,7 +6,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import type { HopPart, Motor, RocketConfig } from './api'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
-export type Look = { config: RocketConfig; motor?: Motor; modules: HopPart[]; cutaway: boolean; selected?: number }
+export type Look = { config: RocketConfig; motor?: Motor; modules: HopPart[]; cutaway: boolean; ids?: string[] }
 
 const R = 0.035, ORANGE = 0xfe3a04
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
@@ -40,6 +40,10 @@ export class RocketScene {
   private spin = 0
   private frame = 0
   private last = 0
+  private selected = ''
+  private hover = ''
+  /** Called with the part that was clicked: 'motor', 'battery', 'm:' and the uid of a module ... */
+  pick?: (part: string) => void
   private observer: ResizeObserver
 
   constructor(private host: HTMLElement, private flying: boolean) {
@@ -70,10 +74,33 @@ export class RocketScene {
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
     this.resize()
+    const el = this.renderer.domElement
+    let down = { x: 0, y: 0 }
+    el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY } })
+    el.addEventListener('pointerup', e => { if (this.pick && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) { const p = this.partAt(e); if (p) this.pick(p) } })
+    el.addEventListener('pointermove', e => { if (this.pick && !e.buttons) { const p = this.partAt(e); if (p !== this.hover) { this.hover = p; el.style.cursor = p ? 'pointer' : ''; this.mark() } } })
+    el.addEventListener('pointerleave', () => { if (this.hover) { this.hover = ''; this.mark() } })
     const loop = (t: number) => { this.frame = requestAnimationFrame(loop); this.tick(Math.min(0.1, (t - this.last) / 1000)); this.last = t }
     this.frame = requestAnimationFrame(loop)
   }
   private sun: THREE.DirectionalLight
+
+  /** The part under the pointer. What is behind glass wins over the glass. */
+  private partAt(e: PointerEvent) {
+    const r = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster()
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera)
+    const hits = ray.intersectObject(this.body, true).filter(h => h.object.userData.part)
+    const solid = hits.find(h => !((h.object as THREE.Mesh).material as THREE.Material).transparent)
+    return ((solid ?? hits[0])?.object.userData.part as string) ?? ''
+  }
+  select(part: string) { this.selected = part; this.mark() }
+  private mark() {
+    this.body.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return
+      const m = o.material as THREE.MeshStandardMaterial, p = o.userData.part, on = !!p && (p === this.selected || p === this.hover)
+      m.emissive.set(on ? ORANGE : 0); m.emissiveIntensity = p === this.selected ? 0.55 : 0.28
+    })
+  }
 
   resetCamera() {
     const h = this.flying ? 0.55 : 0.455
@@ -170,12 +197,13 @@ export class RocketScene {
 
   /** Rebuilds the model for a configuration. */
   build(look: Look) {
-    const { config, motor, modules, cutaway, selected } = look
+    const { config, motor, modules, cutaway, ids } = look
     this.look = look
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
     this.body.clear(); this.props = []
+    let part = 'body' // which part the next meshes belong to
     const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
-      const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true
+      const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; o.userData.part = part
       this.body.add(o); return o
     }
     const glass = cutaway ? { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide } : {}
@@ -185,21 +213,22 @@ export class RocketScene {
 
     cyl(R, 0.15, 0.69, mat(white, glass), true)
     if (cutaway) {
-      cyl(R, 0.69, 0.79, mat(ORANGE, { ...glass, opacity: 0.14 }), true)
+      part = 'bay'; cyl(R, 0.69, 0.79, mat(ORANGE, { ...glass, opacity: 0.14 }), true); part = 'body'
       const wall = () => mat('#8d969c')
       for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787]) cyl(R - 0.002, h, h + 0.003, wall())
-      cyl(0.031, 0.535, 0.64, mat('#f2c84b'))
+      part = 'parachute'; cyl(0.031, 0.535, 0.64, mat('#f2c84b'))
       const box = (w: number, a: number, b: number, d: number, c: string) => add(new THREE.BoxGeometry(w, b - a, d), mat(c), (a + b) / 2)
-      box(0.036, 0.377, 0.453, 0.033, '#3d6fb4')
-      box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8, 0.808, 0.024, '#2f8f56')
+      part = 'battery'; box(0.036, 0.377, 0.453, 0.033, '#3d6fb4')
+      part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8, 0.808, 0.024, '#2f8f56')
     } else {
       add(new THREE.CylinderGeometry(R, R, 0.004, 48), mat('#30363a'), 0.152)
-      cyl(R + 0.0003, 0.69, 0.79, mat(white), true)
+      part = 'bay'; cyl(R + 0.0003, 0.69, 0.79, mat(white), true)
       for (const h of [0.689, 0.788]) cyl(R + 0.0006, h, h + 0.002, mat('#30363a'), true)
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
-      modules.forEach((m, i) => { const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, 0.07 / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + (0.07 * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
+      modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, 0.07 / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + (0.07 * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
     // Pointed arch nose
+    part = 'body'
     const L = 0.12, rho = (R * R + L * L) / (2 * R)
     const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
     add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79)
@@ -208,14 +237,15 @@ export class RocketScene {
     modules.forEach((m, i) => {
       const h = m.height / 1000
       if (cutaway) {
+        part = ids?.[i] ?? 'bay'
         const own = m.model ? this.model(m) : undefined
-        const o = own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(0.03, 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
-        if (i === selected) { (o.material as THREE.MeshStandardMaterial).emissive.set(m.color); (o.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.45 }
+        own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(0.03, 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
       }
       y += h
     })
 
     // Solid motors, see rocket.Offsets
+    part = 'motor'
     const D = (motor?.diameter ?? 18) / 1000, len = (motor?.length ?? 70) / 1000, space = D + 0.003
     const off = config.count === 2 ? [[0, space / 2], [0, -space / 2]] : config.count === 3 ? [0, 1, 2].map(i => [(space / Math.sqrt(3)) * Math.cos((i * 2 * Math.PI) / 3), (space / Math.sqrt(3)) * Math.sin((i * 2 * Math.PI) / 3)]) : [[0, 0]]
     for (const [n, e] of off) {
@@ -224,8 +254,9 @@ export class RocketScene {
     }
 
     // Arm cross, motors, propellers
-    cyl(R + 0.004, 0.32, 0.34, carbon())
+    part = 'propellers'; cyl(R + 0.004, 0.32, 0.34, carbon())
     for (let i = 0; i < 4; i++) {
+      part = 'propellers'
       const a = (i * Math.PI) / 2, x = Math.sin(a), z = -Math.cos(a)
       const arm = add(new THREE.BoxGeometry(0.01, 0.01, 0.088), carbon(), 0.331, x * 0.079, z * 0.079)
       arm.rotation.y = -a
@@ -234,12 +265,13 @@ export class RocketScene {
       const blade = new THREE.Shape(); blade.moveTo(0, -0.004); blade.quadraticCurveTo(0.035, -0.013, 0.0645, -0.002); blade.lineTo(0.0645, 0.002); blade.quadraticCurveTo(0.03, 0.007, 0, 0.004)
       for (let k = 0; k < 3; k++) {
         const b = new THREE.Mesh(new THREE.ExtrudeGeometry(blade, { depth: 0.0012, bevelEnabled: false }), mat(ORANGE))
-        b.rotation.set(-Math.PI / 2 + 0.16, 0, (k * 2 * Math.PI) / 3); b.castShadow = true
+        b.rotation.set(-Math.PI / 2 + 0.16, 0, (k * 2 * Math.PI) / 3); b.castShadow = true; b.userData.part = part
         prop.add(b)
       }
       prop.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.009, 20), carbon()))
       this.body.add(prop); this.props.push(prop)
 
+      part = 'fins'
       if (config.fins) {
         const s = new THREE.Shape(); s.moveTo(0, 0.155); s.lineTo(0.05, 0.155); s.lineTo(0.05, 0.193); s.lineTo(0, 0.215)
         const f = add(new THREE.ExtrudeGeometry(s, { depth: 0.0015, bevelEnabled: false }), mat(ORANGE), 0, x * R, z * R)
@@ -247,17 +279,19 @@ export class RocketScene {
       }
 
       // Damped leg, turned by 45 degrees
+      part = 'legs'
       const q = a + Math.PI / 4, foot = new THREE.Vector3(Math.sin(q) * 0.27, 0.01, -Math.cos(q) * 0.27)
       const rod = (from: THREE.Vector3, to: THREE.Vector3, r: number, m: THREE.Material) => {
         const d = to.clone().sub(from), o = add(new THREE.CylinderGeometry(r, r, d.length(), 16), m)
         o.position.copy(from).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())
       }
       const at = (h: number) => new THREE.Vector3(Math.sin(q) * R, h, -Math.cos(q) * R)
-      const top = at(0.325), part = (t: number) => top.clone().lerp(foot, t)
+      const top = at(0.325), along = (t: number) => top.clone().lerp(foot, t)
       rod(at(0.17), foot, 0.003, carbon()); rod(top, foot, 0.003, carbon())
-      rod(part(0.52), part(0.72), 0.008, mat('#e9ecec')); rod(part(0.72), part(0.745), 0.0095, carbon())
+      rod(along(0.52), along(0.72), 0.008, mat('#e9ecec')); rod(along(0.72), along(0.745), 0.0095, carbon())
       add(new THREE.CylinderGeometry(0.013, 0.016, 0.009, 28), carbon(), 0.0045, foot.x, foot.z)
     }
+    this.mark()
   }
 
   setPose(p: Pose, jump = false) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export type Text = { de: string; en: string }
 export type Issue = { level: 'error' | 'warning' | 'info'; text: Text; area: string }
-export type Part = { name: Text; mass: number; height: number }
+export type Part = { name: Text; mass: number; height: number; place: string }
 export type Report = {
   parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; tipAngle: number
   propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; issues: Issue[]
@@ -11,7 +11,11 @@ export type Motor = { id: string; name: string; diameter: number; length: number
 export type HopPart = {
   kind: 'payload' | 'solid-motor'; id: string; version: string; name: Text; about: Text; author?: string; license?: string; source?: string
   color: string; mass: number; height: number; model?: string; connection?: string; own: boolean; motor?: Motor
-  outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]
+  outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]; settings: Setting[]
+}
+export type Setting = {
+  id: string; name: Text; type: 'number' | 'switch' | 'choice'; unit?: string; min: number; max: number; step?: number
+  options?: { value: string; name: Text }[]; default: number | boolean | string
 }
 export type Info = {
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
@@ -21,7 +25,10 @@ export type Channel = { name: string; signal: string; label: Text; unit: string 
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
 export type RocketConfig = { motor: string; count: number; fins: boolean; assist: number }
-export type Placed = { uid: string; module: string }
+export type Placed = {
+  uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
+  signals?: Record<string, { off?: boolean; offset?: number }>
+}
 export type Block = {
   id: string; type: string; x: number; y: number
   phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string

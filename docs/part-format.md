@@ -66,6 +66,10 @@ A part in the payload bay (70 mm tube, 85 mm high, 100 g in total).
 | `connection` | `none`, `switch` or `serial` |
 | `outputs` | up to 4 switched outputs (PWM 1000 / 2000 µs): `{"id": "led", "name": "LED"}` |
 | `signals` | up to 8 values: `{"id": "lux", "name": "Light", "unit": "lx", "sim": {"base": 800, "perMetre": 2, "noise": 10}}` |
+| `settings` | up to 8 things a team can choose: `{"id": "interval", "name": "Measure every", "type": "number", "unit": "s", "min": 0.1, "max": 60, "step": 0.1, "default": 1}` |
+
+A setting has the `type` `number` (with `min` and `max`), `switch` (default `true` or `false`) or `choice` (with `options`: `[{"value": "low", "name": "Indoors"}]`). Settings need `connection: serial`. They appear in Build when the part is selected.
+The rocket sends them to the part as text lines, for example `interval=0.5` or `range=low`, switches as `1` and `0`. It repeats them every 5 s until launch, so the part may start or restart at any time.
 
 Outputs and signals appear in Wire. The part sends signals as text lines with 115200 baud, for example `lux=812.5`. `sim` replaces the sensor in simulated flights.
 
