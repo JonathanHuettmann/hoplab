@@ -27,6 +27,7 @@ import (
 	"github.com/mainlydesign/hoplab/internal/link"
 	"github.com/mainlydesign/hoplab/internal/rocket"
 	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/internal/wind"
 	"github.com/mainlydesign/hoplab/internal/wiring"
 	"github.com/mainlydesign/hoplab/parts"
 )
@@ -52,6 +53,7 @@ type Server struct {
 	desks    map[string]*desk
 	rocket   *session // the real rocket
 	rocketAt string
+	wind     *wind.Sensor // at the launch site
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
@@ -221,6 +223,8 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	})
 	mux.HandleFunc("POST /api/connect", s.connect)
 	mux.HandleFunc("POST /api/watch", s.watch)
+	mux.HandleFunc("POST /api/wind/connect", s.connectWind)
+	mux.HandleFunc("POST /api/wind/end", s.endWind)
 	mux.HandleFunc("POST /api/session/{do}", s.sessionCommand)
 	mux.HandleFunc("GET /api/session/log", s.log)
 	mux.HandleFunc("GET /api/session/log.csv", s.logCSV)
@@ -466,7 +470,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, prog := q.Project.plan(false)
-	n := &session{kind: "real", stage: "ready", channels: append([]wiring.Channel{}, prog.Channels...)}
+	n := &session{kind: "real", wind: s.windState, stage: "ready", channels: append([]wiring.Channel{}, prog.Channels...)}
 	var open func() (*link.Link, error)
 	at := q.Address
 	switch q.Via {
@@ -578,6 +582,9 @@ func (s *Server) logCSV(w http.ResponseWriter, r *http.Request) {
 	for _, ch := range c.channels {
 		head = append(head, ch.Label.EN)
 	}
+	if c.kind == "real" {
+		head = append(head, "wind at the ground")
+	}
 	out := csv.NewWriter(w)
 	out.Write(head)
 	for _, p := range track {
@@ -588,6 +595,13 @@ func (s *Server) logCSV(w http.ResponseWriter, r *http.Request) {
 		for _, ch := range c.channels {
 			if v, ok := p.Values[ch.Name]; ok {
 				row = append(row, strconv.FormatFloat(v, 'f', 3, 64))
+			} else {
+				row = append(row, "")
+			}
+		}
+		if c.kind == "real" {
+			if p.Wind != nil {
+				row = append(row, strconv.FormatFloat(*p.Wind, 'f', 2, 64))
 			} else {
 				row = append(row, "")
 			}
@@ -623,7 +637,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	}()
 	var last *session
 	var lastRoom room
-	sent, drawn, n, lastCheck := 0, 0, 0, ""
+	sent, drawn, n, lastCheck, lastWind := 0, 0, 0, "", ""
 	send := func(kind string, v any) {
 		d, _ := json.Marshal(v)
 		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", kind, d)
@@ -677,6 +691,10 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 			if now := s.room(); now != lastRoom {
 				lastRoom = now
 				send("room", now)
+			}
+			if v, _ := json.Marshal(s.windState()); string(v) != lastWind {
+				lastWind = string(v)
+				fmt.Fprintf(w, "event: wind\ndata: %s\n\n", v)
 			}
 		}
 		fl.Flush()

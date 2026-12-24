@@ -11,6 +11,8 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"math"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"os"
@@ -45,13 +47,16 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "esp32" {
 		os.Exit(pretend(ctx, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "wind" {
+		os.Exit(breeze(ctx, os.Args[2:]))
+	}
 	port := flag.Int("port", 8711, "port of the control centre")
 	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, with a team code")
 	code := flag.String("code", "", "use this team code from now on, \"none\" lets everybody in")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	show := flag.Bool("version", false, "print the version")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -352,5 +357,31 @@ func pretend(ctx context.Context, args []string) int {
 		case <-time.After(3 * time.Second):
 		}
 	}
+	return 0
+}
+
+// breeze pretends to be a wind sensor in the network, see docs/wind-sensor.md.
+func breeze(ctx context.Context, args []string) int {
+	fs := flag.NewFlagSet("hoplab wind", flag.ExitOnError)
+	port := fs.Int("port", 8712, "port of the sensor")
+	speed := fs.Float64("speed", 2.5, "mean wind at the ground in m/s")
+	from := fs.Float64("from", 270, "direction the wind comes from in degrees")
+	fs.Parse(args)
+	start := time.Now()
+	h := http.NewServeMux()
+	h.HandleFunc("GET /wind", func(w http.ResponseWriter, r *http.Request) {
+		t := time.Since(start).Seconds()
+		v := *speed * (1 + .2*math.Sin(t/3.1) + .12*math.Sin(t/1.3) + .05*rand.NormFloat64())
+		fmt.Fprintf(w, "wind=%.2f dir=%.0f\n", max(0, v), math.Mod(*from+12*math.Sin(t/7)+360, 360))
+	})
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "hoplab:", err)
+		return 1
+	}
+	fmt.Printf("Pretending to be a wind sensor. In HopLab open Fly, \"Connect a wind sensor\", and enter 127.0.0.1:%d\n", *port)
+	s := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second}
+	context.AfterFunc(ctx, func() { s.Close() })
+	s.Serve(l)
 	return 0
 }

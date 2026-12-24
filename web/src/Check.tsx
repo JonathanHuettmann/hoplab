@@ -6,7 +6,7 @@ import { useLive } from './live'
 import { Choice, Figure, Issues, Mark, Slider } from './ui'
 
 export function Check({ project, info, plan, fresh, started, go }: { project: Project; info: Info; plan: Plan | null; fresh: boolean; started: () => void; go: () => void }) {
-  const { L, N } = useLang(), c = useLive(l => l.check)
+  const { L, N } = useLang(), c = useLive(l => l.check), outside = useLive(l => l.wind)
   const [flights, setFlights] = useState(10), [wind, setWind] = useState(4), [error, setError] = useState('')
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])], blocked = issues.some(i => i.level === 'error')
   const start = async () => { setError(''); try { await post('check/start', { project, flights, wind }); started() } catch (e) { setError((e as Error).message) } }
@@ -22,6 +22,7 @@ export function Check({ project, info, plan, fresh, started, go }: { project: Pr
       <p>{L('HopLab fliegt deine Rakete in der Simulation, jedes Mal mit etwas anderem Wind, Gewicht und Schub. Dazu kommen Pannen wie ein ausgefallener Propeller.', 'HopLab flies your rocket in simulation, each time with slightly different wind, weight and thrust. It also tests failures such as a lost propeller.')}</p>
       <Choice label={L('Testflüge', 'Test flights')} value={flights} onChange={setFlights} options={[{ value: 3, label: '3' }, { value: 10, label: '10' }, { value: 30, label: '30' }, { value: 100, label: '100' }]} />
       <Slider id="wind" label={L('Wind bis', 'Wind up to')} min={0} max={8} step={1} value={wind} show={`${N(wind)} m/s`} onChange={setWind} />
+      {outside?.connected && <p className="quiet">{L(`Am Startplatz gemessen, auf Flughöhe geschätzt: ${N(outside.aloft, 1)} m/s.`, `Measured at the launch site, estimated for flight height: ${N(outside.aloft, 1)} m/s.`)} {Math.min(8, Math.ceil(outside.aloft)) !== wind && <button onClick={() => setWind(Math.min(8, Math.ceil(outside.aloft)))}>{L('Übernehmen', 'Use it')}</button>}</p>}
       {c?.running ? <button className="big" onClick={() => post('check/stop')}>{L('Prüfung abbrechen', 'Stop check')}</button>
         : <button className="big go" disabled={blocked || !info.simulator} onClick={start}>{L('Prüfung starten', 'Start check')}</button>}
       {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator. Siehe Anleitung, Abschnitt Simulator.', 'There is no ready-made simulator for this system yet. See the manual, section Simulator.')}</p>}

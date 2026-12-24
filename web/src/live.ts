@@ -2,11 +2,11 @@
 // Live data from the server. Kept outside React state so that 20 updates a second only redraw what shows them.
 import { useSyncExternalStore } from 'react'
 import { ApiError, get } from './api'
-import type { CheckStatus, FlightEvent, Room, Sample, Status } from './api'
+import type { CheckStatus, FlightEvent, Room, Sample, Status, Wind } from './api'
 import { Playhead } from './playhead'
 
-type Live = { online: boolean; locked: boolean; session: number; status: Status | null; events: FlightEvent[]; track: Sample[]; check: CheckStatus | null; room: Room }
-let live: Live = { online: true, locked: false, session: 0, status: null, events: [], track: [], check: null, room: { rocket: '', watchers: 0, saves: 0 } }
+type Live = { online: boolean; locked: boolean; session: number; status: Status | null; events: FlightEvent[]; track: Sample[]; check: CheckStatus | null; room: Room; wind: Wind | null }
+let live: Live = { online: true, locked: false, session: 0, status: null, events: [], track: [], check: null, room: { rocket: '', watchers: 0, saves: 0 }, wind: null }
 const listeners = new Set<() => void>()
 const set = (p: Partial<Live>) => { live = { ...live, ...p }; listeners.forEach(f => f()) }
 
@@ -30,7 +30,7 @@ function connect() {
   source?.close()
   source = new EventSource('/api/stream')
   const on = <T,>(name: string, f: (d: T) => void) => source!.addEventListener(name, e => f(JSON.parse((e as MessageEvent).data)))
-  source.onopen = () => { head = new Playhead(); set({ online: true, events: [], track: [], status: null }) }
+  source.onopen = () => { head = new Playhead(); set({ online: true, events: [], track: [], status: null, wind: null }) }
   source.onerror = () => {
     if (live.online) set({ online: false })
     if (source?.readyState === EventSource.CLOSED) again = window.setTimeout(start, 1000) // for example a new team code
@@ -40,6 +40,7 @@ function connect() {
   on<Status | null>('status', status => { if (status || live.status) set({ status }) })
   on<FlightEvent>('event', e => set({ events: [...live.events, e] }))
   on<Room>('room', room => set({ room }))
+  on<Wind>('wind', wind => set({ wind: wind.at ? wind : null }))
   on<CheckStatus>('check', check => set({ check }))
 }
 

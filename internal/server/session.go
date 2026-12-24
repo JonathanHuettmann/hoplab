@@ -12,6 +12,7 @@ import (
 
 	"github.com/mainlydesign/hoplab/internal/link"
 	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/mainlydesign/hoplab/internal/wind"
 	"github.com/mainlydesign/hoplab/internal/wiring"
 )
 
@@ -29,6 +30,7 @@ type Sample struct {
 	Volts  float64            `json:"volts"`
 	Amps   float64            `json:"amps"`
 	Values map[string]float64 `json:"values,omitempty"`
+	Wind   *float64           `json:"wind,omitempty"` // m/s at the ground, real flights only
 }
 
 // session is one connection to a rocket, simulated or real.
@@ -38,10 +40,13 @@ type session struct {
 	flight   *sim.Flight
 	cancel   context.CancelFunc
 	channels []wiring.Channel
+	wind     func() wind.State // of the launch site, real rockets only
 
 	mu       sync.Mutex
 	stage    string // starting, ready, flying, finished, failed
 	launched time.Time
+	windAt   time.Time
+	windNow  *float64
 	bootT    float64
 	track    []Sample
 	first    int     // how many old samples have been dropped, real rockets can stay connected for hours
@@ -129,7 +134,17 @@ func (s *session) onSample(st link.State) {
 		s.track = append([]Sample{}, s.track[maxTrack/10:]...)
 		s.first += maxTrack / 10
 	}
-	s.track = append(s.track, Sample{t, st.Phase, st.Height, st.Climb, st.North, st.East, st.Roll, st.Pitch, st.Yaw, st.Volts, st.Amps, st.Values})
+	p := Sample{T: t, Phase: st.Phase, Height: st.Height, Climb: st.Climb, North: st.North, East: st.East, Roll: st.Roll, Pitch: st.Pitch, Yaw: st.Yaw, Volts: st.Volts, Amps: st.Amps, Values: st.Values}
+	if s.wind != nil {
+		if now := time.Now(); now.Sub(s.windAt) > 500*time.Millisecond {
+			s.windAt, s.windNow = now, nil
+			if v := s.wind(); v.Connected {
+				s.windNow = &v.Now
+			}
+		}
+		p.Wind = s.windNow
+	}
+	s.track = append(s.track, p)
 }
 
 func (s *session) onEvent(e link.Event) {
@@ -176,9 +191,10 @@ func (s *session) launch() error {
 
 // Conditions of an interactive flight.
 type Conditions struct {
-	Wind  float64 `json:"wind"`
-	Seed  uint64  `json:"seed"`
-	Fault string  `json:"fault"`
+	Wind  float64  `json:"wind"`
+	From  *float64 `json:"from"` // degrees, any direction if nil
+	Seed  uint64   `json:"seed"`
+	Fault string   `json:"fault"`
 }
 
 func (s *session) runSim(ctx context.Context) {
@@ -229,6 +245,9 @@ func conditions(c sim.Case, k Conditions) sim.Case {
 	c = c.Vary(k.Seed, 1)
 	w := math.Min(12, math.Max(0, k.Wind))
 	a := math.Atan2(c.Wind[1], c.Wind[0])
+	if k.From != nil {
+		a = (*k.From + 180) * math.Pi / 180 // the vector points where the wind blows to
+	}
 	c.Wind, c.Gust = [2]float64{w * math.Cos(a), w * math.Sin(a)}, .2*w
 	return c
 }

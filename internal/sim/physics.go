@@ -46,6 +46,9 @@ func NewCase(c rocket.Config, r rocket.Report) Case {
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
+// WindShare is the part of the wind at flight height that is left near the ground.
+func WindShare(height float64) float64 { return math.Min(1, .4+height/25) }
+
 // Vary adds random wind, manufacturing spread and model uncertainty.
 func (c Case) Vary(seed uint64, maxWind float64) Case {
 	r := rand.New(rand.NewPCG(seed, 1))
@@ -137,7 +140,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	}
 	// Wind: mean plus gusts, weaker near the ground
 	h := -b.p[2]
-	k := math.Min(1, .4+h/25)
+	k := WindShare(h)
 	for i := range b.gust {
 		b.gust[i] += -b.gust[i]*dt/1.5 + math.Sqrt(2*dt/1.5)*c.Gust*g()
 	}

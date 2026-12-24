@@ -8,6 +8,7 @@ import { moduleName } from './project'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
+import { WindPanel } from './Wind'
 
 const LIVE = ['SPOOL', 'BOOST', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND']
 
@@ -19,7 +20,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const status = useLive(l => l.status), events = useLive(l => l.events), session = useLive(l => l.session), room = useLive(l => l.room)
   const scene = useRef<RocketScene>(null)
   const live = useLive(l => l.track), [log, setLog] = useState<Sample[] | null>(null), [head, setHead] = useState(0), [count, setCount] = useState<number | null>(null), [error, setError] = useState('')
-  const [cond, setCond] = useState({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
+  const [cond, setCond] = useState<{ wind: number; fault: string; from?: number }>({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
   const [replay, setReplay] = useState<number | null>(null), [playing, setPlaying] = useState(false), [cursor, setCursor] = useState<number | null>(null)
   const mods = useMemo(() => project.payload.map(p => info.parts.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
   const stage = status?.stage, s = status?.state, real = status?.kind === 'real'
@@ -120,7 +121,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
     <section className="control">
       {!status && <><h1>{L('Startplatz', 'Launch site')}</h1>
         {room.rocket && <div className="shared"><p>{L(`Eine echte Rakete ist verbunden (${room.rocket}).`, `A real rocket is connected (${room.rocket}).`)}</p><button className="big go" onClick={() => run(() => post('watch'))}>{L('Live zusehen', 'Watch live')}</button></div>}
-        <Slider id="flywind" label={L('Wind', 'Wind')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind })} />
+        <Slider id="flywind" label={L('Wind', 'Wind')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
         <label className="field">{L('Panne üben', 'Practise a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
           {info.faults.filter(f => f.id !== 'one-dud' || project.rocket.count > 1).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Rakete auf den Startplatz stellen', 'Put the rocket on the pad')}</button>
@@ -160,6 +161,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
           {now().events.some(e => e.text === 'recording on') && <a className="button" href="/api/session/payload.csv" download>{L('Messwerte (CSV)', 'Recorded values (CSV)')}</a>}
           <button onClick={() => run(() => post('session/end'))}>{L('Abbauen', 'Pack up')}</button></div></>}
       {error && <p className="problem">{error}</p>}
+      {(!status || real) && <WindPanel lan={info.lan} use={real ? undefined : (wind, from) => setCond({ ...cond, wind, from })} />}
     </section>
 
     {status && v && <>

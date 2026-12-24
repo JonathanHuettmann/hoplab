@@ -211,3 +211,5 @@ dialog::backdrop { background: rgb(21 25 27 / .5) }
 .rule { display: grid; grid-template-columns: 1fr 88px 30px; gap: 6px; align-items: center }.rule .num-field { grid-column: 1 / -1 }
 .signal { display: grid; gap: 2px }.signal .num-field { padding-left: 50px }.signal .num-field label { font-weight: 400 }.signal .switch small { font-weight: 400 }
 input[type=text], input:not([type]) { font-weight: 400 }
+.wind { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px }.wind h2 { margin: 0; font-size: 15px }.wind .now { display: flex; align-items: center; gap: 12px }.wind .now strong { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums }.wind .now strong small { font-size: 14px; margin-left: 3px }
+.wind .now svg { width: 40px; height: 40px; flex: none }.wind .now p { margin: 0; font-variant-numeric: tabular-nums }.wind .rate { display: flex; gap: 8px; align-items: flex-start }.wind .row { display: flex; gap: 8px; flex-wrap: wrap }

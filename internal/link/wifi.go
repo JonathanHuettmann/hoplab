@@ -20,7 +20,7 @@ const WiFiPort = 14550
 
 // WiFi connects to an ESP32 with DroneBridge on the rocket, for example at 192.168.2.1.
 func WiFi(address string, event func(Event), sample func(State)) (*Link, error) {
-	to, err := rocketAddress(address)
+	to, err := LocalAddress(address, WiFiPort)
 	if err != nil {
 		return nil, err
 	}
@@ -29,9 +29,9 @@ func WiFi(address string, event func(Event), sample func(State)) (*Link, error) 
 	return open(&mav.EndpointCustomClient{Connect: d.dial, Label: "wifi"}, event, sample, true)
 }
 
-// rocketAddress accepts devices in the local network only.
-func rocketAddress(s string) (netip.AddrPort, error) {
-	host, port := strings.TrimSpace(s), WiFiPort
+// LocalAddress accepts devices in the local network only.
+func LocalAddress(s string, port int) (netip.AddrPort, error) {
+	host := strings.TrimSpace(s)
 	if h, p, err := net.SplitHostPort(host); err == nil {
 		n, err := strconv.ParseUint(p, 10, 16)
 		if err != nil || n == 0 {

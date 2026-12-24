@@ -14,6 +14,7 @@ hoplab sim -n 100          # 100 test flights with random wind, sensor errors an
 hoplab sim -n 20 -faults   # 20 flights for every failure case
 hoplab sim -h              # all options
 hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
+hoplab wind                # pretend to be a wind sensor
 ```
 
 Build it yourself with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
@@ -44,6 +45,8 @@ Drop a file into Build, "Import parts":
 
 `hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
 
+A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a second: `wind=3.4 dir=270`.
+
 ## How it is built
 
 | Folder | Content |
@@ -52,6 +55,7 @@ Drop a file into Build, "Import parts":
 | `internal/sim` | flight model, ArduPilot simulator, batch flights, failure cases |
 | `internal/onboard` | flight script and parameters that run on the flight controller |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
+| `internal/wind` | wind sensor at the launch site |
 | `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |
 | `internal/server` | local web server, reachable from this computer only |
 | `parts` | the part format, import and the built-in parts |

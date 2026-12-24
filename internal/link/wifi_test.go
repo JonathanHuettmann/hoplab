@@ -16,7 +16,7 @@ import (
 func TestAddress(t *testing.T) {
 	for s, ok := range map[string]bool{"192.168.2.1": true, " 10.0.0.5:14555 ": true, "127.0.0.1": true, "100.92.1.2": true, "169.254.3.4": true,
 		"": false, "8.8.8.8": false, "192.168.2.1:0": false, "192.168.2.1:99999": false, "::1": false, "0.0.0.0": false, "239.1.1.1": false, "no.such.host.invalid": false} {
-		if a, err := rocketAddress(s); (err == nil) != ok {
+		if a, err := LocalAddress(s, WiFiPort); (err == nil) != ok {
 			t.Errorf("%q: %v %v", s, a, err)
 		}
 	}

@@ -48,6 +48,8 @@ export type Status = {
 }
 /** The real rocket is shared by all computers that use this HopLab */
 export type Room = { rocket: string; watchers: number; saves: number }
+/** Wind sensor at the launch site, speeds in m/s */
+export type Wind = { at: string; connected: boolean; now: number; mean: number; gust: number; from: number | null; aloft: number; level: '' | 'good' | 'warn' | 'bad'; seconds: number; error: string }
 /** One version of a project on the HopLab computer */
 export type Saved = { id: string; rev: number; name: string; by: string; time: string; project?: Project }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }
