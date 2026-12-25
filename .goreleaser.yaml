@@ -60,4 +60,4 @@ checksum: {name_template: checksums.txt}
 changelog: {use: git, sort: asc}
 release:
   draft: true  # somebody reads and publishes it by hand
-  prerelease: auto
+  prerelease: true  # every version is a preview until the first real rocket has landed

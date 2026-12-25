@@ -10,7 +10,11 @@
   $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'amd64' }
   $version = $env:HOPLAB_VERSION
   if (-not $version) {
-    $version = (Invoke-RestMethod 'https://api.github.com/repos/JonathanHuettmann/hoplab/releases/latest').tag_name.TrimStart('v')
+    # GitHub leaves previews out of "latest": then take the newest preview
+    $api = 'https://api.github.com/repos/JonathanHuettmann/hoplab/releases'
+    try { $tag = (Invoke-RestMethod "$api/latest").tag_name } catch { $tag = @(Invoke-RestMethod "$api`?per_page=1" | ForEach-Object { $_ })[0].tag_name }
+    if (-not $tag) { throw "HopLab: no release found at $repo" }
+    $version = $tag.TrimStart('v')
   }
   $from = if ($env:HOPLAB_DOWNLOAD) { $env:HOPLAB_DOWNLOAD } else { "$repo/releases/download/v$version" }
   $file = "hoplab_${version}_windows_$arch.zip"

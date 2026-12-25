@@ -19,6 +19,10 @@ install() {
     # .../releases/latest leads to .../releases/tag/v1.2.3
     version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest") || fail "no release found at $repo"
     version=${version##*/v}
+    # GitHub leaves previews out of "latest": then take the newest preview
+    case $version in [0-9]*.[0-9]*) ;; *)
+      version=$(curl -fsSL "https://api.github.com/repos/${repo#https://github.com/}/releases?per_page=1" | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p') || version= ;;
+    esac
   fi
   case $version in [0-9]*.[0-9]*) ;; *) fail "no release found at $repo" ;; esac
   from=${HOPLAB_DOWNLOAD:-$repo/releases/download/v$version}

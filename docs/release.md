@@ -4,7 +4,7 @@
 
 1. All checks of `main` are green. Start the workflow "HopLab" once by hand: it also tests macOS, Windows, all sensors, the packages and both installers.
 2. Bring the results and dates in `README.md` up to date.
-3. `git tag v0.1.0 && git push origin v0.1.0`. The workflow "Release" builds the simulator for macOS and Linux on ARM, flies with it, builds all packages and creates a **draft**.
+3. `git tag v0.1.0 && git push origin v0.1.0`. The workflow "Release" builds the simulator for macOS and Linux on ARM, flies with it, builds all packages and creates a **draft**, marked as a preview.
 4. Read the draft on GitHub, try one package, publish. From then on `install.sh` and `install.ps1` install this version.
 5. Homebrew: copy `hoplab.rb` from the artifact `homebrew-and-winget` into `Formula/` of the repository `JonathanHuettmann/homebrew-tap`. Then `brew install JonathanHuettmann/tap/hoplab` works.
 6. winget: send the three files as a pull request to `microsoft/winget-pkgs`. Microsoft checks every version.
@@ -33,4 +33,4 @@ Once. Everything that has been public for a moment has to be treated as public f
 
 ## Website
 
-The website in `site` links to this repository, so it goes online after the repository is public. Then set its address as the homepage of the repository on GitHub and submit `sitemap.xml` in the search consoles.
+The website in `site` is online at https://hoplab.space, hosted on Railway. After a change run `railway up` in `site`. Still to do: submit `sitemap.xml` in the search consoles.

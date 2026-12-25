@@ -20,7 +20,7 @@ Two ways to use it:
 
 ## Install
 
-There is no public release yet. These commands work from the first one on. They install for your user only, without administrator rights, and update when you run them again.
+HopLab is an early preview, so expect rough edges. These commands install the newest version for your user only, without administrator rights, and update it when you run them again.
 
 **Linux and macOS**
 
