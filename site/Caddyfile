@@ -4,6 +4,9 @@
 	auto_https off
 }
 :{$PORT:8080} {
+	# One public address: every other name leads there
+	@other host www.hoplab.space hoplab-rocketry.org www.hoplab-rocketry.org
+	redir @other https://hoplab.space{uri} 301
 	root * /srv
 	encode zstd gzip
 	header {

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 const here = new URL('.', import.meta.url), at = p => new URL(p, here)
-const SITE = (process.env.SITE_URL || 'https://hoplab.up.railway.app').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/JonathanHuettmann/hoplab'
+const SITE = (process.env.SITE_URL || 'https://hoplab.space').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/JonathanHuettmann/hoplab'
 const DOCS = REPO + '/blob/main/docs/', MAKER = { name: 'mainly.design GmbH', url: 'https://www.mainly.design', imprint: 'https://www.mainly.design/impressum' }
 const UPDATED = '2026-12-25', BURN = 2.2 // s, the solid motor of the flight in flight.json
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
