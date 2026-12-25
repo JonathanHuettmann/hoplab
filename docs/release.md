@@ -23,7 +23,7 @@ Once, in this order. Everything that has been public for a moment has to be trea
 
 - [ ] Name confirmed. "HopLab" stays the working title for now. A web search found no active trademark, only an expired one in the USA and an inactive one in Canada, plus a US software company called "Hop Labs". The usual domains are taken. Still to do by hand: DPMAregister (Germany, EU, international) in classes 9, 28 and 42
 - [x] Commit history stays, the e-mail address of the author may be public
-- [ ] An old thrust curve without a clear licence is still in the history (`parts/e20`, replaced in e207d74). Remove it there or accept it
+- [x] The old thrust curve without a clear licence (`parts/e20`) is gone from the history
 - [ ] Licences confirmed by the people who own the project, see `README.md`
 - [ ] Results of the first real sensor board and the first printed deck in the documents
 - [ ] In the settings of the repository: private vulnerability reporting on, `main` protected, Discussions on if somebody answers there
