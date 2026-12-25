@@ -25,6 +25,8 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700 }
 .hero, .wide { position: relative; display: grid; overflow: hidden; background: #000 }
 .hero { height: calc(100svh - 64px); min-height: 600px; max-height: 1100px }
 .hero > video, .wide > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+/* The rocket flies in the middle of the film: move it out from behind the text */
+.hero > video { left: 19%; -webkit-mask-image: linear-gradient(90deg, #0000, #000 34%); mask-image: linear-gradient(90deg, #0000, #000 34%) }
 .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #000000b8, #0000 58%), linear-gradient(0deg, #000, #0000 22%) }
 .say { position: relative; z-index: 1; padding-inline: var(--gut) }
 .hero .say { align-self: center; max-width: calc(var(--gut) + 720px); padding-right: 20px }
@@ -66,8 +68,8 @@ footer.band { display: flex; flex-wrap: wrap; justify-content: space-between; ga
 @media (max-width: 1100px) { .phases { grid-template-columns: repeat(3, 1fr) }
   .parts { padding-block: 0; margin-inline: 0; margin-top: 36px }.parts ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; margin-top: 28px }.parts li { position: static; height: auto; white-space: normal; border-left: 0; border-top: 2px solid var(--rule); padding: 8px 0 0 } }
 @media (max-width: 900px) { .duo, .flip, .sheet, .state, .faq { grid-template-columns: 1fr }.flip > div { order: 0 }.steps { grid-template-columns: 1fr 1fr }
-  .hero > video { object-position: 72% 50% }.hero { max-height: none; height: auto; min-height: calc(100svh - 64px) }.hero .say { align-self: end; padding: 46vh var(--gut) 84px }.hero::after { background: linear-gradient(0deg, #000, #000000c0 45%, #0000 72%) }
+  .hero > video { left: 0; height: 74%; object-position: 52% 50%; -webkit-mask-image: linear-gradient(0deg, #0000, #000 38%); mask-image: linear-gradient(0deg, #0000, #000 38%) }.hero { max-height: none; height: auto; min-height: calc(100svh - 64px) }.hero .say { align-self: end; padding: 46vh var(--gut) 84px }.hero::after { background: linear-gradient(0deg, #000 20%, #000000a0 42%, #0000 60%) }
   .wide { min-height: 0 }.wide > img { position: static; height: auto; aspect-ratio: 1; object-position: 68% 50% }.wide.right > img { object-position: 20% 50% }.wide .say, .wide.right .say { width: 100%; padding: 28px var(--gut) 40px; justify-self: start }.wide::after, .wide.right::after { display: none } }
-@media (max-width: 640px) { .top nav a:not(.git) { display: none }.phases, .steps, .parts ol { grid-template-columns: 1fr 1fr; gap: 24px 18px }.phases p, .steps p { font-size: 15px }.specs div { gap: 16px }.go .button { flex: 1 0 auto } }
+@media (max-width: 640px) { .hero > video { height: 62% }.top nav a:not(.git) { display: none }.phases, .steps, .parts ol { grid-template-columns: 1fr 1fr; gap: 24px 18px }.phases p, .steps p { font-size: 15px }.specs div { gap: 16px }.go .button { flex: 1 0 auto } }
 @media (max-width: 420px) { .steps { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

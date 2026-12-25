@@ -10,7 +10,7 @@ SITE_URL=https://example.org node site/build.mjs   # with another public address
 - `build.mjs`: texts and structure. `style.css`: the look. `site.js`: pause button and the film with sound.
 - `flight.json`: height of one simulated flight, exported from HopLab with "Flight data (CSV)".
 - `static/`: font (Archivo, OFL), logo, screenshots, and **computer renderings** of the rocket made with generative AI from our design (pictures: Nano Banana, video: Seedance, both through Higgsfield). They show how the rocket should look, not a real one, and the page has to keep saying so.
-- `static/sim-*.mp4`: the flight from `flight.json` in HopLab's own 3D view, with the rendering laid over it. Camera and timing were matched by hand, the rendering was not made from the simulation.
+- `static/flight-*.mp4` and `static/sim-*.mp4`: the flight from `flight.json`. A camera path through HopLab's own 3D view, driven by the simulated flight, was the template for the generated video, so both line up frame by frame. Some stretches run faster than real time. Sound: mixed by us from two CC0 recordings on Freesound, [FPV Drone Flight 3](https://freesound.org/people/qubodup/sounds/854466/) by qubodup and [hobby rocket blastoff](https://freesound.org/people/reg7783/sounds/730041/) by reg7783.
 - `static/share.jpg`: preview for social media. After changing the headline, run `node site/build.mjs --share`, open `share.html` at 1200 x 630 and save the picture.
 - `Dockerfile` and `Caddyfile`: for hosting, for example on Railway with `site` as the root directory. Set `SITE_URL` there.
 

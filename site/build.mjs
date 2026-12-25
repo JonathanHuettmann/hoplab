@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 const here = new URL('.', import.meta.url), at = p => new URL(p, here)
 const SITE = (process.env.SITE_URL || 'https://hoplab.space').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/JonathanHuettmann/hoplab'
 const DOCS = REPO + '/blob/main/docs/', MAKER = { name: 'mainly.design GmbH', url: 'https://www.mainly.design', imprint: 'https://www.mainly.design/impressum' }
-const UPDATED = '2026-12-25', BURN = 2.2 // s, the solid motor of the flight in flight.json
+const UPDATED = '2026-12-25', BURNS = [[0, 2], [4.8, 6.3]] // s, the two motor pairs of the flight in flight.json
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const TITLE = 'HopLab: open-source rocket that lands itself'
 const ABOUT = 'Open-source model rocket for universities, labs and makers. Climbs on a solid motor, lands on four propellers. Free software, STL files and plans.'
@@ -16,14 +16,14 @@ const specs = rows => `<dl class="specs">${rows.map(([a, b]) => `<div><dt>${a}</
 const list = (items, c = '') => `<ul class="list ${c}">${items.map(i => `<li>${i}</li>`).join('')}</ul>`
 const picture = (name, widths, w, h, alt, sizes, more = 'loading="lazy"') => `<img src="/${name}-${widths[1] ?? widths[0]}.webp" srcset="${widths.map(x => `/${name}-${x}.webp ${x}w`).join(', ')}" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" decoding="async" ${more}>`
 
-// The curve: -0.5 to 16.5 s and 0 to 38 m, stretched to the size of its box
-const { points } = JSON.parse(readFileSync(at('flight.json'))), W = 1000, H = 400, T0 = -0.5, T1 = 16.5, TOP = 38
+// The curve: -1 to 34 s and 0 to 180 m, stretched to the size of its box
+const { points } = JSON.parse(readFileSync(at('flight.json'))), W = 1000, H = 400, T0 = -1, T1 = 34, TOP = 180
 const x = t => (t - T0) / (T1 - T0) * W, y = h => H - h / TOP * H
 const line = p => p.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join('')
 const height = t => { const i = Math.max(1, points.findIndex(p => p[0] >= t)), [a, h] = points[i - 1], [b, k] = points[i]; return h + (k - h) * (t - a) / (b - a) }
-const cut = points.findIndex(p => p[0] >= BURN), ticks = [10, 20, 30]
-const PHASES = [[0, '0 s', 'Ignition', 'Propellers first, then the solid motor.'], [2.2, '2.2 s', 'Burnout', 'From here on the propellers do all the work.'], [4.3, '4.3 s', 'Apogee', '32 m above the pad, still upright.'], [7.1, '7 s', 'Braking', 'At 16 m the propellers catch the fall.'], [14.8, '15 s', 'Touchdown', 'Four feet on the ground at 0.5 m/s.']]
-const chart = `<div class="chart" role="img" aria-label="Height over time: the rocket climbs to 32 metres in 4.3 seconds, brakes from 16 metres on and stands on the ground after 15 seconds."><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="${ticks.map(h => `M0 ${y(h).toFixed(1)}H${W}`).join('')}"/><path class="air" d="${line(points.slice(cut))}"/><path class="fire" d="${line(points.slice(0, cut + 1))}"/><path class="ground" d="M0 ${H}H${W}"/></svg>
+const ticks = [50, 100, 150], burn = BURNS.map(([a, b]) => line([[a, height(a)], ...points.filter(p => p[0] > a && p[0] < b), [b, height(b)]])).join('')
+const PHASES = [[0, '0 s', 'First pair', 'Propellers first, then two solid motors at once.'], [4.8, '4.8 s', 'Second pair', 'Two more motors light at 68 m, still climbing.'], [11, '11 s', 'Apogee', '155 m above the pad, still upright.'], [20, '20 s', 'Braking', 'Falling at 72 km/h. At 42 m the propellers catch it.'], [31.1, '31 s', 'Touchdown', 'Four feet on the ground at 0.5 m/s.']]
+const chart = `<div class="chart" role="img" aria-label="Height over time: the rocket climbs to 155 metres in 11 seconds on two pairs of solid motors, brakes from 42 metres on and stands on the ground after 31 seconds."><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="${ticks.map(h => `M0 ${y(h).toFixed(1)}H${W}`).join('')}"/><path class="air" d="${line(points)}"/><path class="fire" d="${burn}"/><path class="ground" d="M0 ${H}H${W}"/></svg>
 ${ticks.map(h => `<span class="tick" style="top:${(y(h) / H * 100).toFixed(2)}%">${h} m</span>`).join('')}${PHASES.map(([t]) => `<i style="left:${(x(t) / W * 100).toFixed(2)}%;top:${(y(height(t)) / H * 100).toFixed(2)}%"></i>`).join('')}</div>`
 
 // Labels of the exploded view: position in the picture, side, name, detail
@@ -31,6 +31,9 @@ const PARTS = [[.085, .37, 'up', 'Nose cone', '3D-printed'], [.2, .6, 'down', 'P
 
 const css = readFileSync(at('style.css'), 'utf8'), js = readFileSync(at('site.js'), 'utf8')
 const tag = s => createHash('sha256').update(s).digest('hex').slice(0, 8), CSS = `style.${tag(css)}.css`, JS = `site.${tag(js)}.js`
+
+// Films and posters are cached for a week, so a new version gets a new address
+const media = html => html.replace(/"\/((?:flight|sim)-[\w-]+\.(?:mp4|webp))"/g, (_, f) => `"/${f}?v=${tag(readFileSync(at('static/' + f)))}"`)
 
 const shell = ({ path, title, about, head = '', body, c = '' }) => `<!DOCTYPE html>
 <html lang="en">
@@ -69,24 +72,24 @@ const FAQ = [
 const half = '(max-width: 900px) 100vw, 60vw'
 
 const home = shell({ path: '/', title: TITLE, about: ABOUT, head: `
-<link rel="preload" as="image" href="/pad-1920.webp" imagesrcset="/pad-960.webp 960w, /pad-1920.webp 1920w" imagesizes="100vw">
+<link rel="preload" as="image" href="/flight-poster.webp">
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script src="/${JS}" defer></script>`, body: `
-<section class="hero"><video id="loop" poster="/pad-1920.webp" muted autoplay loop playsinline preload="metadata" aria-label="Rendering: the rocket lifts off from a salt flat, flies and lands on its legs"><source src="/flight-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/flight-1080.mp4" type="video/mp4"></video>
+<section class="hero"><video id="loop" poster="/flight-poster.webp" muted autoplay loop playsinline preload="metadata" aria-label="Rendering: the rocket lifts off from a salt flat, climbs on two pairs of motors, falls and lands on its legs"><source src="/flight-tall.mp4" type="video/mp4" media="(max-width: 900px) and (orientation: portrait)"><source src="/flight-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/flight-1080.mp4" type="video/mp4"></video>
 <div class="say"><h1>HopLab <span>Open-source rocket that lands itself</span></h1><p class="lead">Up on a solid motor. Down on four propellers. Open software, open hardware and open data for universities, labs and makers.</p>
 <p class="go"><a class="button" href="${REPO}">View on GitHub</a><button class="button plain" id="watch" type="button">Watch with sound</button></p><p class="stage">In development. The video is a rendering. The rocket lands in simulation and has not flown for real yet.</p></div><button id="pause" type="button" aria-label="Pause the video">Pause</button></section>
-<dialog id="film" aria-label="Flight video"><form method="dialog"><button class="button" type="submit">Close</button></form><video controls playsinline preload="none" poster="/pad-1920.webp" src="/flight-sound.mp4"></video></dialog>
+<dialog id="film" aria-label="Flight video"><form method="dialog"><button class="button" type="submit">Close</button></form><video controls playsinline preload="none" poster="/flight-poster.webp" src="/flight-sound.mp4"></video></dialog>
 
 <section class="band duo" id="rocket"><div><h2>HopLab overview</h2><p>HopLab is a reusable model rocket and the laboratory that belongs to it. One commercial solid motor lifts it off the ground. Four electric propellers keep it upright, slow it down and set it on its legs, ready for the next battery and the next motor.</p>
-${specs([['Height', '91 cm'], ['Diameter', '70 mm'], ['Lift-off mass', '1.07 kg'], ['Payload', '100 g'], ['Peak height', '33 m*'], ['Top speed', '49 km/h*'], ['Touchdown', '0.5 m/s*']])}<p class="note">* Median of simulated flights on one Klima D9-P in wind up to 6 m/s. Thrust and drag are assumed until our test bench has run.</p></div>
+${specs([['Height', '91 cm'], ['Diameter', '70 mm'], ['Lift-off mass', '1.07 kg'], ['Payload', '100 g'], ['Peak height', '33 m*'], ['With two motor pairs', '160 m*'], ['Top speed', '49 km/h*'], ['Touchdown', '0.5 m/s*']])}<p class="note">* Medians of simulated flights on one Klima D9-P, or two pairs of them, in wind up to 6 m/s. Thrust and drag are assumed until our test bench has run.</p></div>
 ${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket on black: red nose cone, amber payload bay, white body, four propellers and four legs', '(max-width: 900px) 100vw, 50vw')}</section>
 
 <section class="wide left">${picture('launch', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket lifts off on the flame of a small solid motor, above a salt flat at dusk', '100vw')}<div class="say"><h2>Up on fire</h2><p>A small solid motor from the hobby shop does the climb. The propellers spin up first and push along, so the rocket is steered from the first centimetre.</p>${specs([['Motors', '1 to 3, or 2 + 2 in series'], ['Size', '18 or 24 mm'], ['Peak height, 2 + 2', '160 m, simulated']])}</div></section>
 
 <section class="wide right">${picture('landing', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket just above the salt, held by its propellers, without a flame', '100vw')}<div class="say"><h2>Down on propellers</h2><p>No flame, no luck, no perfect timing. The propellers brake, hover and correct until all four feet stand. If one of them fails, a parachute opens.</p>${specs([['Simulated landings', '100 of 100'], ['Propeller failure', 'Parachute, 5.4 m/s'], ['Landing control', 'On board']])}</div></section>
 
-<section class="band"><h2>15 seconds</h2><p class="intro">One simulated flight, second by second, calculated with the original ArduPilot flight software.</p>
-<figure class="sim"><video controls muted loop playsinline preload="none" width="1920" height="1080" poster="/sim-poster.webp" aria-label="The simulated flight in HopLab next to the computer rendering, divided by a moving line"><source src="/sim-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/sim-1080.mp4" type="video/mp4"></video><figcaption>Left the flight in HopLab, right the rendering. Height and speed come from the simulation. We matched camera and timing by hand.</figcaption></figure>${chart}
-<p class="key"><span class="fire">Solid motor</span><span class="air">Propellers only</span></p><ol class="phases">${PHASES.map(([, t, n, s]) => `<li><b>${t}</b><h3>${n}</h3><p>${s}</p></li>`).join('')}</ol></section>
+<section class="band"><h2>155 metres up. Four feet down.</h2><p class="intro">One simulated flight on two pairs of solid motors, calculated with the original ArduPilot flight software.</p>
+<figure class="sim"><video controls muted loop playsinline preload="none" width="1920" height="1080" poster="/sim-poster.webp" aria-label="The simulated flight in HopLab next to the computer rendering, divided by a moving line"><source src="/sim-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/sim-1080.mp4" type="video/mp4"></video><figcaption>Left the flight in HopLab, right a computer rendering made from exactly this flight. Height and speed come from the simulation. The film shortens the 31 seconds to 22.</figcaption></figure>${chart}
+<p class="key"><span class="fire">Solid motors</span><span class="air">Propellers only</span></p><ol class="phases">${PHASES.map(([, t, n, s]) => `<li><b>${t}</b><h3>${n}</h3><p>${s}</p></li>`).join('')}</ol></section>
 
 <section class="band"><h2>Every part is open</h2><p class="intro">Print it, buy it or replace it. HopLab writes STL files, a shopping list and building steps for exactly the rocket you designed.</p>
 <div class="parts">${picture('parts', [900, 1800, 2600], 2600, 731, 'Rendering of all parts of the rocket floating apart along one axis', '100vw')}<ol>${PARTS.map(([px, py, side, n, d]) => `<li class="${side}" style="--x:${px};--y:${side === 'up' ? py : +(1 - py).toFixed(3)}"><b>${n}</b><span>${d}</span></li>`).join('')}</ol></div></section>
@@ -114,7 +117,7 @@ ${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket o
 
 const privacy = shell({ path: '/privacy/', title: 'Privacy | HopLab', about: 'How this website handles data: no cookies, no analytics, nothing from other providers.', c: 'plain', body: `<section class="band text"><h1>Privacy</h1>${['This website sets no cookies, uses no analytics and loads nothing from other providers.', 'When you open a page, the hosting provider Railway (Railway Corporation, USA) processes your IP address, the time and the address of the page to deliver it and to keep the service secure (Art. 6 (1) f GDPR).', 'Links lead to GitHub and to the website of mainly.design. Their own privacy policies apply there.', 'You have the right to access, correction, deletion, restriction and objection, and to complain to a data protection authority.', `Responsible: mainly.design GmbH, Heibach 2, 51789 Lindlar, Germany. Contact and further details are in the <a href="${MAKER.imprint}">imprint</a>.`].map(p => `<p>${p}</p>`).join('')}</section>` })
 
-const out = (p, s) => { const u = at('dist/' + p); mkdirSync(new URL('.', u), { recursive: true }); writeFileSync(u, s) }
+const out = (p, s) => { const u = at('dist/' + p); mkdirSync(new URL('.', u), { recursive: true }); writeFileSync(u, p.endsWith('.html') ? media(s) : s) }
 rmSync(at('dist'), { recursive: true, force: true }); cpSync(at('static'), at('dist'), { recursive: true })
 out(CSS, css); out(JS, js); out('index.html', home); out('privacy/index.html', privacy)
 out('404.html', shell({ path: '/404', title: 'Page not found | HopLab', about: 'This page does not exist.', c: 'plain', head: '\n<meta name="robots" content="noindex">', body: '<section class="band text"><h1>Nothing landed here</h1><p><a href="/">Back to the start</a></p></section>' }))
