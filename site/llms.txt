@@ -32,7 +32,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - [Overview](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/README.md): what works, results, limits
 - [Rules for agents](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/AGENTS.md): commands, folders, rules
 - [Contributing](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/CONTRIBUTING.md): first tasks, how to build and test
-- [Roadmap](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/ROADMAP.md): next steps, where help is wanted
+- [Roadmap](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/ROADMAP.md): the common goal (an open, scalable rocket that takes payloads high, lands by itself and flies again), next steps, where help is wanted
 - [Part format](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part-format.md): open format for rocket parts, with a [JSON schema](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part.schema.json)
 - [Satellites](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/satellites.md): what fits into the bay
 - [Measure](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/measure.md): sensor lab and file format

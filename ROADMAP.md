@@ -2,6 +2,19 @@
 
 What exists, what comes next and where help is most useful. Four words matter here: **simulated, printed, measured, flown**. Until now HopLab has been simulated only.
 
+## Our common goal
+
+**An open, scalable rocket that takes payloads high, releases them or measures on the way, lands by itself and flies again.** Sensors, satellites and software stay the same while the rocket grows. Each step has to be useful by itself, and the next one starts only when the one before has flown safely.
+
+| Height | What it is good for | What it takes |
+|---|---|---|
+| 30 to 160 m | teaching, testing sensors and landing software | the rocket of today, simulated |
+| 300 m to 1 km | air profiles, release of can satellites | a stronger ready-made solid motor, a release mechanism, a new flight program |
+| 3 km | student competitions such as [EuRoC](https://euroc.pt), which also allow ready-made motors | a new, larger rocket, a launch site, licences |
+| 9 km and more | long term: weather, clouds, high-speed tests | drag brakes before the landing, more partners |
+
+Heights from 300 m on are goals, not results. Solid motors are always bought ready-made. This project does not mix propellant. Permits and licences come before every flight, and [real launches stay disabled](docs/launch.md) until a step is ready.
+
 ## Works today, simulated
 
 - Flight program, simulator, failure tests, and the way from the 3D model to printed parts, shopping list and building steps
