@@ -1,0 +1,25 @@
+# Serves site/dist. Railway passes the port.
+{
+	admin off
+	auto_https off
+}
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+	header {
+		Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security max-age=31536000
+		-Server
+	}
+	@pages path / */ *.html *.xml *.txt
+	header @pages Cache-Control "public, max-age=300"
+	@files path *.css *.woff2 *.webp *.svg *.png
+	header @files Cache-Control "public, max-age=604800"
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

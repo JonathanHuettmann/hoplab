@@ -29,3 +29,7 @@ Once, in this order. Everything that has been public for a moment has to be trea
 - [ ] In the settings of the repository: private vulnerability reporting on, `main` protected, Discussions on if somebody answers there
 - [ ] Repository public, first release published, the install commands tried on a fresh computer
 - [ ] For a DOI: switch the repository on in Zenodo **before** the first release. Add the DOI to `CITATION.cff`
+
+## Website
+
+The website in `site` links to this repository, so it goes online after the repository is public. Then set its address as the homepage of the repository on GitHub and submit `sitemap.xml` in the search consoles.
