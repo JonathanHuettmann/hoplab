@@ -28,7 +28,7 @@ Once. Everything that has been public for a moment has to be treated as public f
 - [ ] Results of the first real sensor board and the first printed deck in the documents
 - [ ] In the settings of the repository: private vulnerability reporting on, `main` protected, Discussions on if somebody answers there
 - [x] Repository public, in a fresh repository without leftovers of the old history
-- [ ] First release published, the install commands tried on a fresh computer
+- [x] First release published (v0.1.0, preview), the install commands tried on fresh computers
 - [ ] For a DOI: switch the repository on in Zenodo **before** the first release. Add the DOI to `CITATION.cff`
 
 ## Website
