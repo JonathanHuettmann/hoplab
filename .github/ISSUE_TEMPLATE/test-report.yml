@@ -8,4 +8,4 @@ body:
     attributes: {label: Result, description: "Measured values with units, how you measured, what broke. Attach recordings and photos."}
     validations: {required: true}
   - type: input
-    attributes: {label: Version, placeholder: hoplab 0.1.0}
+    attributes: {label: Version, placeholder: hoplab 0.2.0}

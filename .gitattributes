@@ -1,0 +1,4 @@
+# The same line endings on every system, so that embedded files and tests do not differ on Windows
+* text=auto eol=lf
+# Motor files stay exactly as their authors published them
+*.eng -text
