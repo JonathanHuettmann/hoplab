@@ -1,0 +1,12 @@
+Install HopLab on this computer and get it running for me. HopLab is an open-source control centre for a model rocket that lands itself. It runs locally and opens in the browser. Source: https://github.com/JonathanHuettmann/hoplab
+
+1. Check the operating system and processor. Then fetch the installer, read it, and tell me in one sentence what it does:
+   Linux, macOS: https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh
+   Windows: https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1
+2. Run it with sh or PowerShell. It installs for my user only. Do not use sudo or administrator rights.
+3. Check it with "hoplab -version". If the command is not found, use the full path the installer printed.
+4. On Linux and on Macs with Apple silicon, also run "hoplab sim -n 3". It should report "3 of 3 landed". On Windows skip this, there is no simulator yet.
+5. Start "hoplab" in the background and keep it running. Check that http://localhost:8711 answers, then tell me to open it.
+6. If something fails, find the cause and fix it, but ask me before you change anything outside of HopLab. If it is a bug in HopLab, write a report with version, system and error message that I can post at https://github.com/JonathanHuettmann/hoplab/issues
+
+At the end tell me briefly what works, how I start and stop HopLab, how I remove it, and two things I should try first.

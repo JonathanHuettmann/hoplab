@@ -29,7 +29,7 @@ ${ticks.map(h => `<span class="tick" style="top:${(y(h) / H * 100).toFixed(2)}%"
 // Labels of the exploded view: position in the picture, side, name, detail
 const PARTS = [[.085, .37, 'up', 'Nose cone', '3D-printed'], [.2, .6, 'down', 'Payload bay', '100 g, 85 mm'], [.29, .4, 'up', 'Parachute', 'For emergencies'], [.45, .59, 'down', 'Body tube', '70 mm'], [.605, .57, 'down', 'Battery', '4S 1500 mAh'], [.657, .42, 'up', 'Flight controller', 'ArduPilot'], [.695, .62, 'down', 'Propulsion ring', '4 x 5.1 inch'], [.775, .43, 'up', 'Solid motor', '18 or 24 mm'], [.885, .3, 'up', 'Legs', 'With dampers']]
 
-const css = readFileSync(at('style.css'), 'utf8'), js = readFileSync(at('site.js'), 'utf8')
+const css = readFileSync(at('style.css'), 'utf8'), js = readFileSync(at('site.js'), 'utf8'), PROMPT = readFileSync(at('install-prompt.txt'), 'utf8').trim()
 const tag = s => createHash('sha256').update(s).digest('hex').slice(0, 8), CSS = `style.${tag(css)}.css`, JS = `site.${tag(js)}.js`
 
 // Films and posters are cached for a week, so a new version gets a new address
@@ -50,7 +50,7 @@ const shell = ({ path, title, about, head = '', body, c = '' }) => `<!DOCTYPE ht
 </head>
 <body${c && ` class="${c}"`}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><a href="/"><img src="/logo-on-dark.svg" alt="HopLab" width="140" height="32"></a><nav><a href="/#rocket">Rocket</a><a href="/#software">Software</a><a href="/#lab">Lab</a><a href="/#specs">Tech specs</a><a class="git" href="${REPO}">GitHub</a></nav></header>
+<header class="top"><a href="/"><img src="/logo-on-dark.svg" alt="HopLab" width="140" height="32"></a><nav><a href="/#rocket">Rocket</a><a href="/#software">Software</a><a href="/#lab">Lab</a><a href="/#specs">Tech specs</a><a href="/#install">Install</a><a class="git" href="${REPO}">GitHub</a></nav></header>
 <main id="main">${body}</main>
 <footer class="band"><p>HopLab is a project by <a href="${MAKER.url}">${MAKER.name}</a>.<br>Pictures and video of the rocket are computer renderings.</p><nav><a href="${REPO}">GitHub</a><a href="${DOCS}part-format.md">Part format</a><a href="${REPO}/blob/main/CONTRIBUTING.md">Contribute</a><a href="${MAKER.imprint}">Imprint</a><a href="/privacy/">Privacy</a></nav></footer>
 </body>
@@ -110,6 +110,9 @@ ${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket o
 <div><h3>Software</h3>${specs([['Systems', 'Linux and macOS, Windows without simulator'], ['Interface', 'Browser, English and German'], ['Team', 'Local network with team code'], ['Simulator', 'ArduPilot with our own flight model']])}</div></div></section>
 
 <section class="band line"><h2>Current status</h2><p class="intro">What works, and what does not yet.</p><div class="state"><div><h3>Works today</h3>${list(['100 of 100 simulated flights landed, in wind up to 6 m/s and with sensor errors', 'Build, wire, check and make, all in the browser', 'Live data through a real ESP32, sent by a simulated rocket', 'HopLab tested on Linux and macOS'], 'yes')}</div><div><h3>Up next</h3>${list(['Measure real thrust on a test bench', 'Print and assemble the first airframe', 'Hover on a tether, then land without a solid motor', 'First launch. Until then the program blocks real launches'], 'no')}</div></div></section>
+
+<section class="band line" id="install"><h2>Let your AI install it</h2><p class="intro">Paste this into an AI assistant that can run commands on your computer, such as Claude Code, Codex or Gemini CLI. It installs HopLab, checks it and opens it.</p>
+<div class="prompt"><button class="button" id="copy" type="button" hidden>Copy prompt</button><pre id="prompt" tabindex="0" aria-label="Prompt for your AI assistant">${esc(PROMPT)}</pre></div><p class="more"><a href="${REPO}#install">Install it yourself with one command</a></p><p class="more"><a href="${REPO}/blob/main/CONTRIBUTING.md#start-with-your-ai">Prompt for contributors</a></p></section>
 
 <section class="band line"><h2>Open, down to the last screw</h2><p class="intro">Use it, change it, build it, sell it. If you pass on a changed version of the software or hardware, you share your changes under the same licence.</p>${specs([['Software', 'GPL 3.0'], ['Printed parts and plans', 'CERN-OHL-S 2.0'], ['Documentation', 'CC BY 4.0'], ['Parts library', 'CC0']])}<p class="intro">Write a sensor driver, add a part, test HopLab on your computer or bring it into your course.</p><p class="go"><a class="button" href="${REPO}">View on GitHub</a><a class="button plain" href="${REPO}/blob/main/CONTRIBUTING.md">How to contribute</a></p></section>
 

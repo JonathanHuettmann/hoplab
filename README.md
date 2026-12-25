@@ -34,6 +34,8 @@ curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/insta
 irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
 ```
 
+**With an AI assistant:** copy the prompt from [hoplab.space](https://hoplab.space/#install). It installs HopLab, checks it and opens it.
+
 Or download a package for your system from the releases: `.tar.gz`, `.zip`, `.deb` or `.rpm`.
 
 **From source**, with Go 1.21 or newer (it fetches the version it needs) and Node 20 or newer:
@@ -140,7 +142,7 @@ the parachute are assumptions until the test bench has run. Simulated GPS is mor
 
 ## Take part
 
-Parts you measured, printed pieces that did not fit, sensors you tried: all of it helps. [How to contribute](CONTRIBUTING.md). Please report security and safety problems [privately](SECURITY.md).
+Parts you measured, printed pieces that did not fit, sensors you tried: all of it helps. [How to contribute](CONTRIBUTING.md), with a [prompt for your AI assistant](CONTRIBUTING.md#start-with-your-ai) that sets everything up. Please report security and safety problems [privately](SECURITY.md).
 
 Using HopLab in research or teaching? [CITATION.cff](CITATION.cff) says how to cite it.
 

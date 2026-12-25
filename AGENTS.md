@@ -1,0 +1,37 @@
+# For AI agents
+
+HopLab is the control centre for a model rocket that lifts off on solid motors and lands on four propellers. A Go program with an embedded web interface (React, three.js) flies the original ArduPilot software in simulation. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, its rules apply to you too.
+
+## Commands
+
+```bash
+cd web && npm ci && npm run build && npm test && cd ..   # first: Go embeds web/dist
+go vet ./... && go test ./...
+go build -o hoplab . && ./hoplab sim -n 20               # expect "20 of 20 landed"
+./hoplab -no-browser -port 8712                          # the interface, on a port of its own
+```
+
+The simulator is downloaded on Linux/amd64. On macOS build it once with `./build-sitl.sh`. Windows has none, leave out `sim` there.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `main.go`, `sensors.go` | commands |
+| `internal/rocket` | mass, balance, climb |
+| `internal/sim`, `internal/onboard` | flight model, and the program that flies the rocket |
+| `internal/server`, `internal/link` | interface server, team, live data |
+| `internal/wiring` | turns the wiring into a program for the rocket |
+| `web/src` | interface, `web/src/make` makes STL files and plans |
+| `parts` | parts library, format in `docs/part-format.md` |
+| `firmware/sensor-board` | sensor board, tested in a chip emulator in `firmware/test` |
+| `site` | https://hoplab.space |
+
+## Rules that are easy to miss
+
+- Never invent measurements, prices, test results or part data. Name the source.
+- Simulated, printed, measured and flown are four different things. Say which one it is.
+- Real launches stay disabled. Changes to ignition, launch release, parachute or abort need a test for the failure they could cause.
+- Never write propellant recipes or changes to motors.
+- Interface texts come in German and English: `L('Bauen', 'Build')`. Everything else is in English.
+- Ask your human before you push, open an issue or a pull request.

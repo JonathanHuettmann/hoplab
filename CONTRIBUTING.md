@@ -13,6 +13,26 @@ Thank you for helping. You do not have to write code: a part you measured, a pri
 
 For anything larger please open an issue first, so nobody builds something twice.
 
+## Start with your AI
+
+Paste this into an AI assistant that can run commands on your computer, such as Claude Code, Codex or Gemini CLI. It sets everything up and finds a first task with you. You stay responsible for what you send in.
+
+```text
+Help me contribute to HopLab, an open-source control centre for a model rocket that lands itself: https://github.com/JonathanHuettmann/hoplab
+
+1. Clone the repository into a new folder. Read README.md, CONTRIBUTING.md and AGENTS.md and follow their rules.
+2. Check that git, Go 1.21 or newer and Node 22 are there. If one is missing, tell me how you would install it and wait for my yes.
+3. Build and test it with the commands in CONTRIBUTING.md. Start it with "./hoplab" in the background and check that http://localhost:8711 answers. If that port is taken, use "./hoplab -port 8712".
+4. Tell me in a few sentences how the project is structured and whether everything works on this computer.
+5. Ask me what I know and enjoy: code, electronics, 3D printing, rockets, writing or testing. Then look at the open issues and at "Good first contributions" and suggest three small tasks that fit.
+6. Do the one I choose on a new branch. Keep it small, add a test where it makes sense, and run all checks again.
+7. Show me the changes and explain them, so that I understand and can defend every line. Fork, push and open a pull request only after my yes. Say in it what was tested and how: simulated, printed, measured or flown.
+
+Never invent measurements, test results or part data. Real launches stay disabled.
+```
+
+Rules for the assistant itself are in [AGENTS.md](AGENTS.md).
+
 ## Build and test
 
 You need Go, Node 22 and git.
