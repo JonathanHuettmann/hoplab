@@ -59,7 +59,7 @@ const data = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'SoftwareSourceCode', '@id': SITE + '/#code', name: 'HopLab', description: ABOUT, url: SITE + '/', codeRepository: REPO, programmingLanguage: ['Go', 'TypeScript'], license: 'https://www.gnu.org/licenses/gpl-3.0.html', image: SITE + '/share.jpg', isPartOf: { '@id': SITE + '/#site' } },
 ] }
 const FAQ = [
-  ['Can I buy a kit?', 'Not yet. A kit is planned once the prototype lands reliably. The software and all files are free to use today.'],
+  ['Can I buy a kit?', 'No. HopLab is non-profit and sells nothing. You print the parts and buy the rest from ordinary shops. The software writes the shopping list.'],
   ['Why propellers and not a second rocket motor?', 'A solid motor cannot be throttled. Propellers can be controlled until the feet touch the ground.'],
   ['How high does it fly?', 'About 30 m on one small motor, about 160 m on two pairs that fire one after the other. Both in simulation.'],
   ['Do I need a permit?', 'That depends on country, motor and place. Ask your aviation authority before a real flight. The simulator and the lab work without.'],
@@ -84,7 +84,8 @@ ${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket o
 
 <section class="wide right">${picture('landing', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket just above the salt, held by its propellers, without a flame', '100vw')}<div class="say"><h2>Down on propellers</h2><p>No flame, no luck, no perfect timing. The propellers brake, hover and correct until all four feet stand. If one of them fails, a parachute opens.</p>${specs([['Simulated landings', '100 of 100'], ['Propeller failure', 'Parachute, 5.4 m/s'], ['Landing control', 'On board']])}</div></section>
 
-<section class="band"><h2>15 seconds</h2><p class="intro">One simulated flight, second by second, calculated with the original ArduPilot flight software.</p>${chart}
+<section class="band"><h2>15 seconds</h2><p class="intro">One simulated flight, second by second, calculated with the original ArduPilot flight software.</p>
+<figure class="sim"><video controls muted loop playsinline preload="none" width="1920" height="1080" poster="/sim-poster.webp" aria-label="The simulated flight in HopLab next to the computer rendering, divided by a moving line"><source src="/sim-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/sim-1080.mp4" type="video/mp4"></video><figcaption>Left the flight in HopLab, right the rendering. Height and speed come from the simulation. We matched camera and timing by hand.</figcaption></figure>${chart}
 <p class="key"><span class="fire">Solid motor</span><span class="air">Propellers only</span></p><ol class="phases">${PHASES.map(([, t, n, s]) => `<li><b>${t}</b><h3>${n}</h3><p>${s}</p></li>`).join('')}</ol></section>
 
 <section class="band"><h2>Every part is open</h2><p class="intro">Print it, buy it or replace it. HopLab writes STL files, a shopping list and building steps for exactly the rocket you designed.</p>

@@ -16,6 +16,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700 }
 .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 64px; padding-inline: var(--gut); background: #000000d9 }
 .top nav { display: flex; gap: 4px 28px }.top nav a { text-decoration: none; padding-block: 12px; font-size: 15px; font-weight: 600 }.top nav a:hover { color: var(--red) }
 .band { padding: clamp(64px, 8.500vw, 132px) var(--gut) }.line { border-top: 2px solid var(--rule) }
+.sim { margin: 44px 0 0 }.sim video { width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--rule) }.sim figcaption { margin-top: 14px; color: var(--dim); font-size: 15px }
 .band p, .wide p { color: var(--dim) }.intro { max-width: 60ch; margin-top: 20px; font-size: 19px }
 .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px }
 .button { font: inherit; font-weight: 700; padding: 13px 36px 13px 18px; text-align: left; background: var(--red); color: #000; text-decoration: none; border: 2px solid var(--red); border-radius: 0; cursor: pointer }
