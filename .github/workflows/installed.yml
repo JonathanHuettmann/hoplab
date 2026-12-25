@@ -1,0 +1,31 @@
+# After a release is published: run the commands from the README on fresh computers, exactly as people do.
+name: Installed
+on:
+  release: {types: [published]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  unix:
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - run: curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh
+      - run: ~/.local/bin/hoplab -version && ~/.local/bin/hoplab sim -n 5
+      - name: The page opens
+        run: |
+          ~/.local/bin/hoplab -no-browser -port 8799 & sleep 3
+          curl -fsS http://localhost:8799/ | grep -q "<title>HopLab"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - shell: powershell
+        run: |
+          irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
+          hoplab -version
+          if ($LASTEXITCODE) { exit 1 }
+          $app = Start-Process hoplab -ArgumentList '-no-browser -port 8799' -PassThru -WindowStyle Hidden
+          Start-Sleep 5
+          if ((Invoke-WebRequest -UseBasicParsing http://localhost:8799/).Content -notmatch '<title>HopLab') { exit 1 }
+          Stop-Process $app
