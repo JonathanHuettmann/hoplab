@@ -11,7 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/measure"
+	"github.com/JonathanHuettmann/hoplab/internal/measure"
 )
 
 func TestMeasure(t *testing.T) {

@@ -24,8 +24,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/onboard"
-	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/internal/onboard"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 )
 
 const (

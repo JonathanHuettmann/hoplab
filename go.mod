@@ -1,4 +1,4 @@
-module github.com/mainlydesign/hoplab
+module github.com/JonathanHuettmann/hoplab
 
 go 1.26.0
 

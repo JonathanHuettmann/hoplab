@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
 )
 
 func TestTrack(t *testing.T) {

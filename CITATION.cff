@@ -4,6 +4,6 @@ title: "HopLab: control centre for a self-landing model rocket"
 type: software
 authors:
   - name: "The HopLab contributors"
-repository-code: "https://github.com/mainlydesign/hoplab"
+repository-code: "https://github.com/JonathanHuettmann/hoplab"
 license: GPL-3.0-or-later
 keywords: [model rocket, vertical landing, ArduPilot, data logger, open hardware, teaching]

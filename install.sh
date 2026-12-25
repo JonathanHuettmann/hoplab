@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs HopLab for the current user on Linux or macOS, without sudo:
-#   curl -fsSL https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh
 # Run it again to update. HOPLAB_VERSION=0.2.0 picks a version. To remove HopLab, delete the two paths it prints.
 set -eu
 install() {
-  repo=https://github.com/mainlydesign/hoplab
+  repo=https://github.com/JonathanHuettmann/hoplab
   home=${HOPLAB_HOME:-$HOME/.local/share/hoplab}
   bin=${HOPLAB_BIN:-$HOME/.local/bin}
 

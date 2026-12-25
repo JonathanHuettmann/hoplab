@@ -15,7 +15,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/internal/measure"
+	"github.com/JonathanHuettmann/hoplab/internal/measure"
 )
 
 // sensors reads a sensor board on USB without a rocket: a check on the desk, or a small data logger.

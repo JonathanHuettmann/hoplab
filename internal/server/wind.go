@@ -9,7 +9,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/internal/wind"
+	"github.com/JonathanHuettmann/hoplab/internal/wind"
 )
 
 // connectWind opens the wind sensor of the launch site. Like the real rocket it exists once and everybody sees it.

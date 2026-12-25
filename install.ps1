@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs HopLab for the current user on Windows, without administrator rights:
-#   irm https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
 # Run it again to update. $env:HOPLAB_VERSION = '0.2.0' picks a version. To remove HopLab, delete the folder it prints.
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
-  $repo = 'https://github.com/mainlydesign/hoplab'
+  $repo = 'https://github.com/JonathanHuettmann/hoplab'
   $dir = if ($env:HOPLAB_HOME) { $env:HOPLAB_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\HopLab' }
   $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'amd64' }
   $version = $env:HOPLAB_VERSION
   if (-not $version) {
-    $version = (Invoke-RestMethod 'https://api.github.com/repos/mainlydesign/hoplab/releases/latest').tag_name.TrimStart('v')
+    $version = (Invoke-RestMethod 'https://api.github.com/repos/JonathanHuettmann/hoplab/releases/latest').tag_name.TrimStart('v')
   }
   $from = if ($env:HOPLAB_DOWNLOAD) { $env:HOPLAB_DOWNLOAD } else { "$repo/releases/download/v$version" }
   $file = "hoplab_${version}_windows_$arch.zip"

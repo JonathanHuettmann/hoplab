@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/onboard"
-	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/internal/onboard"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 func base() Case { return fly(rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}) }

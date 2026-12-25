@@ -24,13 +24,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/link"
-	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/internal/server"
-	"github.com/mainlydesign/hoplab/internal/sim"
-	"github.com/mainlydesign/hoplab/internal/wiring"
-	"github.com/mainlydesign/hoplab/parts"
-	"github.com/mainlydesign/hoplab/web"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/internal/server"
+	"github.com/JonathanHuettmann/hoplab/internal/sim"
+	"github.com/JonathanHuettmann/hoplab/internal/wiring"
+	"github.com/JonathanHuettmann/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/web"
 	"go.bug.st/serial"
 )
 

@@ -2,7 +2,7 @@
 
 One small computer reads all sensors of the payload and sends their values to the rocket. Its program is finished: **copy one file, plug in the sensors, done.** It knows every sensor of the [part library](part-library.md) and works without a rocket too, as a data logger for the desk or the lab.
 
-**Status: never run on real hardware.** The program has run in an emulator of the RP2040 chip against pretend sensors written from the data sheets, see the last column below. Expect small surprises with real boards and [tell us](https://github.com/mainlydesign/hoplab/issues).
+**Status: never run on real hardware.** The program has run in an emulator of the RP2040 chip against pretend sensors written from the data sheets, see the last column below. Expect small surprises with real boards and [tell us](https://github.com/JonathanHuettmann/hoplab/issues).
 
 ## Which board
 

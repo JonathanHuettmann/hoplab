@@ -13,9 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mainlydesign/hoplab/internal/onboard"
-	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/internal/onboard"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 // Placed is a module in the payload bay. UID tells two modules of the same kind apart.

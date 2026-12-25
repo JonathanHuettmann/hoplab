@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 // pretender behaves like the program of the sensor board, with invented values from the part library.

@@ -16,7 +16,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
 )
 
 func TestLAN(t *testing.T) {

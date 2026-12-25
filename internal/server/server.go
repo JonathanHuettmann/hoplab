@@ -24,14 +24,14 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/firmware"
-	"github.com/mainlydesign/hoplab/internal/link"
-	"github.com/mainlydesign/hoplab/internal/measure"
-	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/internal/sim"
-	"github.com/mainlydesign/hoplab/internal/wind"
-	"github.com/mainlydesign/hoplab/internal/wiring"
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/firmware"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/measure"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/internal/sim"
+	"github.com/JonathanHuettmann/hoplab/internal/wind"
+	"github.com/JonathanHuettmann/hoplab/internal/wiring"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 // Project is everything a team sets up. The browser stores it and sends it along.

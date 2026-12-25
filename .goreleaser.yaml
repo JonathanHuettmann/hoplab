@@ -30,7 +30,7 @@ archives:
 nfpms:
   - formats: [deb, rpm]
     maintainer: HopLab contributors
-    homepage: https://github.com/mainlydesign/hoplab
+    homepage: https://github.com/JonathanHuettmann/hoplab
     description: Control centre for a self-landing model rocket
     license: GPL-3.0-or-later
     contents:
@@ -38,10 +38,10 @@ nfpms:
       - {src: THIRD-PARTY.txt, dst: /usr/share/doc/hoplab/THIRD-PARTY.txt}
 # Homebrew and winget need public downloads. Until then the files are only written to dist/, see docs/release.md
 brews:
-  - homepage: https://github.com/mainlydesign/hoplab
+  - homepage: https://github.com/JonathanHuettmann/hoplab
     description: Control centre for a self-landing model rocket
     license: GPL-3.0-or-later
-    repository: {owner: mainlydesign, name: homebrew-tap}
+    repository: {owner: JonathanHuettmann, name: homebrew-tap}
     skip_upload: true
     install: |
       libexec.install Dir["*"]
@@ -53,8 +53,8 @@ winget:
     package_identifier: HopLab.HopLab
     short_description: Control centre for a self-landing model rocket
     license: GPL-3.0-or-later
-    homepage: https://github.com/mainlydesign/hoplab
-    repository: {owner: mainlydesign, name: winget-pkgs}
+    homepage: https://github.com/JonathanHuettmann/hoplab
+    repository: {owner: JonathanHuettmann, name: winget-pkgs}
     skip_upload: true
 checksum: {name_template: checksums.txt}
 changelog: {use: git, sort: asc}

@@ -20,7 +20,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 )
 
 //go:embed */part.json */*.eng library/*/part.json library/*/*.eng

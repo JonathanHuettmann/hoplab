@@ -61,12 +61,12 @@ export function Make({ project, change, info, plan }: { project: Project; change
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
       files['drill-template.svg'] = strToU8(template(settings, ok.drill))
       files['building-steps.md'] = strToU8(`# ${project.name}\n\n${guide.map((s, i) => `## ${i + 1}. ${L(s.title)}\n\n${s.text.map(t => L(t)).join('\n\n')}`).join('\n\n')}\n\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
-      files['LICENCE.txt'] = strToU8(`Printed parts, drill template and building steps were made with HopLab, https://github.com/mainlydesign/hoplab
+      files['LICENCE.txt'] = strToU8(`Printed parts, drill template and building steps were made with HopLab, https://github.com/JonathanHuettmann/hoplab
 
 Copyright the HopLab contributors. This source describes Open Hardware and is licensed under the CERN-OHL-S v2.
 You may redistribute and modify it and make products using it under the terms of the CERN-OHL-S v2 (https://cern.ch/cern-ohl).
 It is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE.
-Source location: https://github.com/mainlydesign/hoplab (web/src/make)
+Source location: https://github.com/JonathanHuettmann/hoplab (web/src/make)
 
 Not included: your project file, which is yours, 3D models of imported parts, which keep their own licence, and the sensor board program, which is GPL-3.0-or-later.
 `)

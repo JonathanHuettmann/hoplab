@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 var bay = []Placed{{UID: "m1", Module: "camera"}, {UID: "m2", Module: "air"}}

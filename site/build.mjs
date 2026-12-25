@@ -4,146 +4,121 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 const here = new URL('.', import.meta.url), at = p => new URL(p, here)
-const SITE = (process.env.SITE_URL || 'https://hoplab.up.railway.app').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/mainlydesign/hoplab'
-const MAKER = { name: 'mainly.design GmbH', url: 'https://www.mainly.design', imprint: 'https://www.mainly.design/impressum' }
+const SITE = (process.env.SITE_URL || 'https://hoplab.up.railway.app').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/JonathanHuettmann/hoplab'
+const DOCS = REPO + '/blob/main/docs/', MAKER = { name: 'mainly.design GmbH', url: 'https://www.mainly.design', imprint: 'https://www.mainly.design/impressum' }
 const UPDATED = '2026-12-25', BURN = 2.2 // s, the solid motor of the flight in flight.json
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+const TITLE = 'HopLab: open-source rocket that lands itself'
+const ABOUT = 'Open-source model rocket for universities, labs and makers. Climbs on a solid motor, lands on four propellers. Free software, STL files and plans.'
 
-const TEXT = {
-  en: {
-    path: '/', other: ['Deutsch', '/de/', 'de'], locale: 'en_US',
-    title: 'HopLab: the open model rocket that lands again',
-    about: 'Open source model rocket for universities, labs and makers: climbs on a solid motor, lands on four propellers. Free software, STL files and plans.',
-    h1: 'The open model rocket that lands again', lead: 'HopLab climbs on a solid motor, steers with four propellers and sets down on its own legs. Software, print files and building plans are open, for universities, labs and makers.',
-    github: 'View on GitHub', how: 'See a flight', stage: 'Early prototype: HopLab lands in simulation. The real rocket has not flown yet.',
-    alt: 'Rendering of the HopLab rocket: white body, red nose cone, a payload bay with a sensor board, four propellers and four landing legs', caption: 'Rendering',
-    flightTitle: 'Up on fire, down on propellers', flightIntro: 'Height during one simulated flight with a small Klima D9-P motor, calculated with the ArduPilot flight software.',
-    burning: 'solid motor burning', flying: 'propellers only', seconds: 's', metres: 'm', chart: 'Height over time: the rocket climbs to 32 metres in 4.3 seconds, brakes from 16 metres on and stands on the ground after 15 seconds.',
-    phases: [['0 s', 'Lift-off', 'The propellers spin up first. Only then the solid motor fires.'], ['4.3 s', 'Peak at 32 m', 'The motor has burnt out. The propellers keep the rocket upright.'], ['7 s', 'Braking', 'At 16 m the propellers catch the fall.'], ['15 s', 'Landing', 'The last metre goes down slowly, until all four feet stand.']],
-    softTitle: 'From the first idea to the flight, in one program', softIntro: 'HopLab runs on your own computer and opens in the browser. A team can work in it together over the local network.', softAlt: 'The Build page of HopLab: a rocket in 3D with its parts, weight and expected height',
-    steps: [['Build', 'Choose from more than 160 motors, batteries, propellers, sensors and cameras. Weight, balance and height follow at once.'], ['Wire', 'Connect events and payload like building blocks: at the peak, trigger the camera.'], ['Check', 'Fly test series with wind and failures before anything is built.'], ['Make', 'Get STL files, a shopping list, a drill template and building steps for exactly your rocket.'], ['Fly', 'Watch position, height, battery and sensor values live and export them.'], ['Measure', 'Record sensors at the desk, without any rocket.']],
-    labTitle: 'Start with a sensor, not with a rocket', labIntro: 'A small RP2040 board and a sensor on a plug-in cable make a data logger. HopLab draws live curves, records in the background and exports open files with units, settings and notes.', labAlt: 'The Measure page of HopLab with live curves of temperature and humidity',
-    labPoints: ['Air quality, distance, acceleration, light, force and more: 50 sensors from the library', 'Arduino boards work too, one line of text per reading is enough', 'CSV for a spreadsheet, or a ZIP with raw data for your own analysis'],
-    stateTitle: 'Where the project stands', works: 'Works today', missing: 'Still missing', stateIntro: 'We show what is tested and what is not. All flights so far are simulated, with assumed thrust and drag.',
-    done: ['100 of 100 simulated flights landed, with wind up to 6 m/s and sensor errors', 'Building, wiring, checking and the build plan in the browser', 'Live data over Wi-Fi, tested with a real ESP32 and a simulated rocket', 'The program runs on Linux and macOS'],
-    todo: ['Measured thrust from a test stand', 'Test prints of the parts', 'Hovering on a tether, then landings without a solid motor', 'Real launches, which the program blocks until then'],
-    openTitle: 'Open, down to the last screw', openIntro: 'Use it, change it, build it and sell it. Whoever passes on changed software or hardware shares the changes under the same licence.',
-    licences: [['Software', 'GPL 3.0'], ['Printed parts and plans', 'CERN-OHL-S 2.0'], ['Documentation', 'CC BY 4.0'], ['Parts library', 'CC0']],
-    join: 'Build a sensor driver, add parts, test on your computer or bring HopLab into your course.', joinLink: 'How to contribute',
-    faqTitle: 'Questions',
-    faq: [['Can I buy a HopLab kit?', 'Not yet. A kit is planned once the prototype has landed reliably. Until then you can use the software and all files for free.'], ['Why does the rocket land on propellers?', 'A solid motor cannot be throttled, so a gentle landing on one takes a lot of luck. Propellers can be controlled until the feet touch the ground.'], ['How high does it fly?', 'About 30 metres with one small motor, about 160 metres with two pairs that fire one after the other. Both values come from the simulation.'], ['Do I need a permit?', 'That depends on the country, the motor and the place. Ask your aviation authority before a real flight. The simulation and the sensors work without.'], ['Can students add their own experiments?', 'Yes. The payload bay takes modules up to 100 g, and the part format is open: a short text file and, if you like, a 3D model.']],
-    privacy: 'Privacy', imprint: 'Imprint', made: 'A project by', skip: 'Skip to content', privacyPath: '/privacy/',
-  },
-  de: {
-    path: '/de/', other: ['English', '/', 'en'], locale: 'de_DE',
-    title: 'HopLab: die offene Modellrakete, die wieder landet',
-    about: 'Open-Source-Modellrakete für Hochschulen, Labore und Maker: startet mit Feststoffmotor, landet auf vier Propellern. Software, STL-Dateien und Pläne sind frei.',
-    h1: 'Die offene Modellrakete, die wieder landet', lead: 'HopLab steigt mit einem Feststoffmotor, steuert mit vier Propellern und setzt auf den eigenen Beinen auf. Software, Druckdateien und Baupläne sind offen, für Hochschulen, Labore und Maker.',
-    github: 'Auf GitHub ansehen', how: 'So fliegt sie', stage: 'Früher Prototyp: HopLab landet in der Simulation. Die echte Rakete ist noch nicht geflogen.',
-    alt: 'Rendering der HopLab-Rakete: weißer Rumpf, rote Spitze, Nutzlastfach mit Sensorplatine, vier Propeller und vier Landebeine', caption: 'Rendering',
-    flightTitle: 'Mit Feuer hoch, auf Propellern runter', flightIntro: 'Höhe während eines simulierten Flugs mit dem kleinen Motor Klima D9-P, berechnet mit der Flugsoftware ArduPilot.',
-    burning: 'Feststoffmotor brennt', flying: 'nur Propeller', seconds: 's', metres: 'm', chart: 'Höhe über der Zeit: Die Rakete steigt in 4,3 Sekunden auf 32 Meter, bremst ab 16 Metern und steht nach 15 Sekunden am Boden.',
-    phases: [['0 s', 'Start', 'Zuerst laufen die Propeller an, erst dann zündet der Feststoffmotor.'], ['4,3 s', 'Gipfel bei 32 m', 'Der Motor ist ausgebrannt. Die Propeller halten die Rakete aufrecht.'], ['7 s', 'Bremsen', 'In 16 m Höhe fangen die Propeller den Fall ab.'], ['15 s', 'Landung', 'Der letzte Meter geht langsam, bis alle vier Füße stehen.']],
-    softTitle: 'Von der ersten Idee bis zum Flug in einem Programm', softIntro: 'HopLab läuft auf deinem eigenen Rechner und öffnet sich im Browser. Ein Team kann über das lokale Netz gemeinsam damit arbeiten.', softAlt: 'Die Seite Bauen in HopLab: eine Rakete in 3D mit Teilen, Gewicht und erwarteter Höhe',
-    steps: [['Bauen', 'Wähle aus über 160 Motoren, Akkus, Propellern, Sensoren und Kameras. Gewicht, Schwerpunkt und Höhe ändern sich sofort mit.'], ['Verschalten', 'Verbinde Ereignisse und Nutzlast wie Bausteine: am Gipfel die Kamera auslösen.'], ['Prüfen', 'Fliege Testserien mit Wind und Pannen, bevor etwas gebaut wird.'], ['Fertigen', 'STL-Dateien, Einkaufsliste, Bohrschablone und Bauanleitung für genau deine Rakete.'], ['Fliegen', 'Lage, Höhe, Akku und Messwerte live sehen und exportieren.'], ['Messen', 'Sensoren am Schreibtisch aufzeichnen, ganz ohne Rakete.']],
-    labTitle: 'Fang mit einem Sensor an, nicht mit einer Rakete', labIntro: 'Eine kleine RP2040-Platine und ein Sensor am Steckkabel werden zum Datenlogger. HopLab zeigt Livekurven, zeichnet im Hintergrund auf und exportiert offene Dateien mit Einheiten, Einstellungen und Notizen.', labAlt: 'Die Seite Messen in HopLab mit Livekurven von Temperatur und Luftfeuchte',
-    labPoints: ['Luftqualität, Abstand, Beschleunigung, Licht, Kraft und mehr: 50 Sensoren aus der Bibliothek', 'Auch Arduinos funktionieren, eine Textzeile je Messung genügt', 'CSV für die Tabelle oder ZIP mit Rohdaten für eigene Auswertungen'],
-    stateTitle: 'Wo das Projekt steht', works: 'Funktioniert heute', missing: 'Fehlt noch', stateIntro: 'Wir zeigen, was getestet ist und was nicht. Alle Flüge sind bisher simuliert, mit angenommenen Werten für Schub und Luftwiderstand.',
-    done: ['100 von 100 simulierten Flügen gelandet, mit Wind bis 6 m/s und Sensorfehlern', 'Bauen, Verschalten, Prüfen und der Bauplan im Browser', 'Livedaten über WLAN, getestet mit echtem ESP32 und simulierter Rakete', 'Das Programm läuft auf Linux und macOS'],
-    todo: ['Gemessener Schub vom Prüfstand', 'Probedruck der Teile', 'Schweben an der Leine, danach Landungen ohne Feststoffmotor', 'Echte Starts, das Programm sperrt sie bis dahin'],
-    openTitle: 'Offen bis zur letzten Schraube', openIntro: 'Nutzen, ändern, nachbauen, verkaufen: alles erlaubt. Wer geänderte Software oder Hardware weitergibt, teilt die Änderungen unter derselben Lizenz.',
-    licences: [['Software', 'GPL 3.0'], ['Druckteile und Baupläne', 'CERN-OHL-S 2.0'], ['Anleitungen', 'CC BY 4.0'], ['Teilebibliothek', 'CC0']],
-    join: 'Schreib einen Sensortreiber, ergänze Teile, teste auf deinem Rechner oder nutze HopLab in deinem Kurs.', joinLink: 'So kannst du mitmachen',
-    faqTitle: 'Fragen',
-    faq: [['Kann ich einen HopLab-Bausatz kaufen?', 'Noch nicht. Ein Bausatz ist geplant, sobald der Prototyp zuverlässig landet. Bis dahin kannst du die Software und alle Dateien kostenlos nutzen.'], ['Warum landet die Rakete auf Propellern?', 'Ein Feststoffmotor lässt sich nicht drosseln, eine sanfte Landung damit braucht viel Glück. Propeller lassen sich regeln, bis die Füße den Boden berühren.'], ['Wie hoch fliegt sie?', 'Etwa 30 Meter mit einem kleinen Motor, etwa 160 Meter mit zwei Paaren, die nacheinander zünden. Beide Werte stammen aus der Simulation.'], ['Brauche ich eine Genehmigung?', 'Das hängt von Land, Motor und Ort ab. Frag vor einem echten Flug deine Luftfahrtbehörde. Simulation und Sensoren funktionieren ohne.'], ['Können Studierende eigene Experimente mitfliegen lassen?', 'Ja. Das Nutzlastfach nimmt Module bis zusammen 100 g auf, und das Teileformat ist offen: eine kurze Textdatei und auf Wunsch ein 3D-Modell.']],
-    privacy: 'Datenschutz', imprint: 'Impressum', made: 'Ein Projekt der', skip: 'Zum Inhalt', privacyPath: '/de/datenschutz/',
-  },
-}
-const PRIVACY = {
-  en: ['Privacy', ['This website sets no cookies, uses no analytics and loads nothing from other providers.', 'When you open a page, the hosting provider Railway (Railway Corporation, USA) processes your IP address, the time and the address of the page to deliver it and to keep the service secure (Art. 6 (1) f GDPR).', 'Links lead to GitHub and to the website of mainly.design. Their own privacy policies apply there.', 'You have the right to access, correction, deletion, restriction and objection, and to complain to a data protection authority.'], 'Responsible: mainly.design GmbH, Heibach 2, 51789 Lindlar, Germany. Contact and further details are in the'],
-  de: ['Datenschutz', ['Diese Website setzt keine Cookies, nutzt keine Analyse und lädt nichts von anderen Anbietern.', 'Beim Aufruf verarbeitet der Hosting-Anbieter Railway (Railway Corporation, USA) deine IP-Adresse, den Zeitpunkt und die Adresse der Seite, um sie auszuliefern und den Dienst abzusichern (Art. 6 Abs. 1 lit. f DSGVO).', 'Links führen zu GitHub und zur Website von mainly.design. Dort gelten deren eigene Datenschutzhinweise.', 'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Widerspruch sowie auf Beschwerde bei einer Datenschutzbehörde.'], 'Verantwortlich: mainly.design GmbH, Heibach 2, 51789 Lindlar. Kontakt und weitere Angaben stehen im'],
-}
+/** Rows of name and value */
+const specs = rows => `<dl class="specs">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`
+const list = (items, c = '') => `<ul class="list ${c}">${items.map(i => `<li>${i}</li>`).join('')}</ul>`
+const picture = (name, widths, w, h, alt, sizes, more = 'loading="lazy"') => `<img src="/${name}-${widths[1] ?? widths[0]}.webp" srcset="${widths.map(x => `/${name}-${x}.webp ${x}w`).join(', ')}" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" decoding="async" ${more}>`
 
-// The curve: 0 to 16 s and 0 to 36 m, stretched to the size of its box
+// The curve: -0.5 to 16.5 s and 0 to 38 m, stretched to the size of its box
 const { points } = JSON.parse(readFileSync(at('flight.json'))), W = 1000, H = 400, T0 = -0.5, T1 = 16.5, TOP = 38
 const x = t => (t - T0) / (T1 - T0) * W, y = h => H - h / TOP * H
 const line = p => p.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join('')
-const height = t => { const i = points.findIndex(p => p[0] >= t); return points[i][1] }
-const cut = points.findIndex(p => p[0] >= BURN)
-const ROCKET = 'M16 1c3 3.400 4 6.600 4 10v11h-8V11c0-3.400 1-6.600 4-10z', LEGS = 'M4 12h6v3H4zM22 12h6v3h-6zM12 17 3 29h4l5-6.700zM20 17l9 12h-4l-5-6.700z'
-const rocket = (t, fire) => `<svg class="r" style="left:${(x(t) / W * 100).toFixed(2)}%;top:${(y(height(t)) / H * 100).toFixed(2)}%" viewBox="0 0 32 40" aria-hidden="true"><path d="${LEGS}" fill="#fff"/><path d="${ROCKET}" fill="#fe3a04"/>${fire ? '<path d="M13 23h6l-3 14z" fill="#fff"/>' : ''}</svg>`
+const height = t => { const i = Math.max(1, points.findIndex(p => p[0] >= t)), [a, h] = points[i - 1], [b, k] = points[i]; return h + (k - h) * (t - a) / (b - a) }
+const cut = points.findIndex(p => p[0] >= BURN), ticks = [10, 20, 30]
+const PHASES = [[0, '0 s', 'Ignition', 'Propellers first, then the solid motor.'], [2.2, '2.2 s', 'Burnout', 'From here on the propellers do all the work.'], [4.3, '4.3 s', 'Apogee', '32 m above the pad, still upright.'], [7.1, '7 s', 'Braking', 'At 16 m the propellers catch the fall.'], [14.8, '15 s', 'Touchdown', 'Four feet on the ground at 0.5 m/s.']]
+const chart = `<div class="chart" role="img" aria-label="Height over time: the rocket climbs to 32 metres in 4.3 seconds, brakes from 16 metres on and stands on the ground after 15 seconds."><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="${ticks.map(h => `M0 ${y(h).toFixed(1)}H${W}`).join('')}"/><path class="air" d="${line(points.slice(cut))}"/><path class="fire" d="${line(points.slice(0, cut + 1))}"/><path class="ground" d="M0 ${H}H${W}"/></svg>
+${ticks.map(h => `<span class="tick" style="top:${(y(h) / H * 100).toFixed(2)}%">${h} m</span>`).join('')}${PHASES.map(([t]) => `<i style="left:${(x(t) / W * 100).toFixed(2)}%;top:${(y(height(t)) / H * 100).toFixed(2)}%"></i>`).join('')}</div>`
 
-const css = readFileSync(at('style.css'), 'utf8')
-const hash = createHash('sha256').update(css).digest('hex').slice(0, 8)
-const alternates = (en, de) => `<link rel="alternate" hreflang="en" href="${SITE}${en}"><link rel="alternate" hreflang="de" href="${SITE}${de}"><link rel="alternate" hreflang="x-default" href="${SITE}${en}">`
+// Labels of the exploded view: position in the picture, side, name, detail
+const PARTS = [[.085, .37, 'up', 'Nose cone', '3D-printed'], [.2, .6, 'down', 'Payload bay', '100 g, 85 mm'], [.29, .4, 'up', 'Parachute', 'For emergencies'], [.45, .59, 'down', 'Body tube', '70 mm'], [.605, .57, 'down', 'Battery', '4S 1500 mAh'], [.657, .42, 'up', 'Flight controller', 'ArduPilot'], [.695, .62, 'down', 'Propulsion ring', '4 x 5.1 inch'], [.775, .43, 'up', 'Solid motor', '18 or 24 mm'], [.885, .3, 'up', 'Legs', 'With dampers']]
 
-function shell(lang, { path, title, about, en, de, extra = '', preload = '' }, body) {
-  const t = TEXT[lang], other = lang === 'en' ? de : en
-  return `<!DOCTYPE html>
-<html lang="${lang}">
+const css = readFileSync(at('style.css'), 'utf8'), js = readFileSync(at('site.js'), 'utf8')
+const tag = s => createHash('sha256').update(s).digest('hex').slice(0, 8), CSS = `style.${tag(css)}.css`, JS = `site.${tag(js)}.js`
+
+const shell = ({ path, title, about, head = '', body, c = '' }) => `<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(about)}">
-<link rel="canonical" href="${SITE}${path}">${alternates(en, de)}
-<meta property="og:type" content="website"><meta property="og:site_name" content="HopLab"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${SITE}${path}"><meta property="og:locale" content="${t.locale}">
-<meta property="og:image" content="${SITE}/share-${lang}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(t.alt)}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f3f2f2"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>${preload}
-<link rel="stylesheet" href="/style.${hash}.css">${extra}
+<link rel="canonical" href="${SITE}${path}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HopLab"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${SITE}${path}">
+<meta property="og:image" content="${SITE}/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Rendering of the HopLab rocket lifting off from a salt flat"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/${CSS}">${head}
 </head>
-<body>
-<a class="skip" href="#main">${t.skip}</a>
-<header class="top"><a href="${t.path}"><img src="/logo.svg" alt="HopLab" width="166" height="38"></a><nav><a href="${other}" hreflang="${t.other[2]}" lang="${t.other[2]}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav></header>
+<body${c && ` class="${c}"`}>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a href="/"><img src="/logo-on-dark.svg" alt="HopLab" width="140" height="32"></a><nav><a href="/#rocket">Rocket</a><a href="/#software">Software</a><a href="/#lab">Lab</a><a href="/#specs">Tech specs</a><a class="git" href="${REPO}">GitHub</a></nav></header>
 <main id="main">${body}</main>
-<footer class="band dark"><img src="/logo-on-dark.svg" alt="HopLab" width="166" height="38"><p>${t.made} <a href="${MAKER.url}">${MAKER.name}</a></p><nav><a href="${REPO}">GitHub</a><a href="${MAKER.imprint}">${t.imprint}</a><a href="${t.privacyPath}">${t.privacy}</a></nav></footer>
+<footer class="band"><p>HopLab is a project by <a href="${MAKER.url}">${MAKER.name}</a>.<br>Pictures and video of the rocket are computer renderings.</p><nav><a href="${REPO}">GitHub</a><a href="${DOCS}part-format.md">Part format</a><a href="${REPO}/blob/main/CONTRIBUTING.md">Contribute</a><a href="${MAKER.imprint}">Imprint</a><a href="/privacy/">Privacy</a></nav></footer>
 </body>
 </html>
 `
-}
-const picture = (name, alt) => `<img src="/${name}-1280.webp" srcset="/${name}-800.webp 800w, /${name}-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 62vw" width="1280" height="800" alt="${esc(alt)}" loading="lazy" decoding="async">`
 
-function home(lang) {
-  const t = TEXT[lang]
-  const data = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'WebSite', '@id': SITE + '/#site', url: SITE + '/', name: 'HopLab', inLanguage: ['en', 'de'], publisher: { '@type': 'Organization', name: MAKER.name, url: MAKER.url } },
-    { '@type': 'SoftwareSourceCode', '@id': SITE + '/#code', name: 'HopLab', description: t.about, url: SITE + t.path, codeRepository: REPO, programmingLanguage: ['Go', 'TypeScript'], license: 'https://www.gnu.org/licenses/gpl-3.0.html', image: `${SITE}/share-${lang}.png`, isPartOf: { '@id': SITE + '/#site' } },
-  ] }
-  const sizes = '(max-width: 800px) 100vw, 640px', set = [640, 1000, 1500].map(w => `/rocket-${w}.webp ${w}w`).join(', ')
-  return shell(lang, { path: t.path, title: t.title, about: t.about, en: '/', de: '/de/', preload: `<link rel="preload" as="image" href="/rocket-1000.webp" imagesrcset="${set}" imagesizes="${sizes}">`, extra: `\n<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` }, `
-<section class="hero"><div class="say"><h1>${t.h1}</h1><p class="lead">${t.lead}</p><p class="go"><a class="button" href="${REPO}">${t.github}</a><a class="button plain" href="#flight">${t.how}</a></p><p class="stage">${t.stage}</p></div>
-<figure><img src="/rocket-1000.webp" srcset="${set}" sizes="${sizes}" width="1500" height="2000" alt="${esc(t.alt)}" fetchpriority="high"><figcaption>${t.caption}</figcaption></figure></section>
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', '@id': SITE + '/#site', url: SITE + '/', name: 'HopLab', inLanguage: 'en', publisher: { '@type': 'Organization', name: MAKER.name, url: MAKER.url } },
+  { '@type': 'SoftwareSourceCode', '@id': SITE + '/#code', name: 'HopLab', description: ABOUT, url: SITE + '/', codeRepository: REPO, programmingLanguage: ['Go', 'TypeScript'], license: 'https://www.gnu.org/licenses/gpl-3.0.html', image: SITE + '/share.jpg', isPartOf: { '@id': SITE + '/#site' } },
+] }
+const FAQ = [
+  ['Can I buy a kit?', 'Not yet. A kit is planned once the prototype lands reliably. The software and all files are free to use today.'],
+  ['Why propellers and not a second rocket motor?', 'A solid motor cannot be throttled. Propellers can be controlled until the feet touch the ground.'],
+  ['How high does it fly?', 'About 30 m on one small motor, about 160 m on two pairs that fire one after the other. Both in simulation.'],
+  ['Do I need a permit?', 'That depends on country, motor and place. Ask your aviation authority before a real flight. The simulator and the lab work without.'],
+  ['Can we fly our own experiment?', 'Yes. The payload bay takes 100 g. A part is a short text file and, if you like, a 3D model.'],
+  ['Which computer do I need?', 'Linux or macOS for everything. On Windows, HopLab builds but has no simulator yet.'],
+]
+const half = '(max-width: 900px) 100vw, 60vw'
 
-<section class="band dark" id="flight"><h2>${t.flightTitle}</h2><p class="intro">${t.flightIntro}</p>
-<div class="chart" role="img" aria-label="${esc(t.chart)}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="${[10, 20, 30].map(h => `M0 ${y(h).toFixed(1)}H${W}`).join('')}"/><path class="air" d="${line(points.slice(cut))}"/><path class="fire" d="${line(points.slice(0, cut + 1))}"/><path class="ground" d="M0 ${H}H${W}"/></svg>
-${[10, 20, 30].map(h => `<span class="tick" style="top:${(y(h) / H * 100).toFixed(2)}%">${h} ${t.metres}</span>`).join('')}${rocket(1.1, true)}${rocket(4.3)}${rocket(7.1)}${rocket(14.8)}</div>
-<p class="key"><span class="fire">${t.burning}</span><span class="air">${t.flying}</span></p>
-<ol class="phases">${t.phases.map(([time, name, text]) => `<li><b class="time">${time}</b><h3>${name}</h3><p>${text}</p></li>`).join('')}</ol></section>
+const home = shell({ path: '/', title: TITLE, about: ABOUT, head: `
+<link rel="preload" as="image" href="/pad-1920.webp" imagesrcset="/pad-960.webp 960w, /pad-1920.webp 1920w" imagesizes="100vw">
+<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script src="/${JS}" defer></script>`, body: `
+<section class="hero"><video id="loop" poster="/pad-1920.webp" muted autoplay loop playsinline preload="metadata" aria-label="Rendering: the rocket lifts off from a salt flat, flies and lands on its legs"><source src="/flight-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/flight-1080.mp4" type="video/mp4"></video>
+<div class="say"><h1>HopLab <span>Open-source rocket that lands itself</span></h1><p class="lead">Up on a solid motor. Down on four propellers. Open software, open hardware and open data for universities, labs and makers.</p>
+<p class="go"><a class="button" href="${REPO}">View on GitHub</a><button class="button plain" id="watch" type="button">Watch with sound</button></p><p class="stage">In development. The video is a rendering. The rocket lands in simulation and has not flown for real yet.</p></div><button id="pause" type="button" aria-label="Pause the video">Pause</button></section>
+<dialog id="film" aria-label="Flight video"><form method="dialog"><button class="button" type="submit">Close</button></form><video controls playsinline preload="none" poster="/pad-1920.webp" src="/flight-sound.mp4"></video></dialog>
 
-<section class="band"><h2>${t.softTitle}</h2><p class="intro">${t.softIntro}</p><div class="pair wide">${picture('build', t.softAlt)}<dl>${t.steps.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></section>
+<section class="band duo" id="rocket"><div><h2>HopLab overview</h2><p>HopLab is a reusable model rocket and the laboratory that belongs to it. One commercial solid motor lifts it off the ground. Four electric propellers keep it upright, slow it down and set it on its legs, ready for the next battery and the next motor.</p>
+${specs([['Height', '91 cm'], ['Diameter', '70 mm'], ['Lift-off mass', '1.07 kg'], ['Payload', '100 g'], ['Peak height', '33 m*'], ['Top speed', '49 km/h*'], ['Touchdown', '0.5 m/s*']])}<p class="note">* Median of simulated flights on one Klima D9-P in wind up to 6 m/s. Thrust and drag are assumed until our test bench has run.</p></div>
+${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket on black: red nose cone, amber payload bay, white body, four propellers and four legs', '(max-width: 900px) 100vw, 50vw')}</section>
 
-<section class="band grey"><div class="pair"><div><h2>${t.labTitle}</h2><p class="intro">${t.labIntro}</p><ul class="points">${t.labPoints.map(p => `<li>${p}</li>`).join('')}</ul></div>${picture('measure', t.labAlt)}</div></section>
+<section class="wide left">${picture('launch', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket lifts off on the flame of a small solid motor, above a salt flat at dusk', '100vw')}<div class="say"><h2>Up on fire</h2><p>A small solid motor from the hobby shop does the climb. The propellers spin up first and push along, so the rocket is steered from the first centimetre.</p>${specs([['Motors', '1 to 3, or 2 + 2 in series'], ['Size', '18 or 24 mm'], ['Peak height, 2 + 2', '160 m, simulated']])}</div></section>
 
-<section class="band"><h2>${t.stateTitle}</h2><p class="intro">${t.stateIntro}</p><div class="state"><div><h3>${t.works}</h3><ul class="yes">${t.done.map(p => `<li>${p}</li>`).join('')}</ul></div><div><h3>${t.missing}</h3><ul class="no">${t.todo.map(p => `<li>${p}</li>`).join('')}</ul></div></div></section>
+<section class="wide right">${picture('landing', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket just above the salt, held by its propellers, without a flame', '100vw')}<div class="say"><h2>Down on propellers</h2><p>No flame, no luck, no perfect timing. The propellers brake, hover and correct until all four feet stand. If one of them fails, a parachute opens.</p>${specs([['Simulated landings', '100 of 100'], ['Propeller failure', 'Parachute, 5.4 m/s'], ['Landing control', 'On board']])}</div></section>
 
-<section class="band dark"><h2>${t.openTitle}</h2><p class="intro">${t.openIntro}</p><dl class="licences">${t.licences.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="intro">${t.join}</p><p class="go"><a class="button" href="${REPO}">${t.github}</a><a class="button plain" href="${REPO}/blob/main/CONTRIBUTING.md">${t.joinLink}</a></p></section>
+<section class="band"><h2>15 seconds</h2><p class="intro">One simulated flight, second by second, calculated with the original ArduPilot flight software.</p>${chart}
+<p class="key"><span class="fire">Solid motor</span><span class="air">Propellers only</span></p><ol class="phases">${PHASES.map(([, t, n, s]) => `<li><b>${t}</b><h3>${n}</h3><p>${s}</p></li>`).join('')}</ol></section>
 
-<section class="band"><h2>${t.faqTitle}</h2><div class="faq">${t.faq.map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join('')}</div></section>
-`)
-}
-function privacy(lang) {
-  const t = TEXT[lang], [title, text, who] = PRIVACY[lang]
-  return shell(lang, { path: t.privacyPath, title: `${title} | HopLab`, about: text[0], en: TEXT.en.privacyPath, de: TEXT.de.privacyPath }, `<section class="band text"><h1>${title}</h1>${text.map(p => `<p>${p}</p>`).join('')}<p>${who} <a href="${MAKER.imprint}">${t.imprint}</a>.</p></section>`)
-}
+<section class="band"><h2>Every part is open</h2><p class="intro">Print it, buy it or replace it. HopLab writes STL files, a shopping list and building steps for exactly the rocket you designed.</p>
+<div class="parts">${picture('parts', [900, 1800, 2600], 2600, 731, 'Rendering of all parts of the rocket floating apart along one axis', '100vw')}<ol>${PARTS.map(([px, py, side, n, d]) => `<li class="${side}" style="--x:${px};--y:${side === 'up' ? py : +(1 - py).toFixed(3)}"><b>${n}</b><span>${d}</span></li>`).join('')}</ol></div></section>
+
+<section class="band duo flip"><div><h2>Payload bay</h2><p>Fly your own experiment. The bay behind the amber window takes sensors, cameras and your own boards. A small sensor board reads them all and sends the values to the rocket.</p>${specs([['Capacity', '100 g, 85 mm high'], ['Sensors in the library', '50'], ['Connection', 'Plug-in cable or serial'], ['Part format', `<a href="${DOCS}part-format.md">Open, plain text</a>`]])}</div>${picture('bay', [700, 1400], 1400, 1050, 'Rendering of the payload bay: circuit board, camera and sensor behind an amber tube', half)}</section>
+<section class="band duo"><div><h2>Propulsion ring</h2><p>Four brushless motors on short arms, the same kind that racing drones use. Easy to find, cheap to replace. They steer by speed alone, without any moving flaps.</p>${specs([['Motors', '4 x 2207, 2450 KV'], ['Propellers', '5.1 inch, three blades'], ['Thrust to weight', '4.1, estimated'], ['Battery', '4S 1500 mAh']])}</div>${picture('drive', [700, 1400], 1400, 788, 'Rendering of the propulsion ring with four motors and red three-blade propellers', half)}</section>
+<section class="band duo flip"><div><h2>Landing legs</h2><p>Four carbon tripods with dampers and rubber feet. They stand wide, so the rocket stays up on uneven ground and in a crosswind.</p>${specs([['Tilt before it falls', '25 degrees'], ['Mass', '130 g'], ['Damping', 'One damper per leg']])}</div>${picture('legs', [700, 1400], 1400, 1050, 'Rendering of the landing legs with orange dampers and the solid motor between them', half)}</section>
+
+<section class="band line" id="software"><h2>One program for the whole mission</h2><p class="intro">HopLab runs on your own computer and opens in the browser. No account, no cloud. Your team joins over the local network.</p>${picture('build', [800, 1280], 1280, 800, 'Screenshot of HopLab: the Build page with a rocket in 3D, its parts, weight and expected height', '(max-width: 1360px) 90vw, 1240px')}
+<ol class="steps">${[['Build', 'Pick from more than 160 motors, batteries, drives, sensors and cameras. Mass, balance and peak height update live.'], ['Wire', 'Connect flight events to your payload like building blocks. At apogee, trigger the camera.'], ['Check', 'Fly hundreds of test flights in wind and with failures before you cut the first tube.'], ['Make', 'STL files, shopping list, drill template and building steps, ready to download.'], ['Fly', 'Position, height, battery and payload live over Wi-Fi. Replay and export every flight.'], ['Measure', 'Use the same sensors on the desk. No rocket needed.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol></section>
+
+<section class="band duo" id="lab"><div><h2>Sensor lab</h2><p>Start on the desk. A board for about 10 dollars and one sensor make a data logger with live curves. Recordings keep running when you close the browser and export with units, settings and notes.</p>${list(['Air quality, distance, acceleration, light, force and more', 'Works with Arduino: one line of text per reading', 'CSV for spreadsheets, ZIP with raw data for your own analysis'])}<p class="more"><a href="${DOCS}measure.md">Read the guide</a></p></div>${picture('measure', [800, 1280], 1280, 800, 'Screenshot of HopLab: the Measure page with live curves of a simulated sensor board', half)}</section>
+
+<section class="band line" id="specs"><h2>Tech specs</h2><div class="sheet">
+<div><h3>Airframe</h3>${specs([['Height', '91 cm'], ['Diameter', '70 mm'], ['Lift-off mass', '1.07 kg with camera and air sensor'], ['Structure', 'Tube and 3D-printed parts'], ['Recovery', 'Powered landing, emergency parachute']])}</div>
+<div><h3>Avionics</h3>${specs([['Flight controller', 'H743'], ['Flight software', 'ArduPilot 4.7 with our landing program'], ['Navigation', 'IMU, barometer, GPS, range sensor'], ['Live data', 'MAVLink over Wi-Fi, USB or radio'], ['Payload program', 'Lua, written by HopLab']])}</div>
+<div><h3>Sensor board</h3>${specs([['Board', 'Adafruit QT Py RP2040 or Raspberry Pi Pico'], ['Sensors', '50 types, plug and play for most'], ['Output', 'Plain text, 115200 baud'], ['Interval', '0.05 to 600 s']])}</div>
+<div><h3>Software</h3>${specs([['Systems', 'Linux and macOS, Windows without simulator'], ['Interface', 'Browser, English and German'], ['Team', 'Local network with team code'], ['Simulator', 'ArduPilot with our own flight model']])}</div></div></section>
+
+<section class="band line"><h2>Current status</h2><p class="intro">What works, and what does not yet.</p><div class="state"><div><h3>Works today</h3>${list(['100 of 100 simulated flights landed, in wind up to 6 m/s and with sensor errors', 'Build, wire, check and make, all in the browser', 'Live data through a real ESP32, sent by a simulated rocket', 'HopLab tested on Linux and macOS'], 'yes')}</div><div><h3>Up next</h3>${list(['Measure real thrust on a test bench', 'Print and assemble the first airframe', 'Hover on a tether, then land without a solid motor', 'First launch. Until then the program blocks real launches'], 'no')}</div></div></section>
+
+<section class="band line"><h2>Open, down to the last screw</h2><p class="intro">Use it, change it, build it, sell it. If you pass on a changed version of the software or hardware, you share your changes under the same licence.</p>${specs([['Software', 'GPL 3.0'], ['Printed parts and plans', 'CERN-OHL-S 2.0'], ['Documentation', 'CC BY 4.0'], ['Parts library', 'CC0']])}<p class="intro">Write a sensor driver, add a part, test HopLab on your computer or bring it into your course.</p><p class="go"><a class="button" href="${REPO}">View on GitHub</a><a class="button plain" href="${REPO}/blob/main/CONTRIBUTING.md">How to contribute</a></p></section>
+
+<section class="band line"><h2>Questions</h2><div class="faq">${FAQ.map(([q, a]) => `<div><h3>${q}</h3><p>${a}</p></div>`).join('')}</div></section>` })
+
+const privacy = shell({ path: '/privacy/', title: 'Privacy | HopLab', about: 'How this website handles data: no cookies, no analytics, nothing from other providers.', c: 'plain', body: `<section class="band text"><h1>Privacy</h1>${['This website sets no cookies, uses no analytics and loads nothing from other providers.', 'When you open a page, the hosting provider Railway (Railway Corporation, USA) processes your IP address, the time and the address of the page to deliver it and to keep the service secure (Art. 6 (1) f GDPR).', 'Links lead to GitHub and to the website of mainly.design. Their own privacy policies apply there.', 'You have the right to access, correction, deletion, restriction and objection, and to complain to a data protection authority.', `Responsible: mainly.design GmbH, Heibach 2, 51789 Lindlar, Germany. Contact and further details are in the <a href="${MAKER.imprint}">imprint</a>.`].map(p => `<p>${p}</p>`).join('')}</section>` })
 
 const out = (p, s) => { const u = at('dist/' + p); mkdirSync(new URL('.', u), { recursive: true }); writeFileSync(u, s) }
 rmSync(at('dist'), { recursive: true, force: true }); cpSync(at('static'), at('dist'), { recursive: true })
-out(`style.${hash}.css`, css)
-for (const l of ['en', 'de']) { out(TEXT[l].path.slice(1) + 'index.html', home(l)); out(TEXT[l].privacyPath.slice(1) + 'index.html', privacy(l)) }
-out('404.html', shell('en', { path: '/404', title: 'Page not found | HopLab', about: 'This page does not exist.', en: '/', de: '/de/', extra: '\n<meta name="robots" content="noindex">' }, '<section class="band text"><h1>This page has not landed here</h1><p><a href="/">Back to the start</a></p></section>'))
+out(CSS, css); out(JS, js); out('index.html', home); out('privacy/index.html', privacy)
+out('404.html', shell({ path: '/404', title: 'Page not found | HopLab', about: 'This page does not exist.', c: 'plain', head: '\n<meta name="robots" content="noindex">', body: '<section class="band text"><h1>Nothing landed here</h1><p><a href="/">Back to the start</a></p></section>' }))
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
-const pages = [['/', '/de/'], [TEXT.en.privacyPath, TEXT.de.privacyPath]]
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.flatMap(([en, de]) => [en, de].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${UPDATED}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${SITE}${en}"/><xhtml:link rel="alternate" hreflang="de" href="${SITE}${de}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${en}"/></url>`)).join('\n')}\n</urlset>\n`)
-// Source of the preview pictures for social media, see README.md in this folder
-if (process.argv.includes('--share')) for (const l of ['en', 'de']) out(`share-${l}.html`, `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/style.${hash}.css"><body class="share"><div><img src="/logo.svg" alt=""><h1>${TEXT[l].h1}</h1></div><img class="pic" src="/rocket-1000.webp" alt=""></body>`)
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/privacy/'].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${UPDATED}</lastmod></url>`).join('\n')}\n</urlset>\n`)
+// Source of the preview picture for social media, see README.md in this folder
+if (process.argv.includes('--share')) out('share.html', `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/${CSS}"><body class="share"><img class="pic" src="/launch-1920.webp" alt=""><div><img src="/logo-on-dark.svg" alt=""><h1>Open-source rocket that lands itself</h1></div></body>`)
 console.log('site/dist for', SITE)

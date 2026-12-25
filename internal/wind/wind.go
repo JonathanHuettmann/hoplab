@@ -20,8 +20,8 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/internal/link"
-	"github.com/mainlydesign/hoplab/internal/sim"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/sim"
 )
 
 // Reading is one line of the sensor.

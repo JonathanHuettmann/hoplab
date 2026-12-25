@@ -11,7 +11,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/internal/measure"
+	"github.com/JonathanHuettmann/hoplab/internal/measure"
 )
 
 // measuring adds everything around the sensor board on the desk. Like the real rocket it exists once and everybody sees it.

@@ -5,6 +5,10 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 **Real launches are disabled.** The program flies simulated rockets. A real flight controller can be connected over Wi-Fi, USB or radio to [show its data](docs/live-data.md).
 
+![Computer rendering: the rocket lifts off from a salt flat](site/static/launch-1920.webp)
+
+*Computer rendering. The real rocket has not been built yet.*
+
 ![The Build page: a rocket in 3D with its parts, weight and expected height](docs/images/build.png)
 
 Two ways to use it:
@@ -21,13 +25,13 @@ There is no public release yet. These commands work from the first one on. They 
 **Linux and macOS**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/mainlydesign/hoplab/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
 ```
 
 Or download a package for your system from the releases: `.tar.gz`, `.zip`, `.deb` or `.rpm`.

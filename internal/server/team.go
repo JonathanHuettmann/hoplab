@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 // Team is the shared code that lets other computers in. The computer HopLab runs on needs none.

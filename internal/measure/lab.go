@@ -20,8 +20,8 @@ import (
 
 	"go.bug.st/serial"
 
-	"github.com/mainlydesign/hoplab/internal/rocket"
-	"github.com/mainlydesign/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
 const (

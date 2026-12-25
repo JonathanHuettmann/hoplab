@@ -11,9 +11,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/mainlydesign/hoplab/internal/link"
-	"github.com/mainlydesign/hoplab/internal/sim"
-	"github.com/mainlydesign/hoplab/internal/wind"
+	"github.com/JonathanHuettmann/hoplab/internal/link"
+	"github.com/JonathanHuettmann/hoplab/internal/sim"
+	"github.com/JonathanHuettmann/hoplab/internal/wind"
 )
 
 func TestWind(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mainlydesign/hoplab/internal/rocket"
+	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 )
 
 // ParseEng reads solid motors from a RASP .eng file, the common format for thrust curves:
