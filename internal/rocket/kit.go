@@ -113,11 +113,12 @@ func (d Drive) On(b Battery) (Propulsion, bool) {
 // Legs is a set of four landing legs.
 type Legs struct {
 	Name      Text    `json:"-"`
-	Mass      float64 `json:"-"`         // g, all four
-	Radius    float64 `json:"radius"`    // mm, foot to centre line
-	Clearance float64 `json:"clearance"` // mm between nozzle and ground
-	Stiffness float64 `json:"stiffness"` // N/m, one leg
-	Damping   float64 `json:"damping"`   // N s/m, one leg
+	Mass      float64 `json:"-"`               // g, all four
+	Radius    float64 `json:"radius"`          // mm, foot to centre line
+	Clearance float64 `json:"clearance"`       // mm between nozzle and ground
+	Stiffness float64 `json:"stiffness"`       // N/m, one leg
+	Damping   float64 `json:"damping"`         // N s/m, one leg
+	Folds     float64 `json:"folds,omitempty"` // s to open, 0: fixed legs. Folding legs lie along the body until the top of the flight
 }
 
 // Lift is how much higher the rocket stands than on the standard legs, in m.

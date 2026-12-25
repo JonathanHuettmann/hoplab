@@ -62,6 +62,9 @@ func (c *Case) size() float64 {
 
 // NewCase returns ideal conditions for a rocket.
 func NewCase(c rocket.Config, r rocket.Report) Case {
+	if e := r.Engine; e != nil {
+		return engineCase(e.Spec, e.Hop, e.Speed, e.Open, e.Folded)
+	}
 	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
@@ -86,6 +89,11 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 	}
 	c.Spool, c.WashLoss, c.Solid = u(.03, .07), u(0, .3), g(1, .04)
 	c.Tilt, c.Offset = [2]float64{g(0, .0087), g(0, .0087)}, [2]float64{g(0, .001), g(0, .001)}
+	if c.Hybrid != nil { // the engine varies too
+		h := *c.Hybrid
+		h.Engine = h.Engine.Vary(rand.New(rand.NewPCG(seed, 5)))
+		c.Hybrid = &h
+	}
 	return c
 }
 
@@ -113,9 +121,14 @@ type body struct {
 	chute         float64 // time of release, <0 before
 	engine        *hybrid.Engine
 	push          float64 // N, of the throttled engine
+	legs          legs
 }
 
 func newBody(c Case) *body {
+	if c.Hybrid != nil && c.Hybrid.Fold != nil { // the case describes the rocket with open legs
+		f := c.Hybrid.Fold
+		c.CG, c.Pitch, c.Roll = c.CG+f.CG, c.Pitch*f.Pitch, c.Roll*f.Roll
+	}
 	b := &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, fired2: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
 	if c.Hybrid != nil {
 		b.engine = hybrid.New(c.Hybrid.Engine)
@@ -230,6 +243,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	}
 
 	if b.engine != nil {
+		b.unfold(pwm[14] > 1700, dt)
 		M[2] += b.runEngine(pwm, dt, add)
 	}
 
@@ -237,20 +251,25 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	side := math.Hypot(va[0], va[1])
 	size := c.size()
 	area := size * size
-	cd := .5 * rocket.Rho * sideArea * area * side
+	axial, across := b.drag()
+	cd := .5 * rocket.Rho * sideArea * area * across * side
 	lift := rocket.Rho * math.Pi * .035 * .035 * area * math.Abs(va[2])
 	zl := .26 * size
 	if up > 0 {
 		zl = -.42 * size
 	}
 	fin, base := 0., c.CG-c.Legs.Lift() // base: down to the ground if it stood on the standard legs
+	finZ := base - .185*size
+	if c.Hybrid != nil {
+		finZ = base - .39 // at the lower end of the tube, the chamber below has to swing
+	}
 	if c.Fins {
 		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * area * math.Abs(va[2])
 	}
-	for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {base - .185*size, fin}} {
+	for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {finZ, fin}} {
 		add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
 	}
-	F[2] -= .5 * rocket.Rho * axialArea * area * math.Abs(va[2]) * va[2]
+	F[2] -= .5 * rocket.Rho * axialArea * area * axial * math.Abs(va[2]) * va[2]
 	for i, d := range []float64{.02, .02, .0005} {
 		M[i] -= d * b.w[i] * (.1 + math.Abs(b.w[i])*.1)
 	}
@@ -274,8 +293,14 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	b.contact = false
 	if h < c.CG+.15 {
 		a := c.Legs.Radius / 1000 / math.Sqrt2
-		for _, s := range [][2]float64{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+		for i, s := range [][2]float64{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {0, 0}} {
 			foot := vec{s[0] * a, s[1] * a, c.CG}
+			if i == 4 { // without legs it lands on the nozzle
+				foot[2] -= c.Legs.Clearance / 1000
+			}
+			if i < 4 && !b.stands(i) || i == 4 && b.folding() == nil {
+				continue
+			}
 			deep := b.p[2] + toWorld(&R, foot)[2]
 			if deep <= 0 {
 				continue

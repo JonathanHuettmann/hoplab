@@ -95,7 +95,7 @@ How a real launch would work, and what is still missing for it: [docs/launch.md]
 
 ## Where this is going
 
-The [roadmap](ROADMAP.md) shows what comes next and where help is wanted. One line of research: a [throttled, steerable engine](engines/hybrid-80n) that lands the rocket without propellers. You can fly it in the simulation today.
+The [roadmap](ROADMAP.md) shows what comes next and where help is wanted. One line of research: a [throttled, steerable engine](engines/hybrid-80n) that lands the rocket without propellers. You can fly it in the simulation: from version 0.2, choose **Throttled** in Build, with fixed or folding legs, and compare both rockets in Check.
 
 ## From the screen to the workshop
 

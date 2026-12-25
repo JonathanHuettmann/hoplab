@@ -66,7 +66,7 @@ func TestFly(t *testing.T) {
 	for i := range Faults {
 		f := &Faults[i]
 		for _, cfg := range []rocket.Config{single, pairs} {
-			if !f.Applies(cfg) || cfg.Stages == 2 && !f.Pairs {
+			if !f.Applies(cfg, rocket.Report{}) || cfg.Stages == 2 && !f.Pairs {
 				continue
 			}
 			c := fly(cfg).Vary(uint64(10+i), 3)

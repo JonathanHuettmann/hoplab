@@ -54,7 +54,7 @@ code { display: block; background: var(--ground); padding: 8px; border-radius: 6
 .build { height: 100%; display: grid; grid-template: "left view right" minmax(0, 1fr) "sum sum sum" auto / 290px minmax(0, 1fr) 330px }
 .build .view { position: relative; grid-area: view; inset: auto; background: linear-gradient(#bfdfe9, #eef3ea 72%, #dfe6cf 72%, #d3ddbd) }
 .build .left { grid-area: left; border-right: 1px solid var(--line) }.build .right { grid-area: right; border-left: 1px solid var(--line) }
-.cut { grid-area: view; align-self: start; justify-self: center; margin-top: 14px; background: var(--paper); border-radius: 99px; padding: 4px 16px; z-index: 1 }
+.cut { display: flex; gap: 4px 20px; flex-wrap: wrap; grid-area: view; align-self: start; justify-self: center; margin-top: 14px; background: var(--paper); border-radius: 99px; padding: 4px 16px; z-index: 1 }
 .summary { grid-area: sum; background: var(--paper); border-top: 1px solid var(--line); padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; max-height: 38vh; overflow: auto }
 .summary > :last-child { flex: 1 1 320px }
 .figures { display: flex; flex-wrap: wrap; gap: 10px 30px }
@@ -160,7 +160,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
 .log { grid-area: log; align-self: start; max-height: 100%; display: flex; flex-direction: column; gap: 6px; min-height: 90px }
 .log ol { overflow: auto }.log li { display: grid; grid-template-columns: 52px 1fr; gap: 6px; padding: 3px 0; line-height: 1.3 }
 .log time { color: var(--soft); font-variant-numeric: tabular-nums; text-align: right }.log .phase span { font-weight: 700 }.log .warning span { color: var(--bad) }.log .later { opacity: .35 }.log li.quiet { display: block }
-.charts { grid-area: cha; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px 16px 8px }
+.charts { grid-area: cha; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px 16px 8px }.charts.three { grid-template-columns: 1fr 1fr 1fr }
 .chart-head { display: flex; justify-content: space-between; font-size: 14px }.chart-head span { font-variant-numeric: tabular-nums; color: var(--soft) }
 .chart svg { display: block; touch-action: pan-y }.chart text { font-size: 12px; fill: var(--soft); font-variant-numeric: tabular-nums }
 .chart .grid { stroke: #e2e6dd }.chart .axis { stroke: #8d968f }.chart .phase { stroke: #aab2aa; stroke-dasharray: 2 3 }.chart .cross { stroke: var(--ink) }
@@ -179,7 +179,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
   .palette > div { flex-direction: row; flex-wrap: wrap }.palette h2 { width: 100% }.palette button small, .palette > p { display: none }.canvas { height: 62vh }
   .fly { display: flex; flex-direction: column; height: auto; padding: 0; gap: 0; background: none }.fly .view { position: relative; inset: auto; height: 56vh; flex: none; background: linear-gradient(#9ccfe0, #dfeef2 60%) }
   .control, .log, .charts, .telemetry { border-radius: 0; width: 100%; max-height: none; border-top: 1px solid var(--line) }.telemetry { order: -1; grid-template-columns: repeat(3, 1fr) }.telemetry .main dd { font-size: 38px }
-  .charts { grid-template-columns: 1fr }.log ol { max-height: 220px }.count { position: fixed }
+  .charts, .charts.three { grid-template-columns: 1fr }.log ol { max-height: 220px }.count { position: fixed }
   .flights td, .flights th { padding: 7px 8px }
 }
 .connect, .connect form { display: flex; flex-direction: column; gap: 8px }.connect h3 { margin: 6px 0 0 }
@@ -301,3 +301,8 @@ input[type=text], input:not([type]) { font-weight: 400 }
 /* Experiment with a throttled engine */
 .tag-experiment { align-self: flex-start; margin: 0; padding: 3px 8px; border: 2px solid var(--accent); font-size: 13px; font-weight: 600 }
 .engine-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 22px 28px }
+
+.versus { border-collapse: collapse; font-variant-numeric: tabular-nums }.versus th, .versus td { text-align: left; padding: 7px 26px 7px 0; border-bottom: 1px solid var(--line) }
+.versus thead small { display: block; font-weight: 400; color: var(--soft) }.versus tbody th { font-weight: 400; color: var(--soft) }.versus td { font-weight: 600 }
+.concept { padding: 24px clamp(16px, 4vw, 48px); overflow: auto; display: grid; gap: 14px; justify-items: start; align-content: start; max-width: 760px }
+.both { order: 9 }

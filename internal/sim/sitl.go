@@ -137,9 +137,10 @@ type Flight struct {
 	Scripts  map[string]string // additional onboard scripts
 	Values   map[string]float64
 	Params   map[string]float64
-	Realtime atomic.Bool // follow the wall clock
-	Dir      string      // filled while running
-	Trace    []Point     // of a flight with a throttled engine
+	Realtime atomic.Bool           // follow the wall clock
+	Dir      string                // filled while running
+	Trace    []Point               // of a flight with a throttled engine
+	Now      atomic.Pointer[Point] // the same while flying in real time
 
 	instance int // selects the network ports
 	conn     *net.UDPConn
@@ -243,6 +244,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	}
 	if c.Hybrid != nil {
 		parm += hybridParams
+		if c.Hybrid.Fold != nil {
+			parm += foldingParams
+		}
 	}
 	for k, v := range f.Params {
 		parm += fmt.Sprintf("%s %g\n", k, v)
@@ -416,6 +420,9 @@ func (b *body) message() []byte {
 		// "attitude" is only needed because ArduPilot 4.7.3 otherwise ignores the range sensor (shifted index in SIM_JSON.cpp)
 		"attitude": vec{math.Atan2(R[2][1], R[2][2]), -math.Asin(math.Max(-1, math.Min(1, R[2][0]))), math.Atan2(R[1][0], R[0][0])},
 		"rng_1":    rng, "battery": map[string]any{"voltage": volts, "current": b.amps},
+	}
+	if b.folding() != nil { // four switches in one signal: 1 V and 1 V more for every leg that is open
+		m["rng_2"] = 1 + float64(b.locked())
 	}
 	d, _ := json.Marshal(m)
 	return append(append([]byte("\n"), d...), '\n')

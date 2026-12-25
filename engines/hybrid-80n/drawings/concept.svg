@@ -130,6 +130,10 @@
 <text x="1215.0" y="170.0" font-size="14" fill="#5b6468" text-anchor="start">no propellers, about 5 kg at lift-off</text>
 <path d="M1225.0 855.0L1640.0 855.0" stroke="#15191b" stroke-width="3" fill="none"/>
 <path d="M1406.0 699.9L1406.0 267.5L1416.0 211.1L1430.0 187.6L1444.0 211.1L1454.0 267.5L1454.0 699.9Z" fill="#f3f4f3" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M1406.0 697.5L1378.0 697.5L1378.0 667.0L1406.0 634.1Z" fill="#ffd9cc" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M1401.0 695.2L1401.0 460.2" stroke="#5b6468" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M1454.0 697.5L1482.0 697.5L1482.0 667.0L1454.0 634.1Z" fill="#ffd9cc" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M1459.0 695.2L1459.0 460.2" stroke="#5b6468" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
 <path d="M1406.0 657.6L1228.0 855.0" stroke="#15191b" stroke-width="6" fill="none"/>
 <path d="M1406.0 699.9L1320.0 765.7" stroke="#15191b" stroke-width="3" fill="none"/>
 <path d="M1240.0 855.0L1216.0 855.0" stroke="#15191b" stroke-width="7" fill="none"/>
@@ -154,10 +158,10 @@
 <text x="1480.0" y="437.0" font-size="14" fill="#15191b" text-anchor="start">roll jets</text>
 <path d="M1436.0 554.2L1474.0 554.2" stroke="#5b6468" stroke-width="1" fill="none"/>
 <text x="1480.0" y="559.2" font-size="14" fill="#15191b" text-anchor="start">N2O tank</text>
-<path d="M1436.0 648.2L1474.0 648.2" stroke="#5b6468" stroke-width="1" fill="none"/>
-<text x="1480.0" y="653.2" font-size="14" fill="#15191b" text-anchor="start">valves</text>
-<path d="M1436.0 676.4L1474.0 676.4" stroke="#5b6468" stroke-width="1" fill="none"/>
-<text x="1480.0" y="681.4" font-size="14" fill="#15191b" text-anchor="start">gimbal</text>
+<path d="M1436.0 648.2L1514.0 648.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1520.0" y="653.2" font-size="14" fill="#15191b" text-anchor="start">valves</text>
+<path d="M1436.0 676.4L1514.0 676.4" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1520.0" y="681.4" font-size="14" fill="#15191b" text-anchor="start">gimbal</text>
 <path d="M1262.0 187.6L1262.0 855.0" stroke="#5b6468" stroke-width="1" fill="none"/>
 <path d="M1262.0 187.6L1259.0 195.6L1265.0 195.6Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
 <path d="M1262.0 855.0L1259.0 847.0L1265.0 847.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
@@ -166,7 +170,7 @@
 <path d="M1228.0 881.0L1632.0 881.0" stroke="#5b6468" stroke-width="1" fill="none"/>
 <path d="M1228.0 881.0L1236.0 878.0L1236.0 884.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
 <path d="M1632.0 881.0L1624.0 878.0L1624.0 884.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
-<text x="1430.0" y="898.0" font-size="14" fill="#15191b" text-anchor="middle">legs 0.86 m</text>
+<text x="1430.0" y="898.0" font-size="14" fill="#15191b" text-anchor="middle">legs 0.86 m, dashed: folded</text>
 <path d="M24.0 925.0L1656.0 925.0" stroke="#15191b" stroke-width="2" fill="none"/>
 <text x="56.0" y="959.0" font-size="16" fill="#15191b" text-anchor="start" font-weight="600">Parts in section A</text>
 <circle cx="69" cy="987" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>

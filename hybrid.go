@@ -30,6 +30,7 @@ func hop(ctx context.Context, args []string) int {
 	lag := fs.Float64("lag", 0, "time constant of the valve in s, 0 takes it from the engine")
 	cold := fs.Float64("tank", 99, "temperature of the tank in °C, 99 takes it from the engine")
 	ballast := fs.Float64("ballast", 0, "additional mass in kg")
+	legs := fs.String("legs", rocket.StandardLegs, "id of the landing legs, for example legs-folding")
 	faults := fs.Bool("faults", false, "fly the failures of the engine, n times each")
 	seeded := fs.Bool("vary", false, "vary a single flight too")
 	workers := fs.Int("j", 0, "parallel flights")
@@ -55,13 +56,19 @@ func hop(ctx context.Context, args []string) int {
 		set.Temperature = *cold
 	}
 	list, _ := parts.Load("")
-	kit := parts.Kit(list, rocket.Config{})
+	kit := parts.Kit(list, rocket.Config{Legs: *legs})
+	if kit.Legs == nil || *n < 1 {
+		fmt.Fprintln(os.Stderr, "hoplab hybrid: unknown legs, or -n below 1")
+		return 2
+	}
 	base := sim.NewHybrid(spec, set, *kit.Legs)
 	cases := []*sim.Fault{nil}
 	if *faults {
 		cases = nil
 		for i := range sim.HybridFaults {
-			cases = append(cases, &sim.HybridFaults[i])
+			if !sim.HybridFaults[i].Folding || kit.Legs.Folds > 0 {
+				cases = append(cases, &sim.HybridFaults[i])
+			}
 		}
 	}
 	var jobs []sim.Job
@@ -69,7 +76,7 @@ func hop(ctx context.Context, args []string) int {
 		for i := range *n {
 			c := base
 			if *n > 1 || *faults || *seeded {
-				c = c.VaryHybrid(*from+uint64(i), *wind)
+				c = c.Vary(*from+uint64(i), *wind)
 			}
 			if f != nil {
 				f.Change(&c)

@@ -30,7 +30,8 @@ type Sample struct {
 	Volts  float64            `json:"volts"`
 	Amps   float64            `json:"amps"`
 	Values map[string]float64 `json:"values,omitempty"`
-	Wind   *float64           `json:"wind,omitempty"` // m/s at the ground, real flights only
+	Wind   *float64           `json:"wind,omitempty"`   // m/s at the ground, real flights only
+	Engine *sim.Point         `json:"engine,omitempty"` // simulated flights with a throttled engine
 }
 
 // session is one connection to a rocket, simulated or real.
@@ -135,6 +136,9 @@ func (s *session) onSample(st link.State) {
 		s.first += maxTrack / 10
 	}
 	p := Sample{T: t, Phase: st.Phase, Height: st.Height, Climb: st.Climb, North: st.North, East: st.East, Roll: st.Roll, Pitch: st.Pitch, Yaw: st.Yaw, Volts: st.Volts, Amps: st.Amps, Values: st.Values}
+	if s.flight != nil {
+		p.Engine = s.flight.Now.Load()
+	}
 	if s.wind != nil {
 		if now := time.Now(); now.Sub(s.windAt) > 500*time.Millisecond {
 			s.windAt, s.windNow = now, nil

@@ -122,6 +122,8 @@ HopLab calculates thrust reserve, hover time, arm length, top speed and the cont
 
 `mass` is for all four legs. `radius` goes from the centre line to a foot, `clearance` from the ground to the nozzle, both in mm. `stiffness` (N/m) and `damping` (N s/m) are per leg.
 
+Legs that fold along the body have `folds`, the time in seconds they take to open. They only work with the [throttled engine](../engines/hybrid-80n), because the propellers of the standard rocket are in their way. The numbers always describe the size for the standard rocket. For the engine HopLab scales the same design up: 1.6 times wider, 2.9 times heavier.
+
 ## Not covered yet
 
 | Next | Idea |

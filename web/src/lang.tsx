@@ -21,6 +21,12 @@ export const PHASES: Record<string, Text> = {
   BLIND: { de: 'Landung ohne GPS', en: 'Landing without GPS' },
 }
 
+/** With the throttled engine some phases mean something else. */
+const ENGINE_PHASES: Record<string, Text> = {
+  SPOOL: { de: 'Letzte Prüfung', en: 'Final check' }, COAST: { de: 'Steigflug', en: 'Climbing' }, FALL: { de: 'Gipfel, Sinkflug', en: 'Top, descending' }, HOLD: { de: 'Triebwerk aus', en: 'Engine off' },
+}
+export const phaseName = (id: string, engine?: string): Text => (engine && ENGINE_PHASES[id]) || PHASES[id] || { de: id, en: id }
+
 export const OUTCOMES: Record<string, Text> = {
   landed: { de: 'Weich gelandet', en: 'Soft landing' }, hard: { de: 'Hart aufgesetzt', en: 'Hard landing' }, far: { de: 'Zu weit entfernt gelandet', en: 'Landed too far away' },
   tipped: { de: 'Umgekippt', en: 'Tipped over' }, crash: { de: 'Abgestürzt', en: 'Crashed' }, parachute: { de: 'Am Fallschirm gelandet', en: 'Down by parachute' }, 'no-ignition': { de: 'Sicher am Boden geblieben', en: 'Stayed safely on the ground' },

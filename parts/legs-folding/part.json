@@ -1,0 +1,24 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "legs",
+  "id": "legs-folding",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#2a2f33",
+  "mass": 175,
+  "name": {
+    "en": "Folding landing legs",
+    "de": "Klappbare Landebeine"
+  },
+  "about": {
+    "en": "Lie along the body and open at the top of the flight: one spring, latch and switch per leg. For the throttled engine only. Design values, not built yet.",
+    "de": "Liegen am Rumpf an und klappen am Gipfel aus: je Bein eine Feder, ein Riegel und ein Schalter. Nur für das regelbare Triebwerk. Entwurfswerte, noch nicht gebaut."
+  },
+  "legs": {
+    "radius": 270,
+    "clearance": 150,
+    "stiffness": 900,
+    "damping": 14,
+    "folds": 0.6
+  }
+}

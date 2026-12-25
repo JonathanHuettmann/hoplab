@@ -106,14 +106,16 @@ text(1215, 148, "C  Test vehicle, simulated", 19, bold=True); text(1215, 170, "n
 Y = lambda mm: base - mm * kk
 line(1225, base, 1640, base, INK, 3)
 poly([(vx - 24, Y(330)), (vx - 24, Y(1250)), (vx - 14, Y(1370)), (vx, Y(1420)), (vx + 14, Y(1370)), (vx + 24, Y(1250)), (vx + 24, Y(330))], "#f3f4f3")
+for s in (-1, 1): poly([(vx + s * 24, Y(335)), (vx + s * 52, Y(335)), (vx + s * 52, Y(400)), (vx + s * 24, Y(470))], "#ffd9cc"); line(vx + s * 29, Y(340), vx + s * 29, Y(840), SOFT, 2, "6 5")
 for s in (-1, 1): line(vx + s * 24, Y(420), vx + s * 202, base, INK, 6); line(vx + s * 24, Y(330), vx + s * 110, Y(190), INK, 3); line(vx + s * 190, base, vx + s * 214, base, INK, 7)
 a(f'<g transform="rotate(7 {vx} {Y(330)})">'); rect(vx - 19, Y(335), 38, Y(190) - Y(335), "#cfd4d2"); poly([(vx - 14, Y(190)), (vx - 4, Y(155)), (vx + 4, Y(155)), (vx + 14, Y(190))], "#3b4245"); poly([(vx - 5, Y(153)), (vx - 12, Y(40)), (vx + 12, Y(40)), (vx + 5, Y(153))], "#ffd9cc", RED, 1); a("</g>")
 a(f'<path d="M{vx - 24} {Y(110)}a150 150 0 0 0 48 0" stroke="{RED}" stroke-width="2" fill="none"/>'); text(vx + 62, Y(95), f"± {E['gimbal']['angle']:g}°", 16, RED, bold=True)
 a(f'<rect x="{vx - 17}" y="{Y(800)}" width="34" height="{Y(480) - Y(800)}" rx="14" fill="#ffd9cc" stroke="{INK}" stroke-width="2"/>')
 for h, s in ((1300, "GPS"), (1160, "parachute"), (1000, "flight computer, battery"), (900, "roll jets"), (640, "N2O tank"), (440, "valves"), (380, "gimbal")):
-    line(vx + 6, Y(h), vx + 44, Y(h), SOFT, 1); text(vx + 50, Y(h) + 5, s, 14)
+    far = 40 if h < 500 else 0
+    line(vx + 6, Y(h), vx + 44 + far, Y(h), SOFT, 1); text(vx + 50 + far, Y(h) + 5, s, 14)
 vdim(1262, Y(1420), base, "1.4 m"); line(1255, Y(1420), vx - 4, Y(1420), SOFT, .8)
-hdim(vx - 202, vx + 202, base + 26, "legs 0.86 m", False)
+hdim(vx - 202, vx + 202, base + 26, "legs 0.86 m, dashed: folded", False)
 
 # 4 Parts, figures, title block
 yb = 925; line(24, yb, W - 24, yb)

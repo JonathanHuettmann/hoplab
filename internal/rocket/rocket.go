@@ -141,6 +141,11 @@ type Config struct {
 	Tall   bool    `json:"tallBay,omitempty"` // payload bay for a can satellite
 	Assist float64 `json:"assist"`            // propeller thrust while climbing, multiple of the weight
 
+	// Engine replaces solid motors and propellers with a throttled, steerable engine, see engine.go. Empty: the standard rocket
+	Engine string  `json:"engine,omitempty"`
+	Hop    float64 `json:"hop,omitempty"`   // m, engine only
+	Speed  float64 `json:"speed,omitempty"` // m/s, engine only
+
 	// ids of parts, empty for the standard part
 	Battery string `json:"battery"`
 	Drive   string `json:"drive"`
@@ -189,6 +194,8 @@ type Report struct {
 	FullCurrent float64 `json:"fullCurrent"` // A, all propellers at full throttle
 	SpeedLimit  float64 `json:"speedLimit"`  // m/s, above it the propellers lose control
 
+	Engine *EngineReport `json:"engine,omitempty"`
+
 	Motor Motor      `json:"-"`
 	Drive Propulsion `json:"-"`
 	Legs  Legs       `json:"-"`
@@ -208,6 +215,9 @@ const standardPitch, standardRoll = .044452, .005642
 
 // Compute derives the report for a configuration. The motor is nil if the part is missing.
 func Compute(c Config, k Kit, loads []Load) Report {
+	if c.Engine != "" {
+		return computeEngine(c, k, loads)
+	}
 	r := Report{}
 	m, pack, drive, legs := k.orPlaceholder(&r)
 	if c.Count < 1 || c.Count > 3 {
@@ -333,6 +343,9 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	} else if r.HoverTime < 120 {
 		r.add("warning", "build", "Wenig Reserve im Akku: keine zwei Minuten Schwebezeit.", "Little reserve in the battery: less than two minutes of hovering.")
 	}
+	if r.Legs.Folds > 0 {
+		r.add("error", "build", "Klappbeine gehen bisher nur mit dem regelbaren Triebwerk, hier wären ihnen die Propeller im Weg.", "Folding legs only work with the throttled engine so far, here the propellers are in their way.")
+	}
 	if r.TipAngle < 20 {
 		r.add("warning", "build", "Die Rakete steht wackelig. Breitere Beine helfen.", "The rocket stands on narrow legs and tips over easily. Wider legs help.")
 	}
@@ -342,13 +355,7 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if c.Firings() > 1 && r.PayloadMass > 200 {
 		r.add("warning", "build", "Zwei Paare nacheinander sind mit so schwerer Nutzlast heikel: In der Simulation endete jeder fünfte Flug am Fallschirm. Nimm lieber ein Paar.", "Two pairs in a row are risky with such a heavy payload: in simulation one flight in five ended under the parachute. Better use one pair.")
 	}
-	height, mass := c.Bay()
-	if r.PayloadMass > mass {
-		r.add("error", "build", fmt.Sprintf("Die Nutzlast ist schwerer als %.0f g.", mass), fmt.Sprintf("The payload is heavier than %.0f g.", mass))
-	}
-	if r.PayloadUsed > height {
-		r.add("error", "build", fmt.Sprintf("Die Module sind zusammen höher als das Nutzlastfach (%.0f mm).", height), fmt.Sprintf("The modules are taller than the payload bay (%.0f mm).", height))
-	}
+	r.checkPayload(c)
 	strong := c.Assist > 1.4 || c.Count > 1 || m.Impulse()/m.BurnTime() > 12
 	if !c.Fins && strong {
 		r.add("error", "build", "Mit so viel Schub braucht die Rakete Heckflossen, sonst kippt sie bei Wind um.", "With this much thrust the rocket needs tail fins, otherwise wind can tip it over.")

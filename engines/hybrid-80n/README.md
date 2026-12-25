@@ -17,37 +17,55 @@ If the flame goes out or a valve sticks, the shut-off valve closes and the parac
 
 ## Try it
 
-In HopLab: **Check → Experiment: landing on a throttled engine**. Or:
+In HopLab choose **Throttled** in Build, then hop height, speed and legs. Check and Fly use this rocket, and Check compares it with the one on solid motor and propellers. Valve, tank temperature and more failures are under **Check → Experiment: landing on a throttled engine**. Or on the command line:
 
 ```bash
 hoplab hybrid -csv flight.csv        # one hop in calm air
 hoplab hybrid -n 30 -wind 6          # 30 hops with wind and spread
 hoplab hybrid -n 10 -faults          # failures
 hoplab hybrid -n 30 -lag 0.2         # a slower valve
+hoplab sim -engine hybrid-80n -legs legs-folding -n 30   # with payload and folding legs
 ```
 
 ## Results, 25 December 2026, simulated
 
-A 5.2 kg rocket hops to 50 m and lands. Valve, flow, burn rate, efficiency, tank temperature, mass and wind vary from flight to flight. Landed means below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m and upright.
+A 5.2 kg rocket hops to 50 m at 8 m/s and lands. Valve, flow, burn rate, efficiency, tank temperature, mass and wind vary from flight to flight. Landed means below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m and upright.
 
 | Test | Result |
 |---|---|
-| Normal hops, mean wind up to 4 m/s | **100 of 100 landed.** Touchdown 0.66 m/s and 20 cm from the target (medians) |
-| Wind up to 6 m/s | 28 of 30 landed |
+| Normal hops, mean wind up to 4 m/s | **60 of 60 landed.** Touchdown 0.65 m/s and 21 cm from the target (medians) |
+| With payload bay and 100 g, fixed legs | 59 of 60 landed |
+| With payload bay and 100 g, folding legs | 59 of 60 landed |
+| Can satellite of 350 g, folding legs | 29 of 30 landed, 1 under the parachute |
+| Wind up to 6 m/s | 29 of 30 landed |
 | Valve five times slower (0.3 s) | 30 of 30 landed |
-| Tank at 5 °C instead of 20 °C | **25 of 30 landed**, too little pressure |
-| Engine does not light | 20 of 20 stay on the ground |
-| Flame goes out after 6 s | 20 of 20 under the parachute |
-| Throttle valve sticks | 20 of 20 under the parachute |
-| Nozzle sticks | 20 of 20 under the parachute |
-| Roll jets fail | 17 of 20 safe, **3 crashed** |
+| Tank at 5 °C instead of 20 °C | 28 of 30 landed, 1 hard, 1 stayed on the ground |
+| Engine does not light | 32 of 32 stay on the ground |
+| Flame goes out, valve sticks or nozzle sticks | 96 of 96 under the parachute |
+| One folding leg stays shut | 12 of 12 under the parachute |
+| Roll jets fail | 18 of 20 safe, **2 crashed** |
 
-Thrust in flight ran from 23 to 71 N.
+Thrust in flight ran from 23 to 70 N.
+
+### Higher and faster
+
+100 g of payload, wind up to 4 m/s, 20 flights each. The tank sets the limit, not the control:
+
+| Hop | Fixed legs | Folding legs |
+|---|---|---|
+| 60 m at 10 m/s | 19 landed | 19 landed |
+| 70 m at 12 m/s | 19 landed | 18 landed |
+| 80 m at 15 m/s | 18 landed | 14 landed |
+| 100 m at 15 m/s | **3 landed** | **0 landed** |
+
+HopLab warns when the propellant gets short and refuses hops that need too much of it.
 
 What we learned:
 
 - **The end is the hard part.** The tank cools while it empties and its pressure drops by about a third, just when the rocket has to brake. The flight program therefore keeps estimating how much thrust is left and brakes earlier when it is little
 - **Thrust reserve beats fast control.** With an engine about 10 N weaker and a smaller tank, 4 of 60 flights came down hard
+- **Folding legs do not pay off yet.** They halve the drag along the body, but at 15 m/s that is only about 2 N, and hinges, springs and latches add about 130 g. This engine is too small for the speeds where they win. They do look good, and the flight program now knows how to handle them
+- **A soft control loop swings.** With a payload on top the first settings made the rocket swing by up to 20°. Steering 2.5 times harder halved the typical tilt
 - **Propellers were not needed.** An earlier version carried four of them, their small moment hardly helped a 5 kg rocket
 
 **This shows that the control works under these assumptions, not that the engine works.** Combustion is modelled as smooth. Real small hybrids can cough, oscillate and go out, above all at low thrust.
@@ -72,7 +90,7 @@ The code is in [`internal/hybrid`](../../internal/hybrid), the vehicle in [`inte
 4. **Can the hose swing along** without pushing the gimbal?
 5. **One engine or several?** Three or four fixed engines could steer by throttling differently and survive the loss of one. They need more valves and must light together
 6. **Roll:** are two vapour jets enough, or do vanes in the exhaust work better?
-7. **Folding legs:** the whole rocket has about 1 N of drag at the 8 m/s of this hop, so folding gains little here. At 40 m/s it is about 30 N. For higher and faster flights legs that lie along the body and open before landing are worth a look: a hinge, a spring or a servo, and a test for the case that one leg stays shut
+7. **Folding legs:** simulated, not designed. Legs open at the top, high enough for the parachute if one stays shut, and each has a switch. Open: hinge, spring and latch, and how lightly they can be built. The rocket also needs a **stand for the start that gets out of the way**, because it lands where it took off. The simulation simply makes it disappear
 8. **Better model:** two-phase flow through the injector, combustion instability, nozzle erosion
 
 Take one, or bring your own, in the [discussion on GitHub](https://github.com/JonathanHuettmann/hoplab/issues/1).

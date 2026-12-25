@@ -152,6 +152,9 @@ func simulate(ctx context.Context, args []string) int {
 	fins := fs.Bool("fins", true, "tail fins")
 	tall := fs.Bool("tall-bay", false, "taller payload bay for a can satellite, up to 350 g")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
+	engine := fs.String("engine", "", "experiment: hybrid-80n flies on the throttled engine, without solid motors and propellers")
+	hop := fs.Float64("hop", rocket.StandardHop, "height of the hop in m, only with -engine")
+	speed := fs.Float64("speed", rocket.StandardSpeed, "climb and descent speed in m/s, only with -engine")
 	battery := fs.String("battery", rocket.StandardBattery, "id of the battery")
 	drive := fs.String("drive", rocket.StandardDrive, "id of the propeller drive")
 	legs := fs.String("legs", rocket.StandardLegs, "id of the landing legs")
@@ -161,8 +164,12 @@ func simulate(ctx context.Context, args []string) int {
 	workers := fs.Int("j", 0, "parallel flights")
 	asJSON := fs.Bool("json", false, "print every result as JSON")
 	fs.Parse(args)
+	if *n < 1 {
+		fmt.Fprintln(os.Stderr, "hoplab sim: -n must be at least 1")
+		return 2
+	}
 
-	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs, Tall: *tall}
+	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs, Tall: *tall, Engine: *engine, Hop: *hop, Speed: *speed}
 	list, _ := parts.Load(parts.Dir())
 	kit := parts.Kit(list, cfg)
 	for id, missing := range map[*string]bool{motor: kit.Motor == nil, battery: kit.Battery == nil, drive: kit.Drive == nil, legs: kit.Legs == nil} {
@@ -185,9 +192,10 @@ func simulate(ctx context.Context, args []string) int {
 	}
 	if *faults {
 		cases = nil
-		for i := range sim.Faults {
-			if sim.Faults[i].Applies(cfg) && (*only == "" || *only == sim.Faults[i].ID) {
-				cases = append(cases, &sim.Faults[i])
+		all := sim.AllFaults()
+		for i := range all {
+			if all[i].Applies(cfg, rep) && (*only == "" || *only == all[i].ID) {
+				cases = append(cases, &all[i])
 			}
 		}
 	}
@@ -199,6 +207,9 @@ func simulate(ctx context.Context, args []string) int {
 				c = c.Vary(*from+uint64(i), *wind)
 			}
 			fl := &sim.Flight{Case: c, Values: map[string]float64{"ASSIST": *assist}}
+			if cfg.Engine != "" {
+				fl.Values = nil
+			}
 			if f != nil {
 				if f.Change != nil {
 					f.Change(&fl.Case)

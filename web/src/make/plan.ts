@@ -15,6 +15,7 @@ export const GROUPS: Record<Group, Text> = {
 }
 
 export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | null {
+  if (p.rocket.engine) return null // nothing of it can be printed yet
   const m = kit.motor?.motor, b = kit.battery, d = kit.drive?.drive, l = kit.legs?.legs
   if (!m || !b?.battery || !d || !l) return null
   return {

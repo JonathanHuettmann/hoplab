@@ -564,6 +564,12 @@
               "minimum": 0,
               "maximum": 200,
               "description": "N s/m"
+            },
+            "folds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "description": "s to open, only for legs that fold along the body"
             }
           }
         }

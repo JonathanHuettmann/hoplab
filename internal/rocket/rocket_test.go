@@ -89,6 +89,9 @@ func TestParts(t *testing.T) {
 		case parts.Drive:
 			c.Drive = p.ID
 		case parts.Legs:
+			if p.Legs.Folds > 0 {
+				continue // only for the throttled engine
+			}
 			c.Legs = p.ID
 		default:
 			continue

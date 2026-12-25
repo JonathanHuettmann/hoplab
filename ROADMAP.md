@@ -8,6 +8,7 @@ What exists, what comes next and where help is most useful. Four words matter he
 - Live data over USB and Wi-Fi, wind sensor, team access
 - Sensor board for 50 sensors, tested in a chip emulator
 - Tall payload bay for can satellites (CanSat)
+- Two drives to choose from in Build: solid motor with propellers, or the throttled engine of the research below. Check compares them
 
 ## Next: from the screen to the workshop
 
@@ -24,20 +25,20 @@ What exists, what comes next and where help is most useful. Four words matter he
 
 Could a small rocket land on its engine alone, without propellers? A first simulation of a [hybrid engine with 80 N](engines/hybrid-80n) says it is worth a closer look. The order is fixed, because each step makes the next one safer:
 
-1. ✅ Simulate: model, flight program, failures, concept drawing
+1. ✅ Simulate: model, flight program, failures, concept drawing, folding legs
 2. Improve the model together with people who have fired hybrids
 3. Cold flow: valve, hose and gimbal with water or CO2. Nothing burns
 4. Hot fire on a proper test stand, only with a university or club
 5. Hop on a tether
-6. Higher and faster, with legs that fold along the body and open before landing
+6. Higher and faster, with folding legs
 
 Inspired by [Colibri](https://europeanspaceflight.com/student-led-group-performs-europes-first-reusable-rocket-hop/) of the Gruyère Space Program. [Join the discussion](https://github.com/JonathanHuettmann/hoplab/issues/1).
 
 ## Ideas
 
-- [Small satellites](docs/satellites.md): a wider bay for PocketQubes, release at the top, radio messages in the live view
+- [Small satellites](docs/satellites.md): a wider bay for PocketQubes, release at the top, folding propeller arms, radio messages in the live view
 - Catching the rocket with arms instead of landing on legs
-- Folding legs and propellers for the standard rocket
+- Folding propellers and legs for the standard rocket
 - Shared flights: publish and compare flight logs
 
 Something missing? [Open an issue](https://github.com/JonathanHuettmann/hoplab/issues/new/choose).

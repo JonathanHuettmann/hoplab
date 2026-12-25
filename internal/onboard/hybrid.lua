@@ -3,8 +3,9 @@
 -- SIMULATION ONLY: on a real flight controller this script stops at once. It is research, not a flight program.
 if param:get("SIM_RATE_HZ") == nil then gcs:send_text(2, "HOP hybrid: simulation only") return end
 local GUIDED = 4
-local FN_IGNITION, FN_CHUTE, FN_VALVE = 94, 95, 101   -- servo functions Script1, Script2, Script8
+local FN_IGNITION, FN_CHUTE, FN_LEGS, FN_VALVE = 94, 95, 100, 101   -- servo functions Script1, Script2, Script7, Script8
 local G = 9.81
+local CMD_LONG, CMD_USER1, KEY = 76, 31010, 4711
 
 -- Values below are replaced by HopLab.
 assert(param:add_table(72, "HOP_", 14))
@@ -17,14 +18,20 @@ assert(param:add_param(72, 7, "SINK", 8))      -- fastest descent, m/s
 assert(param:add_param(72, 10, "ISP", 175))    -- s, to estimate how the mass drops
 assert(param:add_param(72, 11, "LEAST", 0.2))  -- smallest valve position while the engine runs
 assert(param:add_param(72, 12, "BRAKE", 2.5))  -- planned braking, m/s2
+assert(param:add_param(72, 13, "LEGS", 0))     -- 1: legs that open at the top
 local function P(n) return Parameter("HOP_" .. n) end
 local PHASE, HOP, RISE, SINK, ISP, LEAST, BRAKE = P("PHASE"), P("HOP"), P("RISE"), P("SINK"), P("ISP"), P("LEAST"), P("BRAKE")
-local MASS, AUTO = P("MASS"), P("AUTO")
+local MASS, AUTO, LEGS = P("MASS"), P("AUTO"), P("LEGS")
 local MAP = {{0, 0}, {1, 100}}                 -- valve position, thrust in N of a fresh engine
 
-local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10 }
+local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10 }
 local phase, t0, yaw0, calm, tilted, sunk, last_sent = "BOOT", 0, 0, 0, 0, 0, 0
 local mass, trim, vref, engine, can, waited = 5, 1, 0, 0, 1, 0
+local abort, opened = false, nil
+
+mavlink:init(1, 10)
+mavlink:register_rx_msgid(CMD_LONG)
+mavlink:block_command(CMD_USER1)
 
 local function now() return millis():tofloat() * 0.001 end
 local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
@@ -32,6 +39,17 @@ local function enter(p)
   phase = p; t0 = now(); PHASE:set(ID[p]); gcs:send_text(5, "HOP " .. p)
   local f = io.open("phases.txt", "a")
   if f then f:write(p .. "\n"); f:close() end
+end
+
+-- USER_1 command: param1 1 = launch, 2 = abort, param2 = key
+local function command()
+  local msg = mavlink:receive_chan()
+  if not msg then return nil end
+  msg = msg .. string.rep("\0", 40)
+  if string.unpack("<I3", msg, 10) ~= CMD_LONG then return nil end
+  local p1, p2, _, _, _, _, _, id = string.unpack("<fffffffI2", msg, 13)
+  if id == CMD_USER1 and math.floor(p2 + 0.5) == KEY then return math.floor(p1 + 0.5) end
+  return nil
 end
 
 local function valve(x) SRV_Channels:set_output_pwm(FN_VALVE, math.floor(1000 + 1000 * clamp(x, 0, 1) + 0.5)) end
@@ -84,7 +102,7 @@ local before = 0
 local function step()
   local t, dt = now() - t0, clamp(now() - before, 0.002, 0.05)
   before = now()
-  local pos, v = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED()
+  local pos, v, cmd = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED(), command()
   if phase == "BOOT" then
     valve(0)
     if t > 1 then
@@ -95,18 +113,25 @@ local function step()
     end
     return
   elseif phase == "READY" then
-    if AUTO:get() == 0 or t < 1 then return end
-    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); mass = MASS:get(); wx, wy = 0, 0; enter("SPOOL") end
+    if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
+    if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
+    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); mass = MASS:get(); wx, wy = 0, 0; abort = false; enter("SPOOL")
+    elseif AUTO:get() == 0 then gcs:send_text(3, "HOP not ready to arm") end
     return
   elseif phase == "DONE" then valve(0) return
   elseif phase == "EMERGENCY" then
     valve(0)
     SRV_Channels:set_output_pwm(FN_CHUTE, 2000)                         -- also closes the shut-off valve
+    if LEGS:get() > 0 then SRV_Channels:set_output_pwm(FN_LEGS, 2000) end
     if t > 40 then arming:disarm() end
     return
   end
   if not arming:is_armed() then valve(0); enter("DONE") return end
+  if cmd == 2 then abort = true end
 
+  -- Without working roll jets the rocket turns slowly. Let it turn, and keep leaning in the right direction.
+  local turned = (math.deg(ahrs:get_yaw_rad()) - yaw0 + 540) % 360 - 180
+  if math.abs(turned) > 10 then yaw0 = yaw0 + turned end
   local tilt = math.deg(math.acos(clamp(math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad()), -1, 1)))
   tilted = (tilt > 45 or math.abs(ahrs:get_gyro():z()) > 5) and tilted + 1 or 0
   if tilted > 8 then emergency("tilt or spin") return end
@@ -119,6 +144,7 @@ local function step()
   if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and h < 12 then h = rangefinder:distance_orient(25) - 0.1 end
 
   if phase == "SPOOL" then
+    if abort then arming:disarm() return end
     steer(0, 0, MASS:get() * G)
     if t > 1.5 then calm = 0; enter("BOOST") end
   elseif phase == "BOOST" then
@@ -141,8 +167,15 @@ local function step()
     vref = math.min(goal, vref + 3 * dt)
     local ff = (goal > vref) and 3 or ((goal < RISE:get() and rest > 0) and -1.5 or 0)
     push(ff * 0.8 + 1.2 * (vref + sink), pos, v, dt)
-    if rest < 0.6 or t > 30 then vref = 0; enter("FALL") end
-  elseif phase == "FALL" or phase == "LAND" then                        -- descend and land
+    if rest < 0.6 or t > 30 or abort then vref = abort and math.min(0, sink) or 0; enter("FALL") end
+  elseif phase == "FALL" or phase == "BRAKE" or phase == "LAND" then    -- descend and land
+    -- Folding legs open at the top, high enough for the parachute if one of them stays shut. Each has a switch.
+    if LEGS:get() > 0 then
+      SRV_Channels:set_output_pwm(FN_LEGS, 2000)
+      opened = opened or now()
+      local locked = rangefinder:has_data_orient(24) and rangefinder:distance_orient(24) > 4.5
+      if locked and opened < math.huge then opened = math.huge; gcs:send_text(5, "HOP legs open") elseif not locked and now() - opened > 1.5 then emergency("a leg stays shut") return end
+    end
     -- How hard can it still brake? The learned factor tells what full thrust is by now. Keep a part of it in reserve.
     local full = MAP[#MAP][2] / math.max(1, trim)
     can = can + (clamp(0.5 * (0.93 * full / mass - G), 0.5, BRAKE:get()) - can) * math.min(1, dt / 0.5)
@@ -157,7 +190,8 @@ local function step()
     local ff = (goal < SINK:get() and rest > 0 and vref >= goal - 0.1 and goal > 0) and b or 0
     if goal > vref + 0.1 then ff = -2 end
     push(ff * 0.9 + 1.4 * (sink - vref), pos, v, dt)
-    if h < 1.5 and phase == "FALL" then enter("LAND") end
+    if phase == "FALL" and rest > 0 and t > 1 and goal < SINK:get() then enter("BRAKE") end
+    if h < 1.5 and phase ~= "LAND" then enter("LAND") end
     -- The engine cannot hold the rocket any more
     sunk = (math.abs(sink - vref) > 4) and sunk + 1 or 0
     if sunk > 15 and h > 6 then emergency(sink > vref and "falling" or "too much thrust") return end   -- lower down the parachute is too late: keep braking

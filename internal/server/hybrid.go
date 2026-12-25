@@ -58,7 +58,7 @@ func (s *Server) hybridRoutes(mux *http.ServeMux) {
 		seed := uint64(time.Now().UnixNano()%1e6) + 1
 		var jobs []sim.Job
 		for i := range min(30, max(1, q.Flights)) {
-			c := base.VaryHybrid(seed+uint64(i), min(10, max(0, q.Wind)))
+			c := base.Vary(seed+uint64(i), min(10, max(0, q.Wind)))
 			if fault != nil {
 				fault.Change(&c)
 			}

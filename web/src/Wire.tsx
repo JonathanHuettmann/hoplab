@@ -3,7 +3,7 @@ import '@xyflow/react/dist/style.css'
 import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, addEdge, useEdgesState, useNodesState, useReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { post, save, type Block, type Info, type Plan, type Project, type Text } from './api'
-import { PHASES, useLang } from './lang'
+import { phaseName, useLang } from './lang'
 import { EVENTS, freeId, moduleName } from './project'
 import { Issues } from './ui'
 
@@ -23,7 +23,7 @@ const KINDS: [Kind, Text][] = [['trigger', { de: 'Wenn', en: 'When' }], ['logic'
 
 type Option = { value: string; label: string; unit?: string }
 type BlockNode = Node<{ block: Block }, 'block'>
-const Ctx = createContext<{ signals: Option[]; outputs: Option[]; edit: (id: string, p: Partial<Block>) => void; remove: (id: string) => void }>(null!)
+const Ctx = createContext<{ engine?: string; signals: Option[]; outputs: Option[]; edit: (id: string, p: Partial<Block>) => void; remove: (id: string) => void }>(null!)
 
 /** Number field that keeps what is being typed and stores only valid numbers. */
 function Num({ value, onChange, label, step = 1 }: { value?: number; onChange: (v: number) => void; label: string; step?: number }) {
@@ -48,7 +48,7 @@ function BlockView({ data: { block: b }, selected }: NodeProps<BlockNode>) {
     {t.kind !== 'trigger' && <Handle type="target" position={Position.Left} />}
     <header><b>{L(t.name)}</b><button className="nodrag" onClick={() => c.remove(b.id)} aria-label={L('Baustein löschen', 'Delete block')}>×</button></header>
     <div className="fields">
-      {b.type === 'phase' && <Pick label={L('Ereignis', 'Event')} gone={gone} value={b.phase} options={EVENTS.map(p => ({ value: p, label: L(PHASES[p]) }))} onChange={phase => set({ phase })} />}
+      {b.type === 'phase' && <Pick label={L('Ereignis', 'Event')} gone={gone} value={b.phase} options={EVENTS.filter(p => !c.engine || p !== 'BOOST2').map(p => ({ value: p, label: L(phaseName(p, c.engine)) }))} onChange={phase => set({ phase })} />}
       {(b.type === 'value' || b.type === 'if') && compare}
       {b.type === 'timer' && <div className="line"><span>{L('alle', 'every')}</span><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>s</span></div>}
       {b.type === 'delay' && <div className="line"><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>{L('Sekunden', 'seconds')}</span></div>}
@@ -90,10 +90,10 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
       m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
       m.outputs?.forEach(o => outputs.push({ value: p.uid + '.' + o.id, label: name + ': ' + L(o.name) }))
     }
-    return { signals, outputs,
+    return { engine: project.rocket.engine, signals, outputs,
       edit: (id: string, p: Partial<Block>) => setNodes(l => l.map(n => (n.id === id ? { ...n, data: { block: { ...n.data.block, ...p } } } : n))),
       remove: (id: string) => { setNodes(l => l.filter(n => n.id !== id)); setEdges(l => l.filter(e => e.source !== id && e.target !== id)) } }
-  }, [project.payload, info, lang]) // eslint-disable-line
+  }, [project.payload, info, lang, project.rocket.engine]) // eslint-disable-line
 
   const add = (type: string, at?: { x: number; y: number }) => {
     const r = area.current!.getBoundingClientRect()

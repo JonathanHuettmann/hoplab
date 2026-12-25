@@ -123,7 +123,7 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	return rep, wiring.Compile(p.Wiring, p.Payload, list, simulated)
 }
 
-func (p *Project) flight() (*sim.Flight, wiring.Program, []rocket.Issue) {
+func (p *Project) flight() (*sim.Flight, wiring.Program, rocket.Report, []rocket.Issue) {
 	r, prog := p.plan(true)
 	issues := slices.Clone(r.Issues)
 	for _, i := range prog.Issues { // a missing part shows up in both
@@ -131,7 +131,11 @@ func (p *Project) flight() (*sim.Flight, wiring.Program, []rocket.Issue) {
 			issues = append(issues, i)
 		}
 	}
-	return &sim.Flight{Case: sim.NewCase(p.Rocket, r), Values: map[string]float64{"ASSIST": p.Rocket.Assist}, Scripts: map[string]string{"payload.lua": prog.Lua}}, prog, issues
+	values := map[string]float64{"ASSIST": p.Rocket.Assist}
+	if r.Engine != nil {
+		values = nil
+	}
+	return &sim.Flight{Case: sim.NewCase(p.Rocket, r), Values: values, Scripts: map[string]string{"payload.lua": prog.Lua}}, prog, r, issues
 }
 
 func blocked(issues []rocket.Issue) bool {
@@ -159,7 +163,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
-			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
+			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.AllFaults(), "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
 	})
 	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, parts.MaxImport))
@@ -327,7 +331,7 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	if !read(w, r, &q) {
 		return
 	}
-	base, _, issues := q.Project.flight()
+	base, _, rep, issues := q.Project.flight()
 	d := s.desk(r)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -364,9 +368,10 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	for i := range min(100, max(1, q.Flights)) {
 		add(nil, rocket.Text{DE: fmt.Sprintf("Testflug %d", i+1), EN: fmt.Sprintf("Test flight %d", i+1)})
 	}
-	for i := range sim.Faults {
-		f := &sim.Faults[i]
-		if slices.Contains(checkFaults, f.ID) || (f.Motors > 1 || f.Pairs) && f.Applies(q.Project.Rocket) {
+	all := sim.AllFaults()
+	for i := range all {
+		f := &all[i]
+		if f.Applies(q.Project.Rocket, rep) && (slices.Contains(checkFaults, f.ID) || f.Motors > 1 || f.Pairs || f.Engine && f.ID != "roll-jets") {
 			add(f, f.Name)
 		}
 	}
@@ -427,22 +432,23 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	if !read(w, r, &q) {
 		return
 	}
-	f, prog, issues := q.Project.flight()
+	f, prog, rep, issues := q.Project.flight()
 	if blocked(issues) {
 		problem(w, 422, errors.New("the project still has errors"))
 		return
 	}
 	f.Case = conditions(f.Case, q.Conditions)
 	if q.Conditions.Fault != "" {
-		i := slices.IndexFunc(sim.Faults, func(x sim.Fault) bool { return x.ID == q.Conditions.Fault })
+		all := sim.AllFaults()
+		i := slices.IndexFunc(all, func(x sim.Fault) bool { return x.ID == q.Conditions.Fault && x.Applies(q.Project.Rocket, rep) })
 		if i < 0 {
 			problem(w, 400, errors.New("unknown fault"))
 			return
 		}
-		if c := sim.Faults[i].Change; c != nil {
+		if c := all[i].Change; c != nil {
 			c(&f.Case)
 		}
-		for k, v := range sim.Faults[i].Script {
+		for k, v := range all[i].Script {
 			f.Scripts[k] = v
 		}
 	}

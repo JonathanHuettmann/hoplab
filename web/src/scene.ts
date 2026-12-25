@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import type { HopPart, RocketConfig } from './api'
 import type { Kit } from './project'
+import { engineRocket, makeStand, type Moving } from './engineModel'
 import { offsets } from './make/cad'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
@@ -42,6 +43,12 @@ export class RocketScene {
   private spin = 0
   private frame = 0
   private last = 0
+  private size = 1 // the rocket with the throttled engine is larger
+  private moving?: Moving
+  private engine = { x: 0, y: 0, thrust: 0 }
+  private open = 1 // legs, 1 is open
+  private wantOpen = 1
+  private stand = makeStand()
   private selected = ''
   private hover = ''
   /** Called with the part that was clicked: 'motor', 'battery', 'm:' and the uid of a module ... */
@@ -63,7 +70,8 @@ export class RocketScene {
     this.scene.add(sun, sun.target)
     this.sun = sun
     this.rocket.add(this.body, this.flame, this.chute)
-    this.scene.add(this.rocket)
+    this.stand.visible = false
+    this.scene.add(this.rocket, this.stand)
     this.ground()
     this.makeFlame(); this.makeChute()
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
@@ -99,15 +107,16 @@ export class RocketScene {
   private mark() {
     this.body.traverse(o => {
       if (!(o instanceof THREE.Mesh)) return
+      if (!o.userData.part) return
       const m = o.material as THREE.MeshStandardMaterial, p = o.userData.part, on = !!p && (p === this.selected || p === this.hover)
       m.emissive.set(on ? ORANGE : 0); m.emissiveIntensity = p === this.selected ? 0.55 : 0.28
     })
   }
 
   resetCamera() {
-    const h = this.flying ? 0.55 : 0.455
+    const s = this.size, h = (this.flying ? 0.55 : s > 1 ? 0.49 : 0.455) * s
     this.controls.target.set(this.rocket.position.x, this.rocket.position.y + h, this.rocket.position.z)
-    this.camera.position.copy(this.controls.target).add(this.flying ? new THREE.Vector3(2.3, 0.7, 3.9) : new THREE.Vector3(1.15, 0.42, 1.75))
+    this.camera.position.copy(this.controls.target).add(this.flying ? new THREE.Vector3(2.3 * s, 0.7, 3.9 * s) : new THREE.Vector3(1.15 * s, 0.42, 1.75 * s))
   }
 
   private resize() {
@@ -204,7 +213,18 @@ export class RocketScene {
     this.body.position.y = this.flame.position.y = this.chute.position.y = lift // longer legs carry everything higher
     this.look = look
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
-    this.body.clear(); this.props = []
+    this.body.clear(); this.props = []; this.moving = undefined
+    const size = config.engine ? 1.55 : 1
+    if (size !== this.size) { this.size = size; this.resetCamera() }
+    this.chute.scale.setScalar(size)
+    this.folds = !!config.engine && (kit.legs?.legs?.folds ?? 0) > 0
+    if (config.engine) {
+      this.body.position.y = this.flame.position.y = this.chute.position.y = 0
+      this.moving = engineRocket(this.body, look)
+      this.moving.legs(this.open)
+      this.mark()
+      return
+    }
     let part = 'body' // which part the next meshes belong to
     const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; o.userData.part = part
@@ -305,7 +325,14 @@ export class RocketScene {
     this.aim.copy(ax(0, -1, 0, p.yaw)).multiply(ax(1, 0, 0, p.pitch)).multiply(ax(0, 0, -1, p.roll))
     if (jump) this.snap = true
   }
-  setEffects(o: { flame: boolean; chute: boolean; spin: number }) { this.flame.visible = o.flame; this.chute.visible = o.chute; this.spin = o.spin }
+  private folds = false
+  setEffects(o: { flame: boolean; chute: boolean; spin: number; engine?: { x: number; y: number; thrust: number } }) {
+    this.flame.visible = o.flame && !this.moving; this.chute.visible = o.chute; this.spin = o.spin
+    const k = Math.PI / 180
+    this.engine = o.engine ? { x: o.engine.x * k, y: o.engine.y * k, thrust: o.engine.thrust } : { x: 0, y: 0, thrust: 0 }
+  }
+  /** Legs that can fold: 0 folded, 1 open. They move there within half a second, or at once. */
+  setLegs(open: number, now = false) { this.wantOpen = open; if (now) this.open = open }
   setTrail(track: Pose[]) {
     this.points = track.flatMap(p => [p.east, Math.max(0, p.height) + 0.15, -p.north])
     this.trail.geometry.dispose()
@@ -317,7 +344,7 @@ export class RocketScene {
     const from = this.rocket.position.clone()
     // The model turns about its centre of gravity, 0.4 m above the feet
     this.body.parent!.quaternion.slerp(this.aim, k)
-    const arm = new THREE.Vector3(0, 0.4, 0)
+    const arm = new THREE.Vector3(0, 0.4 * this.size, 0)
     const want = this.target.clone().add(arm).sub(arm.clone().applyQuaternion(this.rocket.quaternion))
     this.rocket.position.lerp(want, k)
     this.snap = false
@@ -327,6 +354,12 @@ export class RocketScene {
       this.sun.position.copy(this.rocket.position).add(new THREE.Vector3(6, 14, 8)); this.sun.target.position.copy(this.rocket.position)
     }
     this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? 1 : -1) * this.spin * dt })
+    if (this.moving) {
+      const d = this.wantOpen - this.open
+      this.open += Math.sign(d) * Math.min(Math.abs(d), dt * 2)
+      this.moving.legs(this.open); this.moving.engine(this.engine.x, this.engine.y, this.engine.thrust)
+    }
+    this.stand.visible = this.folds && this.open < 0.5 && this.target.y < 1
     if (this.flame.visible) this.flame.scale.set(1, 0.85 + Math.random() * 0.35, 1)
     this.controls.update()
     this.camera.position.y = Math.max(0.08, this.camera.position.y)

@@ -4,9 +4,9 @@ import { importPart, post, type HopPart, type Info, type Plan, type Project, typ
 import { Inspect, type Selection } from './Inspect'
 import { useLang } from './lang'
 import { matches } from './PartPicker'
-import { freeId, kitOf, moduleName } from './project'
+import { ENGINE, freeId, kitOf, moduleName } from './project'
 import { removeModule } from './rules'
-import { Figure, Issues, Mark, Panel } from './ui'
+import { Choice, Figure, Issues, Mark, Panel } from './ui'
 import { View } from './View'
 
 const PLACES: Record<HopPart['kind'], Text> = {
@@ -21,7 +21,7 @@ const CATEGORIES: Record<string, Text> = {
 
 export function Build({ project, change, info, plan, reload }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
-  const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay')
+  const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay'), [open, setOpen] = useState(false)
   const c = project.rocket, r = plan?.report, bay = c.tallBay ? info.tallBay : info.bay
   const payloads = info.parts.filter(p => p.kind === 'payload')
   // A part that is not on this computer stays visible, so it can be imported or removed
@@ -52,13 +52,21 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
   useEffect(() => { tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }) }, [selected])
   const row = (id: Selection, name: string, m: string, color?: string) => <button aria-current={selected === id || undefined} onClick={() => setSelected(id)}>{color && <i style={{ background: color }} />}<span>{name}</span><small>{m} g</small></button>
   const own = info.parts.filter(p => p.own)
+  const kit = kitOf(info.parts, c), folds = !!c.engine && (kit.legs?.legs?.folds ?? 0) > 0
+  // The settings of the other drive stay in the project, so going back and forth loses nothing
+  const drive = (engine: string) => {
+    change({ rocket: { ...c, engine: engine || undefined, ...(!engine && (kit.legs?.legs?.folds ?? 0) > 0 && { legs: undefined }) } })
+    setSelected(engine ? 'engine' : 'motor')
+  }
 
   return <div className={'build' + (drag ? ' dropping' : '')} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }} onDrop={e => { e.preventDefault(); setDrag(false); bring([...e.dataTransfer.files]) }}>
-    <View look={{ config: c, kit: kitOf(info.parts, c), modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} />
-    <div className="cut"><label className="switch"><input type="checkbox" checked={cutaway} onChange={e => setCutaway(e.target.checked)} /><span>{L('Hineinsehen', 'See inside')}</span></label></div>
+    <View look={{ config: c, kit, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} legs={folds && !open ? 0 : 1} />
+    <div className="cut"><label className="switch"><input type="checkbox" checked={cutaway} onChange={e => setCutaway(e.target.checked)} /><span>{L('Hineinsehen', 'See inside')}</span></label>
+      {folds && <label className="switch"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} /><span>{L('Beine ausgeklappt', 'Legs open')}</span></label>}</div>
 
     <Panel title={L('Teile', 'Parts')} className="left">
+      <Choice label={L('Antrieb', 'Drive')} value={c.engine ?? ''} onChange={drive} options={[{ value: '', label: L('Feststoff', 'Solid motor'), note: L('mit Propellern', 'with propellers') }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: L('Experiment', 'experiment') }]} />
       <ul className="tree" ref={tree}>
         <li>{row('body', L('Rumpf und Spitze', 'Body and nose'), mass('body'))}</li>
         <li>{row('bay', L('Nutzlastfach', 'Payload bay'), mass('bay', 'module'))}
@@ -66,9 +74,14 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
         <li>{row('parachute', L('Notfallschirm', 'Emergency parachute'), mass('parachute'))}</li>
         <li>{row('electronics', L('Bordelektronik', 'Electronics'), mass('electronics'))}</li>
         <li>{row('battery', L('Akku', 'Battery'), mass('battery'))}</li>
-        <li>{row('propellers', L('Propeller', 'Propellers'), mass('propellers'))}</li>
-        <li>{row('motor', L('Feststoffmotor', 'Solid motor'), mass('motor'))}</li>
-        <li>{row('fins', L('Heckflossen', 'Tail fins'), mass('fins'))}</li>
+        {c.engine ? <>
+          <li>{row('tank', L('Tank und Ventile', 'Tank and valves'), mass('tank'))}</li>
+          <li>{row('engine', L('Triebwerk', 'Engine'), mass('engine'))}</li>
+        </> : <>
+          <li>{row('propellers', L('Propeller', 'Propellers'), mass('propellers'))}</li>
+          <li>{row('motor', L('Feststoffmotor', 'Solid motor'), mass('motor'))}</li>
+          <li>{row('fins', L('Heckflossen', 'Tail fins'), mass('fins'))}</li>
+        </>}
         <li>{row('legs', L('Landebeine', 'Landing legs'), mass('legs'))}</li>
       </ul>
       <h3>{L('Modul hinzufügen', 'Add a module')}</h3>
@@ -113,11 +126,12 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
     <div className="summary">
       {r && <dl className="figures">
         <Figure label={L('Startmasse', 'Lift-off mass')} value={N(r.mass)} unit="g" />
-        <Figure label={L('Gipfelhöhe', 'Peak height')} value={'≈ ' + N(r.apogee)} unit="m" note={L('Überschlag ohne Wind. Genauer wird es unter Prüfen.', 'Estimate without wind. Check gives better numbers.')} />
+        <Figure label={L('Gipfelhöhe', 'Peak height')} value={(r.engine ? '' : '≈ ') + N(r.apogee)} unit="m" note={L('Überschlag ohne Wind. Genauer wird es unter Prüfen.', 'Estimate without wind. Check gives better numbers.')} />
         <Figure label={L('Höchsttempo', 'Top speed')} value={'≈ ' + N(r.topSpeed * 3.6)} unit="km/h" />
         <Figure label={L('Schwerpunkt', 'Centre of gravity')} value={N(r.cg)} unit={L('mm über Boden', 'mm above ground')} />
         <Figure label={L('Schubreserve', 'Thrust reserve')} value={N(r.thrustRatio, 1)} unit={'× ' + L('Gewicht', 'weight')} />
-        <Figure label={L('Schwebezeit', 'Hover time')} value={'≈ ' + N(r.hoverTime / 60, 1)} unit="min" />
+        {r.engine ? <Figure label={L('Treibstoff reicht für', 'Propellant lasts')} value={'≈ ' + N(r.engine.burn)} unit={'s, ' + L(`der Sprung braucht ${N(r.engine.need)}`, `the hop takes ${N(r.engine.need)}`)} />
+          : <Figure label={L('Schwebezeit', 'Hover time')} value={'≈ ' + N(r.hoverTime / 60, 1)} unit="min" />}
       </dl>}
       {r && <Issues list={r.issues} empty={L('Die Rakete ist flugfähig aufgebaut.', 'This rocket is ready to fly.')} />}
     </div>

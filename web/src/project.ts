@@ -3,6 +3,12 @@ import type { HopPart, Placed, Project, RocketConfig, Text } from './api'
 
 export const EVENTS = ['BOOST', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
 
+/** The only throttled engine so far, see engines/ */
+export const ENGINE = 'hybrid-80n'
+
+/** Legs of the parts library for the large rocket with the throttled engine, see rocket.EngineVehicle */
+export const legsScale = { radius: 430 / 270, mass: 380 / 130 }
+
 /** The parts a rocket is built from. Those left open are the standard ones, see rocket.Standard... */
 export function kitOf(parts: HopPart[], c: RocketConfig) {
   const find = (kind: HopPart['kind'], id: string) => parts.find(p => p.kind === kind && p.id === id)

@@ -38,10 +38,22 @@ The satellite needs its own battery and stores its own data. To combine it with 
 
 Touchdown at about 0.5 m/s. With failures, E20W motor, 12 flights each: motor does not ignite, ignites late, range sensor stuck and one propeller lost all end safely (under the parachute at 6.2 m/s instead of 5.4). GPS lost: 11 of 12. **Battery with 25 % less thrust: only 7 of 12**, so charge it fully and use a fresh one.
 
+## Somebody who has done it by hand
+
+[I Built a Self Landing Satellite](https://youtu.be/7yVFZn87TkY) by I Build Stuff shows a CanSat that turns into a small quadcopter. It was launched on a rocket to about 1 km. Four arms with propellers lie folded in the can and open when a tiny linear servo pulls the latch. What we take from it:
+
+- **A pilot flew it down.** A landing on its own with ArduPilot and GPS was the first plan, but the team did not get a matching flight controller in time. That gap is where HopLab could help
+- **The end is the hard part**, as with our rocket: the ground came too late into view and it hit hard. One arm bent, the rest was fine
+- **Friction** almost kept the arms shut: screws rubbed on the walls. Test the latch in the closed can
+- **Heat:** an hour in the closed rocket overheated the video transmitter, a small fan saved the flight
+
+A can with folding arms as a vehicle of its own, first in simulation, would be a great project. It is on the list below.
+
 ## Open questions
 
 - A wider bay for PocketQubes: needs a cone between bay and body, and its drag has to go into the simulation
 - Letting the satellite out at the top, with its own parachute
+- A satellite with folding propeller arms that lands by itself, see above
 - A telemetry relay: the satellite's radio messages in HopLab's live view
 
 Ideas and plans are welcome in the [discussion on GitHub](https://github.com/JonathanHuettmann/hoplab/issues/2).

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Data from a rocket arrives in bursts and with gaps. The playhead moves through it evenly, a moment behind the newest
 // sample. How far behind depends on the connection: just enough that it does not run dry.
-import type { Sample } from './api'
+import type { EnginePoint, Sample } from './api'
 
 export class Playhead {
   t = NaN
@@ -39,5 +39,6 @@ export function sampleAt(track: Sample[], t: number): Sample | null {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (track[m].t <= t) lo = m; else hi = m }
   const a = track[lo], b = track[hi], k = (t - a.t) / (b.t - a.t), mix = (x: number, y: number) => x + (y - x) * k
   if (b.t - a.t > 1) return a // a gap: do not invent a flight
-  return { ...a, t, height: mix(a.height, b.height), climb: mix(a.climb, b.climb), north: mix(a.north, b.north), east: mix(a.east, b.east), roll: turn(a.roll, b.roll, k), pitch: mix(a.pitch, b.pitch), yaw: turn(a.yaw, b.yaw, k) }
+  const engine = a.engine && b.engine && Object.fromEntries(Object.entries(a.engine).map(([k, v]) => [k, mix(v, b.engine![k as keyof EnginePoint])])) as EnginePoint | undefined
+  return { ...a, engine, t, height: mix(a.height, b.height), climb: mix(a.climb, b.climb), north: mix(a.north, b.north), east: mix(a.east, b.east), roll: turn(a.roll, b.roll, k), pitch: mix(a.pitch, b.pitch), yaw: turn(a.yaw, b.yaw, k) }
 }

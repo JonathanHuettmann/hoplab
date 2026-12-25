@@ -35,7 +35,7 @@ func TestHybridCase(t *testing.T) {
 	}
 	// A variation must not change the original
 	before := c.Hybrid.Engine.Valve.CdA
-	if v := c.VaryHybrid(3, 4); v.Hybrid.Engine.Valve.CdA == before || c.Hybrid.Engine.Valve.CdA != before {
+	if v := c.Vary(3, 4); v.Hybrid.Engine.Valve.CdA == before || c.Hybrid.Engine.Valve.CdA != before {
 		t.Error("variation")
 	}
 }
@@ -64,16 +64,86 @@ func TestHybridFly(t *testing.T) {
 	}
 	base, jobs := hybridCase(HybridSetup{Hop: 30, Speed: 8, Lag: .06, Temperature: 20}), []Job{}
 	for seed := range uint64(6) {
-		jobs = append(jobs, Job{Flight: &Flight{Case: base.VaryHybrid(seed+1, 4)}})
+		jobs = append(jobs, Job{Flight: &Flight{Case: base.Vary(seed+1, 4)}})
 	}
 	for i := range 3 { // no ignition, flame out, stuck valve
-		c := base.VaryHybrid(7, 4)
+		c := base.Vary(7, 4)
 		HybridFaults[i].Change(&c)
 		jobs = append(jobs, Job{Flight: &Flight{Case: c}, Fault: &HybridFaults[i]})
+	}
+	list, _ := parts.Load("")
+	cfg := rocket.Config{Engine: "hybrid-80n", Legs: "legs-folding", Hop: 30}
+	folding := NewCase(cfg, rocket.Compute(cfg, parts.Kit(list, cfg), []rocket.Load{{Mass: 60, Height: 40}}))
+	for seed := range uint64(3) {
+		jobs = append(jobs, Job{Flight: &Flight{Case: folding.Vary(seed+1, 4)}})
+	}
+	for i := range HybridFaults {
+		if f := &HybridFaults[i]; f.Folding {
+			c := folding.Vary(9, 4)
+			f.Change(&c)
+			jobs = append(jobs, Job{Flight: &Flight{Case: c}, Fault: f})
+		}
 	}
 	RunAll(context.Background(), jobs, 0, func(i int, r Result) {
 		if !jobs[i].Fault.Passed(r) {
 			t.Errorf("flight %d: %s %s %v", i, r.Outcome, r.Error, r.Phases)
 		}
 	})
+}
+
+// Opening the legs is an inner movement: the centre of gravity stays where it is in space, the balance ends up as with open legs.
+func TestFoldingLegs(t *testing.T) {
+	list, _ := parts.Load("")
+	cfg := rocket.Config{Engine: "hybrid-80n", Legs: "legs-folding"}
+	c := NewCase(cfg, rocket.Compute(cfg, parts.Kit(list, cfg), nil))
+	if c.Hybrid == nil || c.Hybrid.Fold == nil {
+		t.Fatal("no folding legs")
+	}
+	b := newBody(c)
+	if b.c.CG <= c.CG || !b.stands(0) || b.locked() != 0 {
+		t.Errorf("on the stand: centre of gravity %.3f m, open %.3f m", b.c.CG, c.CG)
+	}
+	b.p[2] = -20
+	at := b.p
+	b.unfold(false, .01)
+	if b.stands(0) {
+		t.Error("folded legs cannot carry the rocket")
+	}
+	if a, _ := b.drag(); a >= 1 {
+		t.Error("folded legs should have less drag")
+	}
+	for range 100 {
+		b.unfold(true, .01)
+	}
+	near := func(a, b float64) bool { return a-b < 1e-9 && b-a < 1e-9 }
+	if !near(b.c.CG, c.CG) || !near(b.c.Pitch, c.Pitch) || !near(b.c.Roll, c.Roll) || b.p != at || b.locked() != 4 || !b.stands(0) {
+		t.Errorf("open: %+v %v", b.legs, b.c.CG)
+	}
+	for i := range HybridFaults {
+		if f := &HybridFaults[i]; f.Folding {
+			f.Change(&c)
+		}
+	}
+	b.c.Hybrid = c.Hybrid
+	if b.locked() != 3 || b.stands(0) || !b.stands(1) {
+		t.Error("the failure of a leg does nothing")
+	}
+}
+
+func TestFaultsFitTheRocket(t *testing.T) {
+	list, _ := parts.Load("")
+	for _, cfg := range []rocket.Config{{Motor: "d9", Count: 1, Assist: 1.3}, {Engine: "hybrid-80n"}, {Engine: "hybrid-80n", Legs: "legs-folding"}} {
+		r, n := rocket.Compute(cfg, parts.Kit(list, cfg), nil), map[string]bool{}
+		for _, f := range AllFaults() {
+			if f.Applies(cfg, r) {
+				if n[f.ID] {
+					t.Errorf("%s twice", f.ID)
+				}
+				n[f.ID] = true
+			}
+		}
+		if n["propeller"] != (cfg.Engine == "") || n["flame-out"] != (cfg.Engine != "") || n["leg-stays"] != (cfg.Legs != "") {
+			t.Errorf("%+v: %v", cfg, n)
+		}
+	}
 }

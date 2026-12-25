@@ -271,7 +271,7 @@ func (p *Part) checkLegs() error {
 	l := p.Legs
 	l.Name, l.Mass = p.Name, p.Mass
 	return within(limit{"mass (g)", p.Mass, 5, 1000}, limit{"radius (mm)", l.Radius, 80, 600}, limit{"clearance (mm)", l.Clearance, 110, 400},
-		limit{"stiffness (N/m)", l.Stiffness, 100, 10000}, limit{"damping (N s/m)", l.Damping, 0, 200})
+		limit{"stiffness (N/m)", l.Stiffness, 100, 10000}, limit{"damping (N s/m)", l.Damping, 0, 200}, limit{"folds (s)", l.Folds, 0, 3})
 }
 
 func (p *Part) checkPayload() error {

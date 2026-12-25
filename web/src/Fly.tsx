@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, type FlightEvent, type Info, type Plan, type Project, type Sample } from './api'
-import { OUTCOMES, PHASES, useLang } from './lang'
+import { OUTCOMES, phaseName, useLang } from './lang'
 import { advance, now, useLive } from './live'
 import { sampleAt } from './playhead'
 import { kitOf, moduleName } from './project'
@@ -27,6 +27,8 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])].filter(i => i.level === 'error')
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } }
 
+  // A real rocket has no such engine yet
+  const engine = real ? undefined : project.rocket.engine, name = (p: string) => L(phaseName(p, engine)), kit = kitOf(info.parts, project.rocket), folds = !!engine && (kit.legs?.legs?.folds ?? 0) > 0
   const moving = (stage === 'flying' || real) && replay === null, track = log ?? live
 
   // A new rocket: forget the old flight
@@ -36,13 +38,15 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
 
   const show = (p: Sample) => {
     scene.current?.setPose(p)
-    scene.current?.setEffects({ flame: p.phase === 'BOOST' || p.phase === 'BOOST2', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0 })
+    scene.current?.setEffects({ flame: p.phase === 'BOOST' || p.phase === 'BOOST2', chute: p.phase === 'EMERGENCY', spin: LIVE.includes(p.phase) ? 45 : 0, engine: p.engine })
+    if (p.engine) scene.current?.setLegs(p.engine.legs, true)
   }
   // On the pad
   useEffect(() => {
     if (!s || replay !== null || (moving && live.length)) return
     scene.current?.setPose({ north: s.north, east: s.east, height: 0, roll: s.roll, pitch: s.pitch, yaw: s.yaw })
     scene.current?.setEffects({ flame: false, chute: false, spin: s.armed && LIVE.includes(s.phase) ? 45 : 0 })
+    if (stage !== 'flying') scene.current?.setLegs(folds ? 0 : 1, true)
   }, [status]) // eslint-disable-line
 
   // Live flight: the 3D view moves with every picture, numbers and charts follow 15 times a second
@@ -92,7 +96,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
 
   const prepare = async () => { setBusy(true); await run(() => post('sim/start', { project, conditions: { ...cond, seed: 1 + Math.floor(Math.random() * 9999) } })); setBusy(false) }
   const say = (e: FlightEvent) => {
-    if (e.kind === 'phase') return L(PHASES[e.text] ?? e.text)
+    if (e.kind === 'phase') return name(e.text)
     if (e.kind === 'payload') {
       const m = /^(\S+)\.(\S+) (on|off)$/.exec(e.text)
       if (m) { const i = project.payload.findIndex(p => p.uid === m[1]), mod = info.parts.find(x => x.id === project.payload[i]?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${moduleName(project.payload, i, mod, L)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
@@ -100,13 +104,18 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
       if (e.text === 'recording off') return L('Aufzeichnung beendet', 'Recording stopped')
     }
     if (e.text === 'emergency: tilt') return L('Notfall: Rakete kippt', 'Emergency: rocket tipping over')
+    if (e.text === 'legs open') return L('Landebeine ausgeklappt', 'Landing legs open')
+    if (e.text === 'emergency: a leg stays shut') return L('Notfall: Ein Landebein klappt nicht aus', 'Emergency: a landing leg stays shut')
+    if (e.text === 'emergency: no thrust' || e.text === 'emergency: falling') return L('Notfall: Das Triebwerk trägt nicht mehr', 'Emergency: the engine no longer carries the rocket')
+    if (e.text === 'emergency: too much thrust') return L('Notfall: Zu viel Schub', 'Emergency: too much thrust')
     if (e.text === 'emergency: spin') return L('Notfall: Rakete dreht sich zu schnell', 'Emergency: rocket spinning too fast')
     return e.text
   }
-  const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: L(PHASES[e.text] ?? e.text) }))
+  const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: name(e.text) }))
   const shown = replay !== null || moving ? sampleAt(track, until) : null
   const v = shown ?? (s && status ? { ...s, t: status.t } : null), over = stage === 'finished' || stage === 'failed', res = status?.result
-  const list = events.filter(e => !(e.kind === 'message' && e.text === 'script loaded'))
+  // ArduPilot takes the engine for a propeller at its limit
+  const list = events.filter(e => !(e.kind === 'message' && /^(hybrid )?script loaded$/.test(e.text)) && !(engine && e.text.startsWith('Potential Thrust Loss')))
   const box = useRef<HTMLOListElement>(null)
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length])
 
@@ -115,7 +124,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
   const shownTrack = moving ? [...thin(track.filter(p => p.t >= from && p.t <= head)), ...(shown ? [shown] : [])] : track
 
   return <div className={'fly' + (status ? ' active' : '')}>
-    <View flying scene={scene} look={{ config: project.rocket, kit: kitOf(info.parts, project.rocket), modules: mods, cutaway: false }} />
+    <View flying scene={scene} legs={status ? undefined : folds ? 0 : 1} look={{ config: { ...project.rocket, engine }, kit, modules: mods, cutaway: false }} />
     {count !== null && <div className="count" role="status">{count}</div>}
 
     <section className="control">
@@ -123,7 +132,7 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
         {room.rocket && <div className="shared"><p>{L(`Eine echte Rakete ist verbunden (${room.rocket}).`, `A real rocket is connected (${room.rocket}).`)}</p><button className="big go" onClick={() => run(() => post('watch'))}>{L('Live zusehen', 'Watch live')}</button></div>}
         <Slider id="flywind" label={L('Wind', 'Wind')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
         <label className="field">{L('Panne üben', 'Practise a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
-          {info.faults.filter(f => project.rocket.count >= (f.motors ?? 0) && (!f.pairs || project.rocket.stages === 2)).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
+          {info.faults.filter(f => !!f.engine === !!project.rocket.engine && (!f.folding || folds) && project.rocket.count >= (f.motors ?? 0) && (!f.pairs || project.rocket.stages === 2)).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Rakete auf den Startplatz stellen', 'Put the rocket on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />
@@ -138,13 +147,13 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
         {count === null ? <button className="big go" disabled={stage !== 'ready'} onClick={() => setCount(3)}>{L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => setCount(null)}>{L('Countdown anhalten', 'Hold countdown')}</button>}
         <button onClick={() => run(() => post('session/end'))}>{L('Abbauen', 'Pack up')}</button></>}
 
-      {stage === 'flying' && s && <><h1>{L(PHASES[s.phase] ?? s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button></>}
+      {stage === 'flying' && s && <><h1>{name(s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button></>}
       {real && s && <><h1>{s.connected ? L('Rakete verbunden', 'Rocket connected') : s.age < 0 ? L('Warte auf die Rakete', 'Waiting for the rocket') : L('Verbindung verloren', 'Connection lost')}</h1>
         {s.age < 0 ? <><p>{L('Prüfe der Reihe nach:', 'Check in this order:')}</p><ol className="steps"><li>{L('Ist die Rakete eingeschaltet?', 'Is the rocket switched on?')}</li><li>{L('Bei WLAN: Ist dieser Computer im WLAN der Rakete?', 'Wi-Fi: is this computer in the Wi-Fi of the rocket?')}</li><li>{L('Stimmt die Adresse oder die Geschwindigkeit?', 'Is the address or the speed correct?')}</li></ol></>
           : <ul className="list"><li><Mark kind={!s.connected ? 'bad' : s.loss > 20 ? 'warn' : 'good'} />{s.connected ? `${L('Empfang', 'Reception')}: ${N(100 - s.loss)} %` : L(`Letzte Daten vor ${N(s.age)} s`, `Last data ${N(s.age)} s ago`)}</li>
             <li><Mark kind={s.fix >= 3 ? 'good' : 'warn'} />{L('GPS', 'GPS')}: {s.sats} {L('Satelliten', 'satellites')}</li>
             <li><Mark kind="info" />{s.armed ? L('Motoren scharf', 'Motors armed') : L('Motoren gesichert', 'Motors disarmed')}</li>
-            {s.phase && <li><Mark kind="info" />{L(PHASES[s.phase] ?? s.phase)}</li>}</ul>}
+            {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
         {room.watchers > 1 && <p>{L(`${N(room.watchers)} Computer sehen zu.`, `${N(room.watchers)} computers are watching.`)}</p>}
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}
@@ -167,11 +176,14 @@ export function Fly({ project, info, plan, checked }: { project: Project; info: 
     {status && v && <>
       <dl className={'telemetry' + (real && !s?.connected ? ' stale' : '')}><div className="main"><dt>{L('Höhe', 'Height')}</dt><dd>{N(stage === 'flying' || over || real ? Math.max(0, v.height) : 0, 1)}<small>m</small></dd></div>
         <div><dt>{L('Steigen', 'Climb')}</dt><dd>{N(v.climb, 1)}<small>m/s</small></dd></div><div><dt>{L('Zeit', 'Time')}</dt><dd>{N(Math.max(0, v.t), 1)}<small>s</small></dd></div>
-        <div><dt>{L('Akku', 'Battery')}</dt><dd>{N(v.volts, 1)}<small>V</small></dd></div><div><dt>{L('Strom', 'Current')}</dt><dd>{N(v.amps)}<small>A</small></dd></div>
+        {engine ? <><div><dt>{L('Schub', 'Thrust')}</dt><dd>{N(shown?.engine?.thrust ?? 0)}<small>N</small></dd></div><div><dt>{L('Tank', 'Tank')}</dt><dd>{shown?.engine ? N(shown.engine.tank) : '-'}<small>bar</small></dd></div>
+          <div><dt>{L('Ventil', 'Valve')}</dt><dd>{N(shown?.engine?.valve ?? 0)}<small>%</small></dd></div><div><dt>{L('Düse', 'Nozzle')}</dt><dd>{N(shown?.engine?.swing ?? 0, 1)}<small>°</small></dd></div></>
+          : <><div><dt>{L('Akku', 'Battery')}</dt><dd>{N(v.volts, 1)}<small>V</small></dd></div><div><dt>{L('Strom', 'Current')}</dt><dd>{N(v.amps)}<small>A</small></dd></div></>}
         {status.channels.map(c => <div key={c.name}><dt>{L(c.label)}</dt><dd>{v.values && c.name in v.values ? N(v.values[c.name], 1) : '-'}<small>{c.unit}</small></dd></div>)}</dl>
       <section className="log"><h2>{L('Ereignisse', 'Events')}</h2><ol ref={box}>{list.map((e, i) => <li key={i} className={e.kind + (replay !== null && e.time > replay ? ' later' : '')}><time>{N(Math.max(0, e.time), 1)} s</time><span>{say(e)}</span></li>)}{!list.length && <li className="quiet">{L('Noch keine.', 'None yet.')}</li>}</ol></section>
-      <section className="charts"><Chart title={L('Höhe', 'Height')} unit="m" from={from} data={shownTrack.map(p => ({ t: p.t, v: Math.max(0, p.height) }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />
-        <Chart title={L('Steiggeschwindigkeit', 'Climb speed')} unit="m/s" from={from} data={shownTrack.map(p => ({ t: p.t, v: p.climb }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} /></section>
+      <section className={'charts' + (engine ? ' three' : '')}><Chart title={L('Höhe', 'Height')} unit="m" from={from} data={shownTrack.map(p => ({ t: p.t, v: Math.max(0, p.height) }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />
+        <Chart title={L('Steiggeschwindigkeit', 'Climb speed')} unit="m/s" from={from} data={shownTrack.map(p => ({ t: p.t, v: p.climb }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />
+        {engine && <Chart title={L('Schub', 'Thrust')} unit="N" from={from} data={shownTrack.map(p => ({ t: p.t, v: p.engine?.thrust ?? 0 }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />}</section>
     </>}
   </div>
 }

@@ -20,11 +20,17 @@ type Fault struct {
 	Script map[string]string `json:"-"`
 	Motors int               `json:"motors,omitempty"` // needs at least this many motors per firing
 	Pairs  bool              `json:"pairs,omitempty"`  // only for two pairs one after the other
+
+	Engine  bool `json:"engine,omitempty"`  // only for the throttled engine
+	Folding bool `json:"folding,omitempty"` // only with folding legs
 }
 
 // Applies reports whether the fault can happen to this rocket.
-func (f *Fault) Applies(c rocket.Config) bool {
-	return c.Count >= f.Motors && (!f.Pairs || c.Firings() > 1)
+func (f *Fault) Applies(c rocket.Config, r rocket.Report) bool {
+	if f.Engine != (r.Engine != nil) || f.Folding && !r.Engine.Folding {
+		return false
+	}
+	return f.Engine || c.Count >= f.Motors && (!f.Pairs || c.Firings() > 1)
 }
 
 // Passed reports whether the rocket coped with the fault. A nil fault is a normal flight.
@@ -65,6 +71,9 @@ var Faults = []Fault{
 	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }},
 	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }},
 }
+
+// AllFaults returns the failures of both kinds of rocket.
+func AllFaults() []Fault { return slices.Concat(Faults, HybridFaults) }
 
 // Job is one entry of a batch.
 type Job struct {

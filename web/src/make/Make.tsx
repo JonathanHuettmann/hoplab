@@ -31,6 +31,13 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const kit = kitOf(info.parts, project.rocket)
   const modules = project.payload.map((p, i) => ({ part: info.parts.find(x => x.kind === 'payload' && x.id === p.module), i })).filter((m): m is { part: HopPart; i: number } => !!m.part)
   const wanted = order(project, info), ready = !!job?.design && job.key === wanted?.key && job.done === job.design.parts.length
+  if (project.rocket.engine) return <div className="concept">
+    <p className="tag-experiment">{L('Experiment, nur Simulation', 'Experiment, simulation only')}</p>
+    <h1>{L('Für diese Rakete gibt es noch keinen Bauplan', 'There is no build plan for this rocket yet')}</h1>
+    <p>{L('Das regelbare Triebwerk ist ein Konzept, niemand hat es gebaut. Deshalb gibt es weder Druckteile noch eine Einkaufsliste.', 'The throttled engine is a concept, nobody has built it. So there are no printed parts and no shopping list.')}</p>
+    <p>{L('Lachgas unter Druck kann explodieren. Gebaut und getestet wird so etwas nur mit Fachleuten auf einem richtigen Prüfstand.', 'Nitrous oxide under pressure can explode. Something like this is only built and tested with experts on a proper test stand.')}</p>
+    <p><a className="button" href="https://github.com/JonathanHuettmann/hoplab/tree/main/engines/hybrid-80n" target="_blank" rel="noreferrer">{L('Zeichnung und offene Fragen', 'Drawing and open questions')}</a></p>
+    <p className="quiet">{L('Druckteile gibt es für die Rakete mit Feststoffmotor. Den Antrieb wechselst du unter ', 'Printed parts exist for the rocket with a solid motor. Change the drive in ')}<a href="#build">{L('Bauen', 'Build')}</a>.</p></div>
   if (!wanted) return <div className="make"><p className="problem">{L('Der Rakete fehlt ein Teil. Wähle es unter Bauen aus.', 'The rocket lacks a part. Choose it in Build.')}</p></div>
   // While a change is computed, the last design stays on the page
   const ok = job?.design && { ...job.design, parts: job.design.parts.map((p, i) => ({ ...p, made: job.key === wanted.key ? job.made[i] : undefined })) }
