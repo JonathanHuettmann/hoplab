@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -23,7 +24,8 @@ func TestTeamCode(t *testing.T) {
 	if again, _ := LoadTeam(dir, ""); again.token() != team.token() {
 		t.Error("the code changed after a restart")
 	}
-	if i, _ := os.Stat(filepath.Join(dir, "team.json")); i.Mode().Perm() != 0o600 {
+	// Windows has no such bits, there the folder of the user protects the file
+	if i, _ := os.Stat(filepath.Join(dir, "team.json")); runtime.GOOS != "windows" && i.Mode().Perm() != 0o600 {
 		t.Errorf("others can read the code: %v", i.Mode())
 	}
 	if _, err := LoadTeam(dir, "a-b-c"); err == nil {
