@@ -13,9 +13,9 @@ Thank you for helping. You do not have to write code: a part you measured, a pri
 
 For anything larger please open an issue first, so nobody builds something twice.
 
-## Start with your AI
+## Start with your agent
 
-Paste this into an AI assistant that can run commands on your computer, such as Claude Code, Codex or Gemini CLI. It sets everything up and finds a first task with you. You stay responsible for what you send in.
+Paste this into Claude Code, Codex, Gemini CLI or any other agent that can run commands on your computer. It sets everything up and finds a first task with you. You stay responsible for what you send in.
 
 ```text
 Help me contribute to HopLab, an open-source control centre for a model rocket that lands itself: https://github.com/JonathanHuettmann/hoplab
@@ -31,7 +31,7 @@ Help me contribute to HopLab, an open-source control centre for a model rocket t
 Never invent measurements, test results or part data. Real launches stay disabled.
 ```
 
-Rules for the assistant itself are in [AGENTS.md](AGENTS.md).
+Rules for the agent itself are in [AGENTS.md](AGENTS.md).
 
 ## Build and test
 

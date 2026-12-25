@@ -10,7 +10,7 @@
 	root * /srv
 	encode zstd gzip
 	header {
-		Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Strict-Transport-Security max-age=31536000
@@ -18,7 +18,7 @@
 	}
 	@pages path / */ *.html *.xml *.txt
 	header @pages Cache-Control "public, max-age=300"
-	@files path *.css *.js *.woff2 *.webp *.svg *.png *.jpg *.mp4
+	@files path *.css *.js *.bin *.woff2 *.webp *.svg *.png *.jpg *.mp4
 	header @files Cache-Control "public, max-age=604800"
 	file_server
 	handle_errors {

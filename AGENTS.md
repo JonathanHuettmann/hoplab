@@ -1,4 +1,4 @@
-# For AI agents
+# For agents
 
 HopLab is the control centre for a model rocket that lifts off on solid motors and lands on four propellers. A Go program with an embedded web interface (React, three.js) flies the original ArduPilot software in simulation. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, its rules apply to you too.
 
