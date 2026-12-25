@@ -6,7 +6,8 @@ on:
     inputs:
       all: {type: boolean, default: true, description: "Also all sensors, macOS and Windows, not only the packages"}
 permissions: {contents: read}
-concurrency: {group: "hoplab-${{ github.ref }}", cancel-in-progress: true}
+# A push replaces the run of the push before it, but not a full test started by hand
+concurrency: {group: "hoplab-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true}
 jobs:
   linux:
     runs-on: ubuntu-latest
