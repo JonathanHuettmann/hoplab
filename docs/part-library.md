@@ -4,7 +4,7 @@ HopLab comes with parts you can buy, so a team can start without measuring anyth
 
 | Kind | Parts | Where the data comes from |
 |---|---|---|
-| Solid motors | 19: Klima, Estes, Quest, AeroTech, Cesaroni, TSP. 18 and 24 mm, up to 80 mm long | Thrust curves from thrustcurve.org that are marked as public domain |
+| Solid motors | 24: Klima, Estes, Quest, AeroTech, Cesaroni, TSP. 18 and 24 mm for the standard rocket, 38 mm for the kilometre rocket | Thrust curves from thrustcurve.org that are marked as public domain |
 | Propeller drives | 65: T-Motor from F1408 to V2306.5 with 3.5 to 5.1 inch propellers | Thrust tests by the manufacturer |
 | Batteries | 25: CNHL, Tattu, Gaoneng, BosLipo, SLS, Dogcom, BetaFPV. 3, 4 and 6 cells | Pages of the shop FPV24 |
 | Sensors | 50 boards by Adafruit | Shop pages. Mass and size are estimated where the shop does not give them |

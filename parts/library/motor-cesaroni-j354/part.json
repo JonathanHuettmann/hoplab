@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-cesaroni-j354",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5a4b81",
+  "name": "Cesaroni J354",
+  "about": {
+    "en": "For the kilometre rocket. 819 Ns, 38 mm, reload for a reusable case. Needs a licence in many countries. Curve: thrustcurve.org, public domain.",
+    "de": "Für die Kilometer-Rakete. 819 Ns, 38 mm, Nachladesatz für wiederverwendbare Hülse. In vielen Ländern nur mit Erlaubnis. Kurve: thrustcurve.org, gemeinfrei."
+  },
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e90000000754/",
+  "curve": "motor.eng"
+}

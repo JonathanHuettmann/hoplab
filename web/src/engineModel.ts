@@ -14,6 +14,10 @@ export type Moving = {
   engine: (x: number, y: number, thrust: number) => void
   /** 0 folded, 1 open */
   legs: (open: number) => void
+  /** Kilometre rocket: 0 folded, 1 open */
+  arms?: (open: number) => void
+  /** Kilometre rocket: the satellite has left through the hatch */
+  out?: (gone: boolean) => void
 }
 
 export function engineRocket(body: THREE.Group, look: Look): Moving {
@@ -76,23 +80,38 @@ export function engineRocket(body: THREE.Group, look: Look): Moving {
   cone(0.02, 0.3, 0xff8a1f, 0.7); cone(0.011, 0.17, 0xfff1b8, 0.95)
   into = body
 
+  const legs = foldingLegs(body, kit, { radius: R, hinge: HINGE, reach: (kit.legs?.legs?.radius ?? 270) * legsScale.radius / 1000 })
+  return {
+    engine: (x, yy, thrust) => {
+      gimbal.rotation.set(-yy, 0, x)
+      flame.visible = thrust > 1
+      flame.scale.set(0.8 + thrust / 200, (0.35 + thrust / 70) * (0.9 + Math.random() * 0.2), 0.8 + thrust / 200)
+    },
+    legs,
+  }
+}
+
+/** Four legs on a large rocket. Returns the function that folds them. */
+export function foldingLegs(body: THREE.Group, kit: Look['kit'], { radius, hinge, reach }: { radius: number; hinge: number; reach: number }) {
+  let into: THREE.Object3D = body
+  const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.userData.part = 'legs'; into.add(o); return o }
+  const carbon = () => mat('#2a2f33', { roughness: 0.45 }), steel = () => mat('#aab3b8', { metalness: 0.55, roughness: 0.35 })
   // Legs: a strut from the lower end of the tube to the foot, held by a damper. Folding ones turn up along the body.
-  part = 'legs'
-  const folds = (kit.legs?.legs?.folds ?? 0) > 0, reach = (kit.legs?.legs?.radius ?? 270) * legsScale.radius / 1000, color = kit.legs?.color ?? '#2a2f33'
+  const folds = (kit.legs?.legs?.folds ?? 0) > 0, color = kit.legs?.color ?? '#2a2f33'
   const joints: { leg: THREE.Group; damper: THREE.Mesh; at: THREE.Vector3; axis: THREE.Vector3; middle: THREE.Vector3; pivot: THREE.Vector3 }[] = []
   const between = (o: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) => { const d = b.clone().sub(a), l = d.length(); o.position.copy(a).addScaledVector(d, 0.5); o.scale.y = l; o.quaternion.setFromUnitVectors(up, d.normalize()) }
   for (let i = 0; i < 4; i++) {
     const q = (i * Math.PI) / 2 + Math.PI / 4, out = new THREE.Vector3(Math.sin(q), 0, -Math.cos(q))
-    const pivot = out.clone().multiplyScalar(R + 0.006).setY(HINGE + 0.01), foot = out.clone().multiplyScalar(reach).setY(0.012).sub(pivot)
+    const pivot = out.clone().multiplyScalar(radius + 0.006).setY(hinge + 0.01), foot = out.clone().multiplyScalar(reach).setY(0.012).sub(pivot)
     const leg = new THREE.Group(); leg.position.copy(pivot); body.add(leg); into = leg
     between(add(new THREE.CylinderGeometry(0.006, 0.006, 1, 20), mat(color, { roughness: 0.45 })), new THREE.Vector3(), foot)
     const pad = add(new THREE.CylinderGeometry(0.018, 0.023, 0.012, 28), carbon()); pad.position.copy(foot).setY(foot.y - 0.006)
     into = body
     const joint = add(new THREE.SphereGeometry(0.009, 20, 14), steel()); joint.position.copy(pivot)
     const damper = add(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 16), mat('#e9ecec'))
-    joints.push({ leg, damper, at: out.clone().multiplyScalar(R + 0.002).setY(HINGE + 0.15), axis: new THREE.Vector3(-out.z, 0, out.x), middle: foot.clone().multiplyScalar(0.42), pivot })
+    joints.push({ leg, damper, at: out.clone().multiplyScalar(radius + 0.002).setY(hinge + 0.15), axis: new THREE.Vector3(-out.z, 0, out.x), middle: foot.clone().multiplyScalar(0.42), pivot })
   }
-  const slope = Math.atan2(HINGE, reach - R) + Math.PI / 2 - 0.025
+  const slope = Math.atan2(hinge, reach - radius) + Math.PI / 2 - 0.025
   const legs = (open: number) => {
     const o = folds ? Math.min(1, Math.max(0, open)) : 1
     for (const j of joints) {
@@ -102,14 +121,7 @@ export function engineRocket(body: THREE.Group, look: Look): Moving {
     }
   }
   legs(1)
-  return {
-    engine: (x, yy, thrust) => {
-      gimbal.rotation.set(-yy, 0, x)
-      flame.visible = thrust > 1
-      flame.scale.set(0.8 + thrust / 200, (0.35 + thrust / 70) * (0.9 + Math.random() * 0.2), 0.8 + thrust / 200)
-    },
-    legs,
-  }
+  return legs
 }
 
 /** What a rocket with folded legs stands on before it lifts off. */

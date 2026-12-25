@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -42,9 +43,12 @@ type session struct {
 	cancel   context.CancelFunc
 	channels []wiring.Channel
 	wind     func() wind.State // of the launch site, real rockets only
+	project  json.RawMessage   // as it was when the rocket went to the pad
+	with     Conditions        // simulated flights only
 
 	mu       sync.Mutex
-	stage    string // starting, ready, flying, finished, failed
+	stage    string    // starting, ready, flying, finished, failed
+	zero     time.Time // end of the countdown, if one is running
 	launched time.Time
 	windAt   time.Time
 	windNow  *float64
@@ -70,6 +74,9 @@ type Status struct {
 	Channels []wiring.Channel `json:"channels"`
 	Result   *sim.Result      `json:"result"`
 	Error    string           `json:"error"`
+	Count    float64          `json:"count"` // s until launch, 0 without a countdown
+	Wind     float64          `json:"wind"`  // m/s, chosen for a simulated flight
+	Fault    string           `json:"fault"` // failure being practised
 }
 
 func (s *session) status() Status {
@@ -91,7 +98,11 @@ func (s *session) status() Status {
 			t = s.track[len(s.track)-1].T
 		}
 	}
-	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err}
+	count := 0.
+	if !s.zero.IsZero() && s.stage == "ready" {
+		count = max(.01, time.Until(s.zero).Seconds())
+	}
+	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault}
 }
 
 // maxTrack is one hour of samples.
@@ -181,6 +192,40 @@ func (s *session) onEvent(e link.Event) {
 	}
 }
 
+// countdown launches after a few seconds. Everybody sees it and everybody can hold it.
+const countdown = 5 * time.Second
+
+func (s *session) count() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.kind != "sim" {
+		return errors.New("launching real rockets is disabled in this version")
+	}
+	if s.stage != "ready" {
+		return errors.New("the rocket is not ready")
+	}
+	if !s.zero.IsZero() {
+		return nil
+	}
+	zero := time.Now().Add(countdown)
+	s.zero = zero
+	time.AfterFunc(countdown, func() {
+		s.mu.Lock()
+		on := s.zero.Equal(zero)
+		s.mu.Unlock()
+		if on {
+			s.launch()
+		}
+	})
+	return nil
+}
+
+func (s *session) hold() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.zero = time.Time{}
+}
+
 func (s *session) launch() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -236,6 +281,7 @@ func (s *session) running() bool {
 }
 
 func (s *session) close() {
+	s.hold()
 	s.cancel()
 	if s.kind == "real" && s.link != nil {
 		s.link.Close()

@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-aerotech-j435",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5a4b81",
+  "name": "AeroTech J435",
+  "about": {
+    "en": "For the kilometre rocket. 772 Ns, 38 mm, single use. Needs a licence in many countries. Curve: thrustcurve.org, public domain.",
+    "de": "Für die Kilometer-Rakete. 772 Ns, 38 mm, Einweg. In vielen Ländern nur mit Erlaubnis. Kurve: thrustcurve.org, gemeinfrei."
+  },
+  "source": "https://www.thrustcurve.org/simfiles/5f4294d20002e90000000895/",
+  "curve": "motor.eng"
+}

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { HopPart, Info, Placed, Plan, Project, Setting } from './api'
 import { phaseName, useLang } from './lang'
 import { About, PartPicker } from './PartPicker'
-import { EVENTS, kitOf, legsScale, moduleName } from './project'
+import { eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, moduleName, variant } from './project'
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
 import { Choice, Panel, Slider } from './ui'
 
@@ -46,7 +46,7 @@ function ModuleSettings({ project, change, part, placed, index, removed }: { pro
       const key = placed.uid + '.' + o.id, { rules, other } = rulesOf(project.wiring, key)
       return <section key={o.id}><h3>{L(o.name)}</h3>
         {rules.map(r => <div className="rule" key={r.id}>
-          <select aria-label={L('Wann', 'When')} value={r.phase} onChange={e => wire(changeRule(project.wiring, r, { phase: e.target.value }))}>{EVENTS.filter(p => !project.rocket.engine || p !== 'BOOST2' || p === r.phase).map(p => <option key={p} value={p}>{L(phaseName(p, project.rocket.engine))}</option>)}</select>
+          <select aria-label={L('Wann', 'When')} value={r.phase} onChange={e => wire(changeRule(project.wiring, r, { phase: e.target.value }))}>{EVENTS.filter(p => p === r.phase || eventsOf(project.rocket).includes(p)).map(p => <option key={p} value={p}>{L(phaseName(p, variant(project.rocket)))}</option>)}</select>
           <select aria-label={L('Schalten', 'Switch')} value={r.mode} onChange={e => wire(changeRule(project.wiring, r, { mode: e.target.value }))}><option value="on">{L('an', 'on')}</option><option value="off">{L('aus', 'off')}</option><option value="pulse">{L('kurz an', 'on for')}</option></select>
           <button className="icon" onClick={() => wire(removeRule(project.wiring, r))} aria-label={L('Regel löschen', 'Delete rule')}>×</button>
           {r.mode === 'pulse' && <Num id={'pulse-' + r.id} label={L('Dauer', 'Duration')} unit="s" min={0.05} max={60} step={0.1} value={r.value} onChange={value => wire(changeRule(project.wiring, r, { value }))} />}
@@ -75,18 +75,19 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
 }) {
   const { L, N } = useLang()
   const c = project.rocket, set = (p: Partial<typeof c>) => change({ rocket: { ...c, ...p } })
-  const kit = kitOf(info.parts, c), of = (kind: HopPart['kind']) => info.parts.filter(p => p.kind === kind)
+  const high = variant(c) === HIGH, scale = high ? highScale : c.engine ? legsScale : { radius: 1, mass: 1 }
+  const kit = kitOf(info.parts, c), of = (kind: HopPart['kind']) => info.parts.filter(p => p.kind === kind && (kind !== 'solid-motor' || p.id === c.motor || p.motor!.diameter > 30 === high))
   const figures = {
     motor: (p: HopPart) => `${N(p.motor!.propellant)} g ${L('Treibstoff', 'propellant')}, ${N(p.motor!.diameter)} mm`,
     battery: (p: HopPart) => `${p.battery!.cells}S, ${N(p.battery!.capacity)} mAh, ${N(p.mass)} g`,
     drive: (p: HopPart) => { const t = p.drive!.tests.at(0)!; return `${N(t.rows.at(-1)![1])} g ${L('Schub', 'thrust')} (${t.cells}S${p.drive!.estimate ? L(', geschätzt', ', estimate') : ''}), ${N(p.mass)} g` },
-    legs: (p: HopPart) => `${L('Fuß', 'foot')} ${N(p.legs!.radius * (c.engine ? legsScale.radius : 1))} mm ${L('außen', 'out')}, ${N(p.mass * (c.engine ? legsScale.mass : 1))} g${p.legs!.folds ? L(', klappbar', ', folding') : ''}`,
+    legs: (p: HopPart) => `${L('Fuß', 'foot')} ${N(p.legs!.radius * scale.radius)} mm ${L('außen', 'out')}, ${N(p.mass * scale.mass)} g${p.legs!.folds ? L(', klappbar', ', folding') : ''}`,
   }
   const cells = (d?: HopPart) => d?.drive!.tests.map(t => t.cells) ?? [], list = (d: HopPart) => cells(d).map(n => n + 'S').join(', ')
   const clash = {
     battery: (p: HopPart) => kit.drive && !cells(kit.drive).includes(p.battery!.cells) ? L(`Der Antrieb braucht ${list(kit.drive)}`, `The drive needs ${list(kit.drive)}`) : '',
     drive: (p: HopPart) => kit.battery && !cells(p).includes(kit.battery.battery!.cells) ? L(`Braucht einen Akku mit ${list(p)}`, `Needs a battery with ${list(p)}`) : '',
-    legs: (p: HopPart) => p.legs!.folds && !c.engine ? L('Braucht das regelbare Triebwerk', 'Needs the throttled engine') : '',
+    legs: (p: HopPart) => p.legs!.folds && !variant(c) ? L('Nur für die großen Raketen', 'Only for the large rockets') : '',
   }
   const lines = plan?.report.parts.filter(p => p.place === selected) ?? []
   const contents = lines.length > 0 && <table className="parts"><tbody>{lines.map((p, i) => <tr key={i}><td>{L(p.name)}</td><td>{N(p.mass)} g</td></tr>)}</tbody></table>
@@ -99,15 +100,18 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
     case 'motor': return panel(L('Feststoffmotor', 'Solid motor'), <>
       <PartPicker id="motor" label={L('Typ', 'Type')} parts={of('solid-motor')} value={kit.motor} missing={c.motor} onPick={motor => set({ motor })} figures={figures.motor} />
       <About part={kit.motor} />
-      <Choice label={L('Anzahl', 'Number')} value={c.stages === 2 ? 4 : c.count} onChange={n => set(n === 4 ? { count: 2, stages: 2 } : { count: n, stages: undefined })} options={[1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '2 + 2' : String(n) }))} />
+      {!high && <Choice label={L('Anzahl', 'Number')} value={c.stages === 2 ? 4 : c.count} onChange={n => set(n === 4 ? { count: 2, stages: 2 } : { count: n, stages: undefined })} options={[1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '2 + 2' : String(n) }))} />}
       {c.stages === 2 && <p className="quiet">{L(`Zwei Paare nacheinander. Das zweite zündet ${N(plan?.report.gap ?? 0, 1)} s nach dem Brennschluss des ersten, und nur, wenn die Rakete dann gerade steigt.`, `Two pairs, one after the other. The second ignites ${N(plan?.report.gap ?? 0, 1)} s after the first has burnt out, and only if the rocket is climbing straight.`)}</p>}{contents}
       <p className="quiet">{L('Weitere Motoren: links eine .eng-Datei von thrustcurve.org importieren.', 'More motors: import an .eng file from thrustcurve.org on the left.')}</p></>)
     case 'propellers': return panel(L('Propeller', 'Propellers'), <>
+      {high ? <p>{L('Im Steigflug liegen die Ausleger am Rumpf an. Kurz vor dem Gipfel klappen sie aus. Im Fall steuern die Propeller, zum Landen bremsen sie.', 'On the way up the arms lie along the body. Just before the top they unfold. During the fall the propellers steer, for the landing they brake.')}</p> : <>
       <Slider id="assist" label={L('Schub beim Start', 'Thrust at launch')} min={0.8} max={1.9} step={0.1} value={c.assist} show={`${N(c.assist, 1)} × ${L('Gewicht', 'weight')}`} onChange={assist => set({ assist })} />
-      <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p>{contents}
+      <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p></>}{contents}
       <PartPicker id="drive" label={L('Antrieb', 'Drive')} parts={of('propeller-drive')} value={kit.drive} missing={c.drive ?? ''} onPick={drive => set({ drive })} figures={figures.drive} clash={clash.drive} />
       <About part={kit.drive} /></>)
-    case 'fins': return panel(L('Heckflossen', 'Tail fins'), <>
+    case 'fins': if (high) return panel(L('Heckflossen', 'Tail fins'), <><p>{L('Sie halten die Rakete im Steigflug gerade. Ohne sie fliegt diese Rakete nicht.', 'They keep the rocket straight on the way up. This rocket cannot fly without them.')}</p>{contents}
+        {plan?.report.high && <p className="quiet">{L(`Stabil: Der Druckpunkt liegt ${N(plan.report.high.margin, 1)} Rumpfdurchmesser unter dem Schwerpunkt.`, `Stable: the centre of pressure lies ${N(plan.report.high.margin, 1)} body diameters below the centre of gravity.`)}</p>}</>)
+      return panel(L('Heckflossen', 'Tail fins'), <>
       <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
       <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 17 g.', 'They keep the rocket straight in wind and weigh 17 g.')}</p></>)
     case 'parachute': return panel(L('Notfallschirm', 'Emergency parachute'), <><p>{L('Öffnet sich von selbst, wenn die Rakete die Kontrolle verliert.', 'Opens by itself if the rocket loses control.')}</p>{contents}{fixed}</>)
@@ -126,7 +130,7 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
     case 'tank': return panel(L('Tank und Ventile', 'Tank and valves'), <><p>{L('Das Lachgas drückt sich selbst aus dem Tank, bei 20 °C mit etwa 50 bar. Fällt etwas aus, schließt das Absperrventil und der Fallschirm öffnet.', 'The nitrous oxide pushes itself out of the tank, with about 50 bar at 20 °C. If something fails, the shut-off valve closes and the parachute opens.')}</p>{contents}
       <p className="quiet">{L('Alle Massen sind geschätzt.', 'All masses are estimates.')}</p></>)
     case 'battery': if (c.engine) return panel(L('Akku', 'Battery'), <><p>{L('Versorgt nur Ventile, Servos und Elektronik.', 'Only supplies valves, servos and electronics.')}</p>{contents}</>)
-      return panel(L('Akku', 'Battery'), <><p>{L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')} {plan && L(`Bei Vollgas fließen etwa ${N(plan.report.fullCurrent)} A`, `Full throttle draws about ${N(plan.report.fullCurrent)} A`)}{kit.battery && L(`, dieser Akku liefert ${N(kit.battery.battery!.maxCurrent)} A.`, `, this battery delivers ${N(kit.battery.battery!.maxCurrent)} A.`)}</p>
+      return panel(L('Akku', 'Battery'), <><p>{high && plan?.report.high && L(`Fall und Landung brauchen etwa ${N(plan.report.high.energy)} Wh, der Akku hat ${N(kit.battery ? kit.battery.battery!.capacity / 1000 * 3.7 * kit.battery.battery!.cells : 0)} Wh.`, `Fall and landing take about ${N(plan.report.high.energy)} Wh, the battery holds ${N(kit.battery ? kit.battery.battery!.capacity / 1000 * 3.7 * kit.battery.battery!.cells : 0)} Wh.`)} {L('Reicht rechnerisch für', 'By calculation lasts for')} {N((plan?.report.hoverTime ?? 0) / 60, 1)} min {L('Schweben.', 'of hovering.')} {plan && L(`Bei Vollgas fließen etwa ${N(plan.report.fullCurrent)} A`, `Full throttle draws about ${N(plan.report.fullCurrent)} A`)}{kit.battery && L(`, dieser Akku liefert ${N(kit.battery.battery!.maxCurrent)} A.`, `, this battery delivers ${N(kit.battery.battery!.maxCurrent)} A.`)}</p>
       <PartPicker id="battery" label={L('Akku', 'Battery')} parts={of('battery')} value={kit.battery} missing={c.battery ?? ''} onPick={battery => set({ battery })} figures={figures.battery} clash={clash.battery} />
       <About part={kit.battery} /></>)
     case 'electronics': return panel(L('Bordelektronik', 'Electronics'), <>{contents}{fixed}</>)

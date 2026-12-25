@@ -95,7 +95,7 @@ var base = []struct {
 	{"battery", "volts", "V", rocket.Text{DE: "Akkuspannung", EN: "Battery voltage"}},
 }
 
-var phases = []string{"BOOST", "BOOST2", "COAST", "FALL", "BRAKE", "LAND", "DONE", "EMERGENCY"}
+var phases = []string{"BOOST", "BOOST2", "COAST", "FALL", "BRAKE", "LAND", "DONE", "EMERGENCY", "RELEASE", "UNFOLD", "FLIP"}
 
 const (
 	maxOutputs = 4 // servo functions Script3 to Script6

@@ -23,11 +23,19 @@ type Fault struct {
 
 	Engine  bool `json:"engine,omitempty"`  // only for the throttled engine
 	Folding bool `json:"folding,omitempty"` // only with folding legs
+	High    bool `json:"high,omitempty"`    // only for the kilometre rocket
+	Release bool `json:"release,omitempty"` // only with a satellite on board
 }
 
 // Applies reports whether the fault can happen to this rocket.
 func (f *Fault) Applies(c rocket.Config, r rocket.Report) bool {
-	if f.Engine != (r.Engine != nil) || f.Folding && !r.Engine.Folding {
+	if h := r.High; h != nil {
+		if f.High {
+			return (!f.Folding || h.Folding) && (!f.Release || h.Satellite > 0)
+		}
+		return !f.Engine && slices.Contains([]string{"no-ignition", "late-ignition", "range-stuck", "weak-battery"}, f.ID)
+	}
+	if f.High || f.Engine != (r.Engine != nil) || f.Folding && !r.Engine.Folding {
 		return false
 	}
 	return f.Engine || c.Count >= f.Motors && (!f.Pairs || c.Firings() > 1)
@@ -72,8 +80,8 @@ var Faults = []Fault{
 	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }},
 }
 
-// AllFaults returns the failures of both kinds of rocket.
-func AllFaults() []Fault { return slices.Concat(Faults, HybridFaults) }
+// AllFaults returns the failures of all kinds of rocket.
+func AllFaults() []Fault { return slices.Concat(Faults, HybridFaults, HighFaults) }
 
 // Job is one entry of a batch.
 type Job struct {

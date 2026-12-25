@@ -58,6 +58,9 @@ type Point struct {
 	X       float64 `json:"x"`       // deg, nozzle: positive moment about the x axis of the rocket
 	Y       float64 `json:"y"`
 	Legs    float64 `json:"legs"` // 1 open, 0 folded
+
+	Arms      float64 `json:"arms,omitempty"`      // kilometre rocket: 1 open
+	Satellite *vec    `json:"satellite,omitempty"` // m north, east and up, after its release
 }
 
 // hybridParams: ArduPilot's frame for one engine with four flaps. Its flap outputs steer the nozzle and the roll jets here.
@@ -172,6 +175,9 @@ func (b *body) folding() *Fold {
 
 // stands reports whether there is something under corner i: a leg, or the stand before lift-off.
 func (b *body) stands(i int) bool {
+	if b.high != nil {
+		return !b.high.left || !b.c.High.Folding || b.legs.open >= 1 && !(b.c.High.LegStays && i == 0)
+	}
 	f := b.folding()
 	return f == nil || !b.legs.left || b.legs.open >= 1 && !(f.Stays && i == 0)
 }

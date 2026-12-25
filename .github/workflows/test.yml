@@ -28,7 +28,7 @@ jobs:
         run: npm ci && node run.mjs bay && node run.mjs pico
         working-directory: firmware/test
       - name: Fly 40 landings and every failure case
-        run: ./hoplab sim -n 40 && ./hoplab sim -n 10 -motor e20 -tall-bay -payload 350 && ./hoplab hybrid -n 20 && HOPLAB_FLY=1 go test ./internal/sim
+        run: ./hoplab sim -n 40 && ./hoplab sim -n 10 -motor e20 -tall-bay -payload 350 && ./hoplab hybrid -n 20 && ./hoplab sim -high -n 6 -from 1 && HOPLAB_FLY=1 go test ./internal/sim
       - name: Build for all systems
         run: for t in darwin/arm64 darwin/amd64 windows/amd64 linux/arm64; do GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null . || exit 1; done
   # These cost more minutes, so only on request

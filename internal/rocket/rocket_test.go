@@ -123,6 +123,11 @@ func TestLibrary(t *testing.T) {
 	for _, p := range list {
 		if p.Kind == parts.SolidMotor {
 			// Strong motors need fast propellers
+			high := Config{Airframe: "high", Motor: p.ID, Count: 1, Fins: true, Battery: HighBattery, Drive: HighDrive, Legs: HighLegs}
+			if faults(compute(high, []Load{{Mass: 330, Height: 115, Satellite: true}})) == nil {
+				works[p.ID]++
+				continue
+			}
 			for _, d := range [][2]string{{"", ""}, {"drive-velox-v2306-5-v2-2550-5146", ""}, {"drive-f60-pro-v-1950-5147", "battery-tattu-r-line-6-0-6s-1300"}} {
 				c := Config{Motor: p.ID, Count: 1, Fins: true, Assist: 1, Drive: d[0], Battery: d[1]}
 				if f := faults(compute(c, nil)); f == nil {
@@ -212,5 +217,33 @@ func TestTallBay(t *testing.T) {
 	c.Count, c.Stages = 1, 0
 	if len(faults(compute(c, []Load{{Mass: 351, Height: 119}}))) != 2 {
 		t.Error("limits of the tall bay")
+	}
+}
+
+// The kilometre rocket: figures that have to hold with its standard parts, and builds that have to be refused.
+func TestHigh(t *testing.T) {
+	c := Config{Airframe: "high", Motor: HighMotor, Count: 1, Fins: true, Battery: HighBattery, Drive: HighDrive, Legs: HighLegs}
+	can := []Load{{Mass: 330, Height: 115, Satellite: true}}
+	r := compute(c, can)
+	if f := faults(r); f != nil || r.High == nil {
+		t.Fatal(f, r.High)
+	}
+	h := r.High
+	t.Logf("%.0f g, apogee %.0f m, %.0f m/s, rail %.0f m/s, margin %.1f, fall %.0f m/s for %.0f s, %.0f Wh, thrust %.1f", r.Mass, r.Apogee, r.TopSpeed, h.RailSpeed, h.Margin, h.Fall, h.FallTime, h.Energy, r.ThrustRatio)
+	for _, i := range r.Issues {
+		t.Log(i.Level, i.Text.EN)
+	}
+	if r.Apogee < 900 || r.Apogee > 1200 || h.Margin < 1.5 || h.Margin > 4 || h.RailSpeed < 20 || h.Satellite != 330 {
+		t.Errorf("%+v", h)
+	}
+	for name, bad := range map[string]Report{
+		"no fins":        compute(Config{Airframe: "high", Motor: HighMotor, Count: 1, Battery: HighBattery, Drive: HighDrive, Legs: HighLegs}, can),
+		"small motor":    compute(Config{Airframe: "high", Motor: "d9", Count: 1, Fins: true, Battery: HighBattery, Drive: HighDrive, Legs: HighLegs}, can),
+		"two satellites": compute(c, append(can, can...)),
+		"small drive":    compute(Config{Airframe: "high", Motor: HighMotor, Count: 1, Fins: true}, can),
+	} {
+		if faults(bad) == nil {
+			t.Error(name, "was accepted")
+		}
 	}
 }

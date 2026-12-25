@@ -50,6 +50,7 @@ type Case struct {
 
 	// Only for the experiment with a throttled engine, see hybrid.go
 	Hybrid *Hybrid
+	High   *High   // only for the kilometre rocket, see high.go
 	Size   float64 // length compared with the standard rocket, 0 means 1
 }
 
@@ -64,6 +65,9 @@ func (c *Case) size() float64 {
 func NewCase(c rocket.Config, r rocket.Report) Case {
 	if e := r.Engine; e != nil {
 		return engineCase(e.Spec, e.Hop, e.Speed, e.Open, e.Folded)
+	}
+	if r.High != nil {
+		return highCase(c, r)
 	}
 	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
@@ -94,6 +98,9 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 		h.Engine = h.Engine.Vary(rand.New(rand.NewPCG(seed, 5)))
 		c.Hybrid = &h
 	}
+	if c.High != nil {
+		c.High = c.High.vary(rand.New(rand.NewPCG(seed, 6)))
+	}
 	return c
 }
 
@@ -122,6 +129,8 @@ type body struct {
 	engine        *hybrid.Engine
 	push          float64 // N, of the throttled engine
 	legs          legs
+	high          *high
+	burnt         float64 // N s, solid motors
 }
 
 func newBody(c Case) *body {
@@ -132,6 +141,9 @@ func newBody(c Case) *body {
 	b := &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, fired2: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
 	if c.Hybrid != nil {
 		b.engine = hybrid.New(c.Hybrid.Engine)
+	}
+	if c.High != nil {
+		b.high = &high{out: -1}
 	}
 	return b
 }
@@ -180,7 +192,10 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	}
 	// Wind: mean plus gusts, weaker near the ground
 	h := -b.p[2]
-	k := WindShare(h)
+	k, dense := WindShare(h), 1.
+	if c.High != nil {
+		k, dense = c.High.wind(h), rocket.Air(h)/rocket.Rho
+	}
 	for i := range b.gust {
 		b.gust[i] += -b.gust[i]*dt/1.5 + math.Sqrt(2*dt/1.5)*c.Gust*g()
 	}
@@ -191,7 +206,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	// Propellers: 1 right, 2 left (counter-clockwise), 3 front, 4 back (clockwise)
 	var T [4]float64
 	b.amps = 0
-	full, propArea := c.Drive.Thrust, c.Drive.Area()
+	full, propArea := c.Drive.Thrust*dense, c.Drive.Area()
 	if c.WeakPack {
 		full *= .75
 	}
@@ -199,6 +214,12 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		want := math.Max(0, math.Min(1, (float64(pwm[i])-1000)/1000))
 		if i == 0 && c.PropOut > 0 && b.fired >= 0 && b.t-b.fired > c.PropOut {
 			want = 0
+		}
+		if b.high != nil && (b.high.arms < 1 || c.High.ArmStays && i == 0) { // folded propellers cannot turn
+			b.high.struck = b.high.struck || b.u[i] > .2 && b.high.arms < 1
+			if want = math.Min(want, .3); b.high.arms >= 1 {
+				want = 0
+			}
 		}
 		b.u[i] += (want - b.u[i]) * dt / c.Spool
 		u := b.u[i]
@@ -211,7 +232,9 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 			e := (x - 1.2) / .6
 			t *= 1 - c.WashLoss*math.Exp(-e*e)*(1+.4*b.noise[i])
 		}
-		T[i] = math.Max(0, t)
+		if T[i] = math.Max(0, t); b.high != nil && b.high.arms < 1 {
+			T[i] = 0
+		}
 		b.amps += c.Drive.Current(T[i])
 	}
 	b.wattSec += b.amps * c.Drive.Volts * dt
@@ -239,12 +262,16 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		if s := c.Motor.Thrust(b.t-fired-late) * c.Solid; s > 0 {
 			add(vec{o[0] + c.Offset[0], o[1] + c.Offset[1], c.CG - c.Legs.Clearance/1000}, vec{c.Tilt[0] * s, c.Tilt[1] * s, -s})
 			b.mass -= c.Motor.Propellant / 1000 * s * dt / (c.Motor.Impulse() * c.Solid)
+			b.burnt += s * dt
 		}
 	}
 
 	if b.engine != nil {
 		b.unfold(pwm[14] > 1700, dt)
 		M[2] += b.runEngine(pwm, dt, add)
+	}
+	if b.high != nil {
+		b.runHigh(pwm, dt, add)
 	}
 
 	// Air: cross flow on body and legs, slender-body lift at the leading end, tail fins
@@ -266,24 +293,35 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	if c.Fins {
 		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * area * math.Abs(va[2])
 	}
-	for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {finZ, fin}} {
-		add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
+	if b.high != nil {
+		b.airHigh(va, add)
+	} else {
+		for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {finZ, fin}} {
+			add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
+		}
+		F[2] -= .5 * rocket.Rho * axialArea * area * axial * math.Abs(va[2]) * va[2]
 	}
-	F[2] -= .5 * rocket.Rho * axialArea * area * axial * math.Abs(va[2]) * va[2]
 	for i, d := range []float64{.02, .02, .0005} {
 		M[i] -= d * b.w[i] * (.1 + math.Abs(b.w[i])*.1)
 	}
 	if b.chute >= 0 { // opens over half a second, pulls at the upper body
 		open := math.Min(1, math.Max(0, (b.t-b.chute-.3)/.5))
 		s := math.Sqrt(air[0]*air[0] + air[1]*air[1] + air[2]*air[2])
-		f, canopy := vec{}, chuteArea
+		f, canopy, strong := vec{}, chuteArea, 40.
 		if c.Hybrid != nil {
 			canopy = c.Hybrid.Canopy
 		}
-		for i := range f {
-			f[i] = -math.Min(.5*rocket.Rho*canopy*open*s, 40) * air[i]
+		if c.High != nil {
+			canopy, strong = c.High.Canopy, 120/math.Max(1, s/10)
 		}
-		add(vec{0, 0, -.25 * size}, toBody(&R, f))
+		for i := range f {
+			f[i] = -math.Min(.5*rocket.Rho*canopy*open*s, strong) * air[i]
+		}
+		pull := -.25 * size
+		if c.High != nil {
+			pull = c.CG - 1.4
+		}
+		add(vec{0, 0, pull}, toBody(&R, f))
 		for i := range M {
 			M[i] -= .02 * area * area * open * b.w[i]
 		}
@@ -327,6 +365,11 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		}
 	}
 
+	if b.high != nil && !b.high.left { // the launch rail
+		if b.high.left = b.height() > rocket.HighRail; !b.high.left {
+			F[0], F[1], M = 0, 0, vec{}
+		}
+	}
 	for i := range b.acc {
 		b.acc[i] = F[i] / b.mass
 	}

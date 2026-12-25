@@ -9,11 +9,11 @@ What exists, what comes next and where help is most useful. Four words matter he
 | Height | What it is good for | What it takes |
 |---|---|---|
 | 30 to 160 m | teaching, testing sensors and landing software | the rocket of today, simulated |
-| 300 m to 1 km | air profiles, release of can satellites | a stronger ready-made solid motor, a release mechanism, a new flight program |
+| 300 m to 1 km | air profiles, release of can satellites | a stronger ready-made solid motor, a hatch, a guided fall. [Simulated](docs/kilometre-rocket.md), not built |
 | 3 km | student competitions such as [EuRoC](https://euroc.pt), which also allow ready-made motors | a new, larger rocket, a launch site, licences |
 | 9 km and more | long term: weather, clouds, high-speed tests | drag brakes before the landing, more partners |
 
-Heights from 300 m on are goals, not results. Solid motors are always bought ready-made. This project does not mix propellant. Permits and licences come before every flight, and [real launches stay disabled](docs/launch.md) until a step is ready.
+Nothing here has flown for real, and heights from 3 km on are not even simulated. Solid motors are always bought ready-made. This project does not mix propellant. Permits and licences come before every flight, and [real launches stay disabled](docs/launch.md) until a step is ready.
 
 ## Works today, simulated
 
@@ -21,7 +21,7 @@ Heights from 300 m on are goals, not results. Solid motors are always bought rea
 - Live data over USB and Wi-Fi, wind sensor, team access
 - Sensor board for 50 sensors, tested in a chip emulator
 - Tall payload bay for can satellites (CanSat)
-- Two drives to choose from in Build: solid motor with propellers, or the throttled engine of the research below. Check compares them
+- Three rockets to choose from in Build: the standard one, the [kilometre rocket](docs/kilometre-rocket.md) that releases a can satellite, and the throttled engine of the research below. Check compares them
 
 ## Next: from the screen to the workshop
 
@@ -49,7 +49,7 @@ Inspired by [Colibri](https://europeanspaceflight.com/student-led-group-performs
 
 ## Ideas
 
-- [Small satellites](docs/satellites.md): a wider bay for PocketQubes, release at the top, folding propeller arms, radio messages in the live view
+- [Small satellites](docs/satellites.md): a wider bay for PocketQubes, folding propeller arms, radio messages in the live view
 - Catching the rocket with arms instead of landing on legs
 - Folding propellers and legs for the standard rocket
 - Shared flights: publish and compare flight logs

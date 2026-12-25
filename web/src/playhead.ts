@@ -39,6 +39,6 @@ export function sampleAt(track: Sample[], t: number): Sample | null {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (track[m].t <= t) lo = m; else hi = m }
   const a = track[lo], b = track[hi], k = (t - a.t) / (b.t - a.t), mix = (x: number, y: number) => x + (y - x) * k
   if (b.t - a.t > 1) return a // a gap: do not invent a flight
-  const engine = a.engine && b.engine && Object.fromEntries(Object.entries(a.engine).map(([k, v]) => [k, mix(v, b.engine![k as keyof EnginePoint])])) as EnginePoint | undefined
+  const engine = a.engine && b.engine && Object.fromEntries(Object.entries(a.engine).map(([k, v]) => { const w = b.engine![k as keyof EnginePoint]; return [k, Array.isArray(v) ? Array.isArray(w) ? v.map((x, i) => mix(x, w[i])) : v : mix(v as number, (w ?? v) as number)] })) as unknown as EnginePoint | undefined
   return { ...a, engine, t, height: mix(a.height, b.height), climb: mix(a.climb, b.climb), north: mix(a.north, b.north), east: mix(a.east, b.east), roll: turn(a.roll, b.roll, k), pitch: mix(a.pitch, b.pitch), yaw: turn(a.yaw, b.yaw, k) }
 }

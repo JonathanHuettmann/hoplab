@@ -1,6 +1,6 @@
 # Small satellites on board
 
-Test your student satellite on a short flight before the big one: sensors, radio, power, vibration and landing. The satellite stays in the bay and comes back with the rocket, so you can fly it again on the same day. It is not dropped.
+Test your student satellite on a short flight before the big one: sensors, radio, power, vibration and landing. The satellite stays in the bay and comes back with the rocket, so you can fly it again on the same day. The [kilometre rocket](kilometre-rocket.md) goes further: it lets the satellite out near 1 km, and the satellite comes down under its own parachute.
 
 **Simulated only.** Neither the bay nor a satellite has flown.
 
@@ -52,7 +52,6 @@ A can with folding arms as a vehicle of its own, first in simulation, would be a
 ## Open questions
 
 - A wider bay for PocketQubes: needs a cone between bay and body, and its drag has to go into the simulation
-- Letting the satellite out at the top, with its own parachute
 - A satellite with folding propeller arms that lands by itself, see above
 - A telemetry relay: the satellite's radio messages in HopLab's live view
 

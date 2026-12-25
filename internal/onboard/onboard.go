@@ -17,6 +17,9 @@ var flight string
 //go:embed hybrid.lua
 var hybrid string
 
+//go:embed high.lua
+var high string
+
 //go:embed flight.parm
 var Params string
 
@@ -26,10 +29,13 @@ var Params string
 var CopterParams string
 
 // Phases in the order of their HOP_PHASE number.
-var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2"}
+var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2", "UNFOLD", "RELEASE", "FLIP"}
 
 // FlightScript returns the flight script with the given HOP_ values as defaults.
 func FlightScript(values map[string]float64) (string, error) { return fill(flight, values) }
+
+// HighScript is the script of the kilometre rocket.
+func HighScript(values map[string]float64) (string, error) { return fill(high, values) }
 
 // HybridScript is the script of the experiment with a throttled engine. The curve holds valve positions and thrust in N.
 func HybridScript(values map[string]float64, curve [][2]float64) (string, error) {

@@ -21,24 +21,38 @@ If the page does not open, allow TCP port 8711 in the firewall of the HopLab com
 sudo firewall-cmd --permanent --add-port=8711/tcp && sudo firewall-cmd --reload
 ```
 
-## What is shared and what is not
+## Everybody works in a project
+
+A project is a common room for one rocket. Whoever has it open sees the same thing at the same moment:
 
 | | |
 |---|---|
-| **Real rocket** | shared. One computer connects it, the others press "Watch live". It stays connected until the last one stops watching. Nobody can swap it for another rocket while others watch. |
-| **Simulated flights** | separate for every browser. At most half as many at the same time as the HopLab computer has processor cores (at least 2). |
-| **Test flights (Check)** | separate, but one after the other, because each check uses all processor cores. |
-| **Sensor board (Measure)** | shared. Everybody sees the same board and recordings, and can start and stop them. A running recording cannot be disconnected. |
-| **Projects** | "Save" puts them on the HopLab computer, "Open" lists those of the whole team. What you change stays in your browser until you save. |
-| **Imported parts** | shared, everybody can add and remove them. |
+| **Build and wiring** | Changes appear on all computers at once and are stored at once. Two people can change different things at the same time, both changes stay. If both change the very same value, the later one counts. |
+| **Launch pad** | One rocket stands on it, simulated or real. All see the same countdown, flight and result. |
+| **Test flights (Check)** | Anybody can start or stop them, all see the result. It counts until somebody changes the rocket. Several projects check one after the other, because a check uses all processor cores. |
+| **Who is here** | The initials at the top. The orange one has launch control. |
 
-## Working on the same project
+Across all projects:
 
-- Every "Save" adds a version with name and time. The last 30 are kept, "Older" in the list opens them.
-- If somebody else saves the project you have open, a yellow bar tells you.
-- If both of you changed it, HopLab asks before saving: keep yours as a separate project, make it the newest version, or take the other one.
-- Removed projects move to the folder `removed-projects` and can be brought back by hand.
-- "Save" also offers a download as a file, for a backup or another HopLab.
+| | |
+|---|---|
+| **Real rocket** | There is one. It belongs to the project that connected it, the others get a note. It stays connected, even when everybody closes the browser, until somebody disconnects it. |
+| **Sensor board (Measure), wind sensor, imported parts** | Shared by everybody. A running recording cannot be disconnected. |
+
+Private to every browser: the page you are on, the camera, the replay of a flight, the language.
+
+## Launch control
+
+Whoever puts the rocket on the pad has launch control: only this person can launch it, clear the pad or disconnect it. Others can take it over, everybody sees who has it. It is free again 20 seconds after that person closes HopLab.
+**Everybody can hold the countdown and abort the flight.**
+
+Simulated flights work the same way on purpose. This way a team practises with the same roles, countdown and displays it needs with a real rocket.
+
+## Projects and versions
+
+- "Projects" lists those of the whole team, starts a new one and reads or writes files. The address of the page contains the project, so you can send it to others in the team.
+- "Save version" keeps the present state with name and time. The last 30 are kept. Restoring one keeps the present state as a version first.
+- Removed projects move to the folder `removed-projects` and can be brought back by hand. A project somebody else has open cannot be removed.
 
 Everything is in the settings folder of the HopLab computer, on Linux `~/.config/hoplab`.
 

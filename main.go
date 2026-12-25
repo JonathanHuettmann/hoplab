@@ -153,6 +153,7 @@ func simulate(ctx context.Context, args []string) int {
 	tall := fs.Bool("tall-bay", false, "taller payload bay for a can satellite, up to 350 g")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
 	engine := fs.String("engine", "", "experiment: hybrid-80n flies on the throttled engine, without solid motors and propellers")
+	high := fs.Bool("high", false, "the kilometre rocket: large motor, lets a satellite of -payload grams out at the top")
 	hop := fs.Float64("hop", rocket.StandardHop, "height of the hop in m, only with -engine")
 	speed := fs.Float64("speed", rocket.StandardSpeed, "climb and descent speed in m/s, only with -engine")
 	battery := fs.String("battery", rocket.StandardBattery, "id of the battery")
@@ -164,6 +165,15 @@ func simulate(ctx context.Context, args []string) int {
 	workers := fs.Int("j", 0, "parallel flights")
 	asJSON := fs.Bool("json", false, "print every result as JSON")
 	fs.Parse(args)
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if *high { // other parts than the standard rocket
+		for name, part := range map[string]string{"motor": rocket.HighMotor, "battery": rocket.HighBattery, "drive": rocket.HighDrive, "legs": rocket.HighLegs, "payload": "330"} {
+			if !set[name] {
+				fs.Set(name, part)
+			}
+		}
+	}
 	if *n < 1 {
 		fmt.Fprintln(os.Stderr, "hoplab sim: -n must be at least 1")
 		return 2
@@ -178,8 +188,16 @@ func simulate(ctx context.Context, args []string) int {
 			return 2
 		}
 	}
-	height, _ := cfg.Bay()
-	rep := rocket.Compute(cfg, kit, []rocket.Load{{Mass: *payload, Height: height}})
+	height, load := 0., []rocket.Load{}
+	if *high {
+		cfg.Airframe, height = rocket.High, 115
+	} else {
+		height, _ = cfg.Bay()
+	}
+	if *payload > 0 {
+		load = append(load, rocket.Load{Mass: *payload, Height: height, Satellite: *high})
+	}
+	rep := rocket.Compute(cfg, kit, load)
 	for _, i := range rep.Issues {
 		if i.Level == "error" {
 			fmt.Fprintln(os.Stderr, "problem:", i.Text.EN)
@@ -207,7 +225,7 @@ func simulate(ctx context.Context, args []string) int {
 				c = c.Vary(*from+uint64(i), *wind)
 			}
 			fl := &sim.Flight{Case: c, Values: map[string]float64{"ASSIST": *assist}}
-			if cfg.Engine != "" {
+			if cfg.Engine != "" || *high {
 				fl.Values = nil
 			}
 			if f != nil {
@@ -268,6 +286,21 @@ func simulate(ctx context.Context, args []string) int {
 		stat("tilt", func(r sim.Result) float64 { return r.MaxTilt })
 		stat("time", func(r sim.Result) float64 { return r.Time })
 		stat("energy", func(r sim.Result) float64 { return r.Energy })
+		if h := rep.High; h != nil && h.Satellite > 0 {
+			of := func(g func(sim.Satellite) float64) func(sim.Result) float64 {
+				return func(r sim.Result) float64 {
+					if r.Satellite == nil {
+						return 0
+					}
+					return g(*r.Satellite)
+				}
+			}
+			fmt.Println("satellite")
+			stat("out at", of(func(s sim.Satellite) float64 { return s.Height }))
+			stat("touchdown", of(func(s sim.Satellite) float64 { return s.Speed }))
+			stat("distance", of(func(s sim.Satellite) float64 { return s.Distance }))
+			stat("closest", of(func(s sim.Satellite) float64 { return s.Closest }))
+		}
 	}
 	if float64(bad) > .05*float64(len(res)) {
 		return 1

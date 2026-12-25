@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { HopPart, Placed, Project, RocketConfig, Text } from './api'
 
-export const EVENTS = ['BOOST', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
+const HIGH_EVENTS = ['RELEASE', 'UNFOLD', 'FLIP']
+export const EVENTS = ['BOOST', 'BOOST2', 'COAST', 'RELEASE', 'UNFOLD', 'FALL', 'FLIP', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
 
 /** The only throttled engine so far, see engines/ */
 export const ENGINE = 'hybrid-80n'
 
 /** Legs of the parts library for the large rocket with the throttled engine, see rocket.EngineVehicle */
 export const legsScale = { radius: 430 / 270, mass: 380 / 130 }
+
+/** The kilometre rocket, see internal/rocket/high.go, and the parts it starts with */
+export const HIGH = 'high'
+export const highParts = { motor: 'motor-cesaroni-j453', battery: 'battery-tattu-r-line-6-0-sq-6s-1480', drive: 'drive-f60-pro-v-1950-5147', legs: 'legs-folding' }
+export const highScale = { radius: 1.7, mass: 2 }
+
+/** Which rocket it is: '' the standard one, HIGH or the id of a throttled engine */
+export const variant = (c: RocketConfig) => c.engine || c.airframe || ''
+export const eventsOf = (c: RocketConfig) => EVENTS.filter(e => variant(c) !== HIGH ? !HIGH_EVENTS.includes(e) && (!c.engine || e !== 'BOOST2') : e !== 'BOOST2')
 
 /** The parts a rocket is built from. Those left open are the standard ones, see rocket.Standard... */
 export function kitOf(parts: HopPart[], c: RocketConfig) {

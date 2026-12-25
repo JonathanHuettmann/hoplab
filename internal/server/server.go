@@ -51,12 +51,11 @@ type Server struct {
 	ctx     context.Context
 	files   sync.Mutex // imported parts
 
-	mu       sync.Mutex
-	desks    map[string]*desk
-	rocket   *session // the real rocket
-	rocketAt string
-	wind     *wind.Sensor // at the launch site
-	lab      *measure.Lab // sensor board on the desk
+	mu     sync.Mutex
+	desks  map[string]*desk
+	spaces map[string]*space // projects somebody has open
+	wind   *wind.Sensor      // at the launch site
+	lab    *measure.Lab      // sensor board on the desk
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
@@ -65,12 +64,13 @@ type Server struct {
 func New(ctx context.Context, version string) *Server {
 	lab := measure.New(filepath.Join(Settings(), "measurements"), version)
 	context.AfterFunc(ctx, lab.Close)
-	return &Server{lab: lab, Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, checking: make(chan struct{}, 1)}
+	return &Server{lab: lab, Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, spaces: map[string]*space{}, checking: make(chan struct{}, 1)}
 }
 
 // check is a series of test flights.
 type check struct {
 	cancel context.CancelFunc
+	mark   string // fingerprint of the project it belongs to
 	mu     sync.Mutex
 	st     CheckStatus
 }
@@ -90,6 +90,8 @@ type CheckStatus struct {
 	Issues  []rocket.Issue `json:"issues"`
 	Verdict string         `json:"verdict"` // passed, failed, stopped
 	Error   string         `json:"error"`
+	By      string         `json:"by"`   // who started it
+	Wind    float64        `json:"wind"` // m/s, the most
 }
 
 func (c *check) status() CheckStatus {
@@ -107,7 +109,7 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	var missing []rocket.Issue
 	for _, pl := range p.Payload {
 		if m := parts.Find(list, parts.Payload, pl.Module); m != nil {
-			l := rocket.Load{Name: pl.Title(m), Mass: m.Mass, Height: m.Height}
+			l := rocket.Load{Name: pl.Title(m), Mass: m.Mass, Height: m.Height, Satellite: m.Category == "satellite"}
 			if pl.Mass > 0 && pl.Mass <= 1000 {
 				l.Mass = pl.Mass
 			} else if pl.Mass != 0 {
@@ -132,7 +134,7 @@ func (p *Project) flight() (*sim.Flight, wiring.Program, rocket.Report, []rocket
 		}
 	}
 	values := map[string]float64{"ASSIST": p.Rocket.Assist}
-	if r.Engine != nil {
+	if r.Engine != nil || r.High != nil {
 		values = nil
 	}
 	return &sim.Flight{Case: sim.NewCase(p.Rocket, r), Values: values, Scripts: map[string]string{"payload.lua": prog.Lua}}, prog, r, issues
@@ -159,11 +161,12 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("GET /api/team", s.team)
 	s.projects(mux)
+	s.spaceRoutes(mux)
 	s.measuring(mux)
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
-			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.AllFaults(), "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
+			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.AllFaults(), "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "highBay": map[string]float64{"height": rocket.HighBayHeight, "mass": rocket.HighBayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
 	})
 	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, parts.MaxImport))
@@ -227,8 +230,8 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		d := s.desk(r)
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if d.check != nil {
-			d.check.cancel()
+		if d.space != nil && d.space.check != nil {
+			d.space.check.cancel()
 		}
 		reply(w, true)
 	})
@@ -242,7 +245,6 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		reply(w, p)
 	})
 	mux.HandleFunc("POST /api/connect", s.connect)
-	mux.HandleFunc("POST /api/watch", s.watch)
 	mux.HandleFunc("POST /api/wind/connect", s.connectWind)
 	mux.HandleFunc("POST /api/wind/end", s.endWind)
 	mux.HandleFunc("POST /api/session/{do}", s.sessionCommand)
@@ -324,24 +326,30 @@ var checkFaults = []string{"no-ignition", "late-ignition", "propeller", "gps-los
 
 func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Project Project `json:"project"`
 		Flights int     `json:"flights"`
 		Wind    float64 `json:"wind"`
 	}
 	if !read(w, r, &q) {
 		return
 	}
-	base, _, rep, issues := q.Project.flight()
 	d := s.desk(r)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if d.check != nil && d.check.status().Running {
+	x := d.space
+	if x == nil {
+		problem(w, 409, errNoSpace)
+		return
+	}
+	if x.check != nil && x.check.status().Running {
 		problem(w, 409, errors.New("a check is already running"))
 		return
 	}
+	project := x.read()
+	base, _, rep, issues := project.flight()
+	q.Wind = min(10, max(0, q.Wind))
 	ctx, cancel := context.WithCancel(s.ctx)
-	c := &check{cancel: cancel, st: CheckStatus{Running: true, Issues: issues, Flights: []CheckFlight{}}}
-	d.check = c
+	c := &check{cancel: cancel, mark: x.mark, st: CheckStatus{Running: true, Issues: issues, Flights: []CheckFlight{}, By: d.name, Wind: q.Wind}}
+	x.check = c
 	if blocked(issues) {
 		cancel()
 		c.st.Running, c.st.Verdict = false, "failed"
@@ -351,7 +359,7 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	var jobs []sim.Job
 	seed := uint64(time.Now().UnixNano()%1e6) + 1
 	add := func(f *sim.Fault, name rocket.Text) {
-		fl := &sim.Flight{Case: base.Case.Vary(seed+uint64(len(jobs)), min(10, max(0, q.Wind))), Values: base.Values, Scripts: map[string]string{"payload.lua": base.Scripts["payload.lua"]}}
+		fl := &sim.Flight{Case: base.Case.Vary(seed+uint64(len(jobs)), q.Wind), Values: base.Values, Scripts: map[string]string{"payload.lua": base.Scripts["payload.lua"]}}
 		id := ""
 		if f != nil {
 			id = f.ID
@@ -371,7 +379,7 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	all := sim.AllFaults()
 	for i := range all {
 		f := &all[i]
-		if f.Applies(q.Project.Rocket, rep) && (slices.Contains(checkFaults, f.ID) || f.Motors > 1 || f.Pairs || f.Engine && f.ID != "roll-jets") {
+		if f.Applies(project.Rocket, rep) && (slices.Contains(checkFaults, f.ID) || f.Motors > 1 || f.Pairs || f.High || f.Engine && f.ID != "roll-jets") {
 			add(f, f.Name)
 		}
 	}
@@ -426,13 +434,19 @@ func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Project    Project    `json:"project"`
 		Conditions Conditions `json:"conditions"`
 	}
 	if !read(w, r, &q) {
 		return
 	}
-	f, prog, rep, issues := q.Project.flight()
+	d := s.desk(r)
+	x, raw, err := s.pad(d)
+	if err != nil {
+		problem(w, 409, err)
+		return
+	}
+	project := parse(raw)
+	f, prog, rep, issues := project.flight()
 	if blocked(issues) {
 		problem(w, 422, errors.New("the project still has errors"))
 		return
@@ -440,7 +454,7 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	f.Case = conditions(f.Case, q.Conditions)
 	if q.Conditions.Fault != "" {
 		all := sim.AllFaults()
-		i := slices.IndexFunc(all, func(x sim.Fault) bool { return x.ID == q.Conditions.Fault && x.Applies(q.Project.Rocket, rep) })
+		i := slices.IndexFunc(all, func(x sim.Fault) bool { return x.ID == q.Conditions.Fault && x.Applies(project.Rocket, rep) })
 		if i < 0 {
 			problem(w, 400, errors.New("unknown fault"))
 			return
@@ -452,10 +466,9 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 			f.Scripts[k] = v
 		}
 	}
-	d := s.desk(r)
 	s.mu.Lock()
 	s.sweep()
-	full := s.simulating(d) >= maxSims()
+	full := s.simulating(x) >= maxSims()
 	s.mu.Unlock()
 	if full {
 		problem(w, 503, errors.New("too many rockets are flying on this computer right now, try again in a moment"))
@@ -466,33 +479,43 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
-	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels}
-	s.leave(d)
-	s.mu.Lock()
-	old := d.session
-	d.session = n
-	s.mu.Unlock()
-	if old != nil {
-		old.close()
-	}
+	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels, project: raw, with: q.Conditions}
+	s.put(x, d, n, "")
 	go n.runSim(ctx)
 	reply(w, true)
+}
+
+// pad checks that a desk may put another rocket on the pad of its project.
+func (s *Server) pad(d *desk) (*space, json.RawMessage, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	x := d.space
+	if x == nil {
+		return nil, nil, errNoSpace
+	}
+	if x.session != nil {
+		if err := x.steer(d); err != nil {
+			return nil, nil, err
+		}
+		if x.session.kind == "real" {
+			return nil, nil, errors.New("a real rocket is connected, disconnect it first")
+		}
+	}
+	return x, x.project, nil
 }
 
 // connect opens a connection to a real rocket, by cable, serial radio or Wi-Fi. It only shows data.
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Via     string  `json:"via"` // serial or wifi
-		Port    string  `json:"port"`
-		Baud    int     `json:"baud"`
-		Address string  `json:"address"`
-		Project Project `json:"project"` // names of the payload values
+		Via     string `json:"via"` // serial or wifi
+		Port    string `json:"port"`
+		Baud    int    `json:"baud"`
+		Address string `json:"address"`
 	}
 	if !read(w, r, &q) {
 		return
 	}
-	_, prog := q.Project.plan(false)
-	n := &session{kind: "real", wind: s.windState, stage: "ready", channels: append([]wiring.Channel{}, prog.Channels...)}
+	n := &session{kind: "real", wind: s.windState, stage: "ready"}
 	var open func() (*link.Link, error)
 	at := q.Address
 	switch q.Via {
@@ -517,30 +540,28 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	d := s.desk(r)
 	s.connecting.Lock()
 	defer s.connecting.Unlock()
+	x, raw, err := s.pad(d)
+	if err != nil {
+		problem(w, 409, err)
+		return
+	}
 	s.mu.Lock()
-	old, others := s.rocket, s.watchers(d)
-	same := old != nil && s.rocketAt == at
+	o := s.realAt()
 	s.mu.Unlock()
-	if same && (others > 0 || old.link.State().Connected) {
-		s.join(d)
-		reply(w, true)
+	if o != nil {
+		problem(w, 409, fmt.Errorf("the real rocket is connected to the project %q", o.read().Name))
 		return
 	}
-	if old != nil && others > 0 {
-		problem(w, 409, fmt.Errorf("other computers are watching the rocket at %s", s.rocketAt))
-		return
-	}
-	s.join(d) // so that leaving ends the old connection and frees its port
-	s.leave(d)
+	project := parse(raw)
+	_, prog := project.plan(false) // names of the payload values
+	n.project, n.channels = raw, append([]wiring.Channel{}, prog.Channels...)
 	l, err := open()
 	if err != nil {
 		problem(w, 502, err)
 		return
 	}
 	n.link, n.cancel = l, func() {}
-	s.mu.Lock()
-	s.rocket, s.rocketAt, d.watching = n, at, true
-	s.mu.Unlock()
+	s.put(x, d, n, at)
 	reply(w, true)
 }
 
@@ -551,8 +572,25 @@ func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
 		problem(w, 409, errors.New("no rocket connected"))
 		return
 	}
+	do := r.PathValue("do")
+	if do != "abort" && do != "hold" { // these two are for everybody
+		err := errNoSpace
+		s.mu.Lock()
+		if x := d.space; x != nil {
+			err = x.steer(d)
+		}
+		s.mu.Unlock()
+		if err != nil {
+			problem(w, 409, err)
+			return
+		}
+	}
 	var err error
-	switch r.PathValue("do") {
+	switch do {
+	case "count":
+		err = c.count()
+	case "hold":
+		c.hold()
 	case "launch":
 		err = c.launch()
 	case "abort":
@@ -567,7 +605,13 @@ func (s *Server) sessionCommand(w http.ResponseWriter, r *http.Request) {
 			err = l.Abort()
 		}
 	case "end":
-		s.leave(d)
+		s.mu.Lock()
+		x := d.space
+		if x != nil && x.session == c {
+			x.session, x.at, x.control = nil, "", nil
+		}
+		s.mu.Unlock()
+		c.close()
 	default:
 		err = errors.New("unknown command")
 	}
@@ -659,7 +703,8 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	}()
 	var last *session
 	var lastRoom room
-	sent, drawn, n, lastCheck, lastWind := 0, 0, 0, "", ""
+	var in *space
+	sent, drawn, n, version, lastCheck, lastWind, lastSpace := 0, 0, 0, 0, "", "", ""
 	send := func(kind string, v any) {
 		d, _ := json.Marshal(v)
 		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", kind, d)
@@ -676,7 +721,11 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 		c := s.current(d)
 		if c != last {
 			last, sent, drawn = c, 0, 0
-			send("reset", c != nil)
+			var p json.RawMessage
+			if c != nil {
+				p = c.project
+			}
+			send("reset", map[string]any{"project": p})
 		}
 		if c != nil {
 			st := c.status()
@@ -701,12 +750,35 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 			send("status", nil)
 		}
 		s.mu.Lock()
-		k := d.check
+		x := d.space
+		var k *check
+		var changed any
+		if x != in {
+			in, version, lastCheck, lastSpace = x, 0, "", ""
+		}
+		if x != nil {
+			k = x.check
+			if x.n != version {
+				version = x.n
+				changed = map[string]any{"id": x.id, "n": x.n, "by": x.by, "project": x.project}
+			}
+		}
 		s.mu.Unlock()
-		if k != nil && n%6 == 0 {
-			if d, _ := json.Marshal(k.status()); string(d) != lastCheck {
-				lastCheck = string(d)
-				fmt.Fprintf(w, "event: check\ndata: %s\n\n", d)
+		if changed != nil {
+			send("project", changed)
+		}
+		if n%6 == 0 {
+			status := []byte("null")
+			if k != nil {
+				status, _ = json.Marshal(k.status())
+			}
+			if string(status) != lastCheck {
+				lastCheck = string(status)
+				fmt.Fprintf(w, "event: check\ndata: %s\n\n", status)
+			}
+			if v, _ := json.Marshal(s.view(d)); string(v) != lastSpace {
+				lastSpace = string(v)
+				fmt.Fprintf(w, "event: space\ndata: %s\n\n", v)
 			}
 		}
 		if n%6 == 0 {

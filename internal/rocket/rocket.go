@@ -130,6 +130,8 @@ type Load struct {
 	Name   Text
 	Mass   float64 // g
 	Height float64 // mm
+
+	Satellite bool // let out at the top by the kilometre rocket
 }
 
 // Config is what a team chooses for its rocket.
@@ -140,6 +142,9 @@ type Config struct {
 	Fins   bool    `json:"fins"`
 	Tall   bool    `json:"tallBay,omitempty"` // payload bay for a can satellite
 	Assist float64 `json:"assist"`            // propeller thrust while climbing, multiple of the weight
+
+	// Airframe is empty for the standard rocket or High, see high.go
+	Airframe string `json:"airframe,omitempty"`
 
 	// Engine replaces solid motors and propellers with a throttled, steerable engine, see engine.go. Empty: the standard rocket
 	Engine string  `json:"engine,omitempty"`
@@ -154,6 +159,9 @@ type Config struct {
 
 // Bay returns the usable height in mm and the largest payload in g.
 func (c Config) Bay() (height, mass float64) {
+	if c.Airframe == High {
+		return HighBayHeight, HighBayMass
+	}
 	if c.Tall {
 		return TallBayHeight, TallBayMass
 	}
@@ -195,6 +203,7 @@ type Report struct {
 	SpeedLimit  float64 `json:"speedLimit"`  // m/s, above it the propellers lose control
 
 	Engine *EngineReport `json:"engine,omitempty"`
+	High   *HighReport   `json:"high,omitempty"`
 
 	Motor Motor      `json:"-"`
 	Drive Propulsion `json:"-"`
@@ -217,6 +226,13 @@ const standardPitch, standardRoll = .044452, .005642
 func Compute(c Config, k Kit, loads []Load) Report {
 	if c.Engine != "" {
 		return computeEngine(c, k, loads)
+	}
+	if c.Airframe != "" {
+		r := computeHigh(c, k, loads)
+		if c.Airframe != High {
+			r.add("error", "build", "Diese Rakete kennt HopLab nicht.", "HopLab does not know this rocket.")
+		}
+		return r
 	}
 	r := Report{}
 	m, pack, drive, legs := k.orPlaceholder(&r)
@@ -310,7 +326,7 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	r.Gain[0] = r.Pitch / standardPitch * (.108 * 1.1 * G) / (r.Drive.Radius * r.Drive.Thrust)
 	r.Gain[1] = r.Roll / standardRoll * (.129 * 1.1 * G) / (r.Drive.Diameter * r.Drive.Thrust)
 	if !tested {
-		r.add("error", "build", fmt.Sprintf("Für diesen Propellerantrieb gibt es keine Schubmessung mit %d Zellen. Wähle einen anderen Akku oder Antrieb.", pack.Cells), fmt.Sprintf("There is no thrust test of this propeller drive with %d cells. Choose another battery or drive.", pack.Cells))
+		r.untested(pack)
 	}
 	r.check(c, m, pack)
 	if r.Issues == nil {
@@ -323,9 +339,13 @@ func (r *Report) add(level, area, de, en string) {
 	r.Issues = append(r.Issues, Issue{level, Text{EN: en, DE: de}, area})
 }
 
-func (r *Report) check(c Config, m Motor, pack Battery) {
-	if pack.Height > PackLength || math.Hypot(pack.Width, pack.Depth) > PackWidth {
-		r.add("error", "build", "Der Akku passt nicht ins Akkufach (höchstens 110 mm lang, Diagonale höchstens 64 mm).", "The battery does not fit its compartment (up to 110 mm long, 64 mm across the diagonal).")
+func (r *Report) untested(pack Battery) {
+	r.add("error", "build", fmt.Sprintf("Für diesen Propellerantrieb gibt es keine Schubmessung mit %d Zellen. Wähle einen anderen Akku oder Antrieb.", pack.Cells), fmt.Sprintf("There is no thrust test of this propeller drive with %d cells. Choose another battery or drive.", pack.Cells))
+}
+
+func (r *Report) checkPack(pack Battery, length, width float64) {
+	if pack.Height > length || math.Hypot(pack.Width, pack.Depth) > width {
+		r.add("error", "build", fmt.Sprintf("Der Akku passt nicht ins Akkufach (höchstens %.0f mm lang, Diagonale höchstens %.0f mm).", length, width), fmt.Sprintf("The battery does not fit its compartment (up to %.0f mm long, %.0f mm across the diagonal).", length, width))
 	}
 	if pack.Cells < 3 || pack.Cells > 6 {
 		r.add("error", "build", "Der Motorregler verträgt nur Akkus mit 3 bis 6 Zellen.", "The motor controller takes batteries with 3 to 6 cells only.")
@@ -340,9 +360,13 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	}
 	if r.HoverTime < 60 {
 		r.add("error", "build", "Der Akku ist zu klein: weniger als eine Minute Schwebezeit.", "The battery is too small: less than a minute of hovering.")
-	} else if r.HoverTime < 120 {
+	} else if r.HoverTime < 120 && r.High == nil { // the kilometre rocket hovers for seconds only and has its own energy check
 		r.add("warning", "build", "Wenig Reserve im Akku: keine zwei Minuten Schwebezeit.", "Little reserve in the battery: less than two minutes of hovering.")
 	}
+}
+
+func (r *Report) check(c Config, m Motor, pack Battery) {
+	r.checkPack(pack, PackLength, PackWidth)
 	if r.Legs.Folds > 0 {
 		r.add("error", "build", "Klappbeine gehen bisher nur mit dem regelbaren Triebwerk, hier wären ihnen die Propeller im Weg.", "Folding legs only work with the throttled engine so far, here the propellers are in their way.")
 	}

@@ -4,7 +4,7 @@ import { importPart, post, type HopPart, type Info, type Plan, type Project, typ
 import { Inspect, type Selection } from './Inspect'
 import { useLang } from './lang'
 import { matches } from './PartPicker'
-import { ENGINE, freeId, kitOf, moduleName } from './project'
+import { ENGINE, freeId, HIGH, highParts, kitOf, moduleName, variant } from './project'
 import { removeModule } from './rules'
 import { Choice, Figure, Issues, Mark, Panel } from './ui'
 import { View } from './View'
@@ -22,7 +22,7 @@ const CATEGORIES: Record<string, Text> = {
 export function Build({ project, change, info, plan, reload }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay'), [open, setOpen] = useState(false)
-  const c = project.rocket, r = plan?.report, bay = c.tallBay ? info.tallBay : info.bay
+  const c = project.rocket, r = plan?.report, kind = variant(c), high = kind === HIGH, bay = high ? info.highBay : c.tallBay ? info.tallBay : info.bay
   const payloads = info.parts.filter(p => p.kind === 'payload')
   // A part that is not on this computer stays visible, so it can be imported or removed
   const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
@@ -32,7 +32,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
   const usedH = mods.reduce((s, m) => s + m.height, 0), usedM = mods.reduce((s, m, i) => s + (project.payload[i].mass ?? m.mass), 0)
 
   const [drag, setDrag] = useState(false), [news, setNews] = useState<{ ok: boolean; text: string }[]>([])
-  const picker = useRef<HTMLInputElement>(null)
+  const picker = useRef<HTMLInputElement>(null), small = useRef<Partial<typeof c>>(undefined)
   const bring = async (files: File[]) => {
     const out: typeof news = []
     for (const f of files) try {
@@ -45,28 +45,31 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
     try { await post('parts/remove', { id: p.id }); setNews([]) } catch (e) { setNews([{ ok: false, text: (e as Error).message }]) }
     reload()
   }
-  const add = (m: HopPart) => { const uid = freeId('m', project.payload.map(p => p.uid)); change({ payload: [...project.payload, { uid, module: m.id }], ...(m.category === 'satellite' && { rocket: { ...c, tallBay: true } }) }); setSelected('m:' + uid) }
+  const add = (m: HopPart) => { const uid = freeId('m', project.payload.map(p => p.uid)); change({ payload: [...project.payload, { uid, module: m.id }], ...(m.category === 'satellite' && !high && { rocket: { ...c, tallBay: true } }) }); setSelected('m:' + uid) }
   const title = (i: number) => moduleName(project.payload, i, mods[i], L), mass = (...places: string[]) => N(r?.parts.filter(p => places.includes(p.place)).reduce((s, p) => s + p.mass, 0) ?? 0)
   // Keep the selected part in view in the list, wherever it was selected
   const tree = useRef<HTMLUListElement>(null)
   useEffect(() => { tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }) }, [selected])
   const row = (id: Selection, name: string, m: string, color?: string) => <button aria-current={selected === id || undefined} onClick={() => setSelected(id)}>{color && <i style={{ background: color }} />}<span>{name}</span><small>{m} g</small></button>
   const own = info.parts.filter(p => p.own)
-  const kit = kitOf(info.parts, c), folds = !!c.engine && (kit.legs?.legs?.folds ?? 0) > 0
-  // The settings of the other drive stay in the project, so going back and forth loses nothing
-  const drive = (engine: string) => {
-    change({ rocket: { ...c, engine: engine || undefined, ...(!engine && (kit.legs?.legs?.folds ?? 0) > 0 && { legs: undefined }) } })
-    setSelected(engine ? 'engine' : 'motor')
+  const kit = kitOf(info.parts, c), folds = !!kind && (kit.legs?.legs?.folds ?? 0) > 0
+  // Each rocket needs parts of its own size. Those of the standard one come back when you return to it.
+  const drive = (to: string) => {
+    if (to === kind) return
+    if (!high) small.current = { motor: c.motor, count: c.count, stages: c.stages, battery: c.battery, drive: c.drive, legs: folds ? undefined : c.legs }
+    const parts = to === HIGH ? { ...highParts, count: 1, stages: undefined, fins: true } : high ? small.current ?? { motor: 'd9', count: 1, battery: undefined, drive: undefined, legs: undefined } : !to && folds ? { legs: undefined } : {}
+    change({ rocket: { ...c, ...parts, engine: to === ENGINE ? ENGINE : undefined, airframe: to === HIGH ? HIGH : undefined } })
+    setSelected(to === ENGINE ? 'engine' : to === HIGH ? 'body' : 'motor')
   }
 
   return <div className={'build' + (drag ? ' dropping' : '')} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }} onDrop={e => { e.preventDefault(); setDrag(false); bring([...e.dataTransfer.files]) }}>
-    <View look={{ config: c, kit, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} legs={folds && !open ? 0 : 1} />
+    <View look={{ config: c, kit, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} selected={selected} pick={setSelected} legs={folds && !open ? 0 : 1} arms={high && !open ? 0 : 1} />
     <div className="cut"><label className="switch"><input type="checkbox" checked={cutaway} onChange={e => setCutaway(e.target.checked)} /><span>{L('Hineinsehen', 'See inside')}</span></label>
-      {folds && <label className="switch"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} /><span>{L('Beine ausgeklappt', 'Legs open')}</span></label>}</div>
+      {(folds || high) && <label className="switch"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} /><span>{high ? L('Ausgeklappt', 'Unfolded') : L('Beine ausgeklappt', 'Legs open')}</span></label>}</div>
 
     <Panel title={L('Teile', 'Parts')} className="left">
-      <Choice label={L('Antrieb', 'Drive')} value={c.engine ?? ''} onChange={drive} options={[{ value: '', label: L('Feststoff', 'Solid motor'), note: L('mit Propellern', 'with propellers') }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: L('Experiment', 'experiment') }]} />
+      <Choice label={L('Rakete', 'Rocket')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-160 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: L('nur Simulation', 'simulation only') }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: L('Experiment', 'experiment') }]} />
       <ul className="tree" ref={tree}>
         <li>{row('body', L('Rumpf und Spitze', 'Body and nose'), mass('body'))}</li>
         <li>{row('bay', L('Nutzlastfach', 'Payload bay'), mass('bay', 'module'))}
@@ -119,7 +122,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
         </ol>
       </div>
       <p className="usage"><span className={usedM > bay.mass ? 'over' : ''}>{N(usedM)} {L('von', 'of')} {N(bay.mass)} g</span><span className={usedH > bay.height ? 'over' : ''}>{N(usedH)} {L('von', 'of')} {N(bay.height)} mm</span></p>
-      <label className="switch"><input type="checkbox" checked={!!project.rocket.tallBay} onChange={e => change({ rocket: { ...project.rocket, tallBay: e.target.checked } })} /><span>{L(`Hohes Fach für Kleinsatelliten (CanSat), bis ${N(info.tallBay.mass)} g`, `Tall bay for small satellites (CanSat), up to ${N(info.tallBay.mass)} g`)}</span></label>
+      {high ? <p>{L('Ein Kleinsatellit (CanSat) verlässt das Fach kurz vor dem Gipfel durch die Seitenklappe. Die Spitze bleibt an der Rakete.', 'A small satellite (CanSat) leaves the bay through the side hatch just before the top. The nose stays on the rocket.')}</p> : <label className="switch"><input type="checkbox" checked={!!project.rocket.tallBay} onChange={e => change({ rocket: { ...project.rocket, tallBay: e.target.checked } })} /><span>{L(`Hohes Fach für Kleinsatelliten (CanSat), bis ${N(info.tallBay.mass)} g`, `Tall bay for small satellites (CanSat), up to ${N(info.tallBay.mass)} g`)}</span></label>}
       <p className="quiet">{L('Klicke ein Modul an, hier oder in der Rakete, um es einzustellen.', 'Click a module, here or in the rocket, to set it up.')}</p>
     </>} />
 
@@ -131,6 +134,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
         <Figure label={L('Schwerpunkt', 'Centre of gravity')} value={N(r.cg)} unit={L('mm über Boden', 'mm above ground')} />
         <Figure label={L('Schubreserve', 'Thrust reserve')} value={N(r.thrustRatio, 1)} unit={'× ' + L('Gewicht', 'weight')} />
         {r.engine ? <Figure label={L('Treibstoff reicht für', 'Propellant lasts')} value={'≈ ' + N(r.engine.burn)} unit={'s, ' + L(`der Sprung braucht ${N(r.engine.need)}`, `the hop takes ${N(r.engine.need)}`)} />
+          : r.high ? <Figure label={L('Fallzeit', 'Time falling')} value={'≈ ' + N(r.high.fallTime)} unit={'s, ' + N(r.high.fall) + ' m/s'} />
           : <Figure label={L('Schwebezeit', 'Hover time')} value={'≈ ' + N(r.hoverTime / 60, 1)} unit="min" />}
       </dl>}
       {r && <Issues list={r.issues} empty={L('Die Rakete ist flugfähig aufgebaut.', 'This rocket is ready to fly.')} />}

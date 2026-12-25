@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "test": "node test/cad.test.mjs"
+    "test": "node test/merge.test.mjs && node test/cad.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

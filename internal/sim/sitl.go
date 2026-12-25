@@ -113,7 +113,7 @@ type Result struct {
 	Seed      uint64   `json:"seed"`
 	Wind      float64  `json:"wind"`
 	OK        bool     `json:"ok"`
-	Outcome   string   `json:"outcome"` // landed, hard, far, tipped, parachute, crash, no-ignition, no-start, timeout, error
+	Outcome   string   `json:"outcome"` // landed, struck, hard, far, tipped, parachute, crash, no-ignition, no-start, timeout, error
 	Apogee    float64  `json:"apogee"`
 	TopSpeed  float64  `json:"topSpeed"`
 	Touchdown float64  `json:"touchdown"` // m/s
@@ -127,7 +127,8 @@ type Result struct {
 	Payload   string   `json:"payload,omitempty"` // error of the payload program
 	Record    string   `json:"-"`                 // payload.csv
 
-	Engine *EngineResult `json:"engine,omitempty"` // only with a throttled engine
+	Engine    *EngineResult `json:"engine,omitempty"`    // only with a throttled engine
+	Satellite *Satellite    `json:"satellite,omitempty"` // only if the rocket carries one it can let out
 }
 
 // Flight is one run of the simulator.
@@ -215,7 +216,18 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		values["AUTO"] = 1
 	}
 	flight, err := "", error(nil)
-	if h := c.Hybrid; h != nil {
+	if h := c.High; h != nil {
+		delete(values, "STAGES")
+		delete(values, "GAP")
+		delete(values, "ASSIST")
+		full := rocket.PropCount * c.Drive.Thrust
+		share = h.Empty.Mass * rocket.G / full
+		values["WEIGHT"], values["HEAVY"] = share, h.Burnt.Mass*rocket.G/full
+		if h.Satellite > 0 {
+			values["CARGO"] = 1
+		}
+		flight, err = onboard.HighScript(values)
+	} else if h := c.Hybrid; h != nil {
 		delete(values, "STAGES")
 		delete(values, "GAP")
 		flight, err = onboard.HybridScript(h.values(c, values), h.Curve)
@@ -247,6 +259,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		if c.Hybrid.Fold != nil {
 			parm += foldingParams
 		}
+	}
+	if c.High != nil {
+		parm += highParams
 	}
 	for k, v := range f.Params {
 		parm += fmt.Sprintf("%s %g\n", k, v)
@@ -303,6 +318,13 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 	still, touched, hit := 0., false, 0.
 	var pace time.Time
 	var paceT float64
+	limit := 70. // s
+	if b.high != nil {
+		limit = 600
+		if b.c.High.Satellite > 0 {
+			defer func() { res.Satellite = b.rest() }()
+		}
+	}
 	for {
 		select {
 		case <-dead:
@@ -337,6 +359,8 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		b.step(&pwm, dt)
 		if f.Case.Hybrid != nil {
 			f.trace(b, &pwm, res)
+		} else if b.high != nil {
+			f.traceHigh(b)
 		}
 		conn.WriteToUDP(b.message(), from)
 
@@ -377,7 +401,7 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		switch {
 		case b.chute >= 0 && touched:
 			res.Outcome = "parachute"
-			if hit > 8 || b.t-b.chute < 1 { // not open in time
+			if hit > 8 && b.high == nil || hit > 10 || b.t-b.chute < 1 { // not open in time
 				res.Outcome = "crash"
 			}
 		case tilt > 80 && b.contact && b.chute < 0 && still > .5:
@@ -395,7 +419,10 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 			default:
 				res.Outcome, res.OK = "landed", true
 			}
-		case t > 70:
+			if b.high != nil && (b.high.struck || b.high.res.Struck) {
+				res.Outcome, res.OK = "struck", false
+			}
+		case t > limit:
 			res.Outcome = "timeout"
 		default:
 			continue
@@ -420,6 +447,9 @@ func (b *body) message() []byte {
 		// "attitude" is only needed because ArduPilot 4.7.3 otherwise ignores the range sensor (shifted index in SIM_JSON.cpp)
 		"attitude": vec{math.Atan2(R[2][1], R[2][2]), -math.Asin(math.Max(-1, math.Min(1, R[2][0]))), math.Atan2(R[1][0], R[0][0])},
 		"rng_1":    rng, "battery": map[string]any{"voltage": volts, "current": b.amps},
+	}
+	if b.high != nil { // eight switches in one signal
+		m["rng_2"] = 1 + .8*float64(b.lockedHigh())
 	}
 	if b.folding() != nil { // four switches in one signal: 1 V and 1 V more for every leg that is open
 		m["rng_2"] = 1 + float64(b.locked())

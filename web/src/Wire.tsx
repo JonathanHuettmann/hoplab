@@ -2,9 +2,10 @@
 import '@xyflow/react/dist/style.css'
 import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, addEdge, useEdgesState, useNodesState, useReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { post, save, type Block, type Info, type Plan, type Project, type Text } from './api'
+import { post, save, type Block, type Info, type Plan, type Project, type RocketConfig, type Text } from './api'
 import { phaseName, useLang } from './lang'
-import { EVENTS, freeId, moduleName } from './project'
+import { eventsOf, freeId, moduleName, variant } from './project'
+import { same } from './merge'
 import { Issues } from './ui'
 
 type Kind = 'trigger' | 'logic' | 'action'
@@ -23,11 +24,12 @@ const KINDS: [Kind, Text][] = [['trigger', { de: 'Wenn', en: 'When' }], ['logic'
 
 type Option = { value: string; label: string; unit?: string }
 type BlockNode = Node<{ block: Block }, 'block'>
-const Ctx = createContext<{ engine?: string; signals: Option[]; outputs: Option[]; edit: (id: string, p: Partial<Block>) => void; remove: (id: string) => void }>(null!)
+const Ctx = createContext<{ rocket: RocketConfig; signals: Option[]; outputs: Option[]; edit: (id: string, p: Partial<Block>) => void; remove: (id: string) => void }>(null!)
 
 /** Number field that keeps what is being typed and stores only valid numbers. */
 function Num({ value, onChange, label, step = 1 }: { value?: number; onChange: (v: number) => void; label: string; step?: number }) {
   const [text, setText] = useState(String(value ?? 0))
+  useEffect(() => { if (+text !== (value ?? 0)) setText(String(value ?? 0)) }, [value]) // eslint-disable-line
   return <input className="nodrag num" type="number" step={step} aria-label={label} value={text} onChange={e => { setText(e.target.value); if (e.target.value !== '' && Number.isFinite(+e.target.value)) onChange(+e.target.value) }} />
 }
 function Pick({ value, options, onChange, label, gone }: { value?: string; options: Option[]; onChange: (v: string) => void; label: string; gone: string }) {
@@ -48,7 +50,7 @@ function BlockView({ data: { block: b }, selected }: NodeProps<BlockNode>) {
     {t.kind !== 'trigger' && <Handle type="target" position={Position.Left} />}
     <header><b>{L(t.name)}</b><button className="nodrag" onClick={() => c.remove(b.id)} aria-label={L('Baustein löschen', 'Delete block')}>×</button></header>
     <div className="fields">
-      {b.type === 'phase' && <Pick label={L('Ereignis', 'Event')} gone={gone} value={b.phase} options={EVENTS.filter(p => !c.engine || p !== 'BOOST2').map(p => ({ value: p, label: L(phaseName(p, c.engine)) }))} onChange={phase => set({ phase })} />}
+      {b.type === 'phase' && <Pick label={L('Ereignis', 'Event')} gone={gone} value={b.phase} options={eventsOf(c.rocket).map(p => ({ value: p, label: L(phaseName(p, variant(c.rocket))) }))} onChange={phase => set({ phase })} />}
       {(b.type === 'value' || b.type === 'if') && compare}
       {b.type === 'timer' && <div className="line"><span>{L('alle', 'every')}</span><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>s</span></div>}
       {b.type === 'delay' && <div className="line"><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>{L('Sekunden', 'seconds')}</span></div>}
@@ -78,6 +80,14 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
   }), [nodes, edges])
   const key = JSON.stringify(wiring), saved = useRef(key)
   useEffect(() => { if (key !== saved.current) { saved.current = key; change({ wiring }) } }, [key]) // eslint-disable-line
+  // Somebody else has changed it
+  useEffect(() => {
+    const next = JSON.stringify({ nodes: project.wiring.nodes.map(b => ({ ...b, x: Math.round(b.x), y: Math.round(b.y) })), edges: project.wiring.edges.map(e => ({ from: e.from, to: e.to })) })
+    if (same(JSON.parse(next), JSON.parse(saved.current))) return
+    saved.current = next
+    setNodes(l => project.wiring.nodes.map(b => ({ ...l.find(n => n.id === b.id), id: b.id, type: 'block', position: { x: b.x, y: b.y }, data: { block: b } })))
+    setEdges(project.wiring.edges.map(e => ({ id: e.from + '-' + e.to, source: e.from, target: e.to })))
+  }, [project.wiring]) // eslint-disable-line
 
   const ctx = useMemo(() => {
     const signals: Option[] = [{ value: 'height', label: L('Höhe', 'Height'), unit: 'm' }, { value: 'speed', label: L('Steiggeschwindigkeit', 'Climb speed'), unit: 'm/s' },
@@ -90,10 +100,10 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
       m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
       m.outputs?.forEach(o => outputs.push({ value: p.uid + '.' + o.id, label: name + ': ' + L(o.name) }))
     }
-    return { engine: project.rocket.engine, signals, outputs,
+    return { rocket: project.rocket, signals, outputs,
       edit: (id: string, p: Partial<Block>) => setNodes(l => l.map(n => (n.id === id ? { ...n, data: { block: { ...n.data.block, ...p } } } : n))),
       remove: (id: string) => { setNodes(l => l.filter(n => n.id !== id)); setEdges(l => l.filter(e => e.source !== id && e.target !== id)) } }
-  }, [project.payload, info, lang, project.rocket.engine]) // eslint-disable-line
+  }, [project.payload, info, lang, project.rocket]) // eslint-disable-line
 
   const add = (type: string, at?: { x: number; y: number }) => {
     const r = area.current!.getBoundingClientRect()

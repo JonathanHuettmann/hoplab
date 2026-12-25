@@ -10,8 +10,9 @@ import { Check } from './Check'
 import { Fly } from './Fly'
 import { LangContext, useLang, type Lang } from './lang'
 import { start, useLive } from './live'
-import { example, load, parse, store } from './project'
-import { loadLink, Login, OpenDialog, SaveDialog, storeLink, TeamDialog, useWhen, who, type Link } from './Projects'
+import { example, parse } from './project'
+import { Login, nameOf, ProjectDialog, TeamDialog } from './Projects'
+import { useProject } from './space'
 import { Make } from './make/Make'
 import { order, prepare } from './make/workshop'
 import { Measure } from './Measure'
@@ -26,56 +27,46 @@ const step0 = (): Step => location.hash === '#engine' ? 'engine' : STEPS.find(([
 function App({ setLang }: { setLang: (l: Lang) => void }) {
   const { L, lang } = useLang()
   const [step, setStep] = useState<Step>(step0), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
-  const [project, setProject] = useState<Project>(() => load(lang === 'de')), [plan, setPlan] = useState<Plan | null>(null)
-  const [opened, setOpened] = useState(0), [checkedKey, setCheckedKey] = useState(() => localStorage.getItem('hoplab-checked') ?? '')
+  const { project, id, change, send, enter, replace, error: lost } = useProject(lang === 'de'), [plan, setPlan] = useState<Plan | null>(null)
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
   const file = useRef<HTMLInputElement>(null)
-  const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), when = useWhen()
-  const [link, setLinkState] = useState<Link | null>(loadLink), [dialog, setDialog] = useState<'' | 'open' | 'save' | 'team'>(''), [newer, setNewer] = useState<Saved | null>(null), [note, setNote] = useState('')
-  const setLink = (l: Link | null) => { setLinkState(l); storeLink(l); setNewer(null) }
-  const dirty = link ? JSON.stringify(project) !== link.content : true
+  const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), space = useLive(l => l.space)
+  const [dialog, setDialog] = useState<'' | 'projects' | 'team'>(''), [note, setNote] = useState('')
   const reload = () => get<Info>('info').then(setInfo).catch(e => setError(e.message))
 
   useEffect(() => { start() }, [])
   useEffect(() => { if (online && !locked) reload() }, [online, locked])
-  // Somebody else has saved the project that is open here
-  useEffect(() => {
-    if (link && online && !locked) get<Saved[]>('projects').then(l => { const p = l.find(p => p.id === link.id); setNewer(p && p.rev > link.rev ? p : null) }).catch(() => {})
-  }, [saves, link, online, locked])
   useEffect(() => { if (note) { const id = setTimeout(() => setNote(''), 3500); return () => clearTimeout(id) } }, [note])
   useEffect(() => { const f = () => setStep(step0()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  useEffect(() => { store(project) }, [project])
 
   // Positions of blocks do not matter for the result
-  const key = JSON.stringify([project.rocket, project.payload, project.wiring.nodes.map(({ x, y, ...b }) => b), project.wiring.edges]) // eslint-disable-line
+  const key = project && JSON.stringify([project.rocket, project.payload, project.wiring.nodes.map(({ x, y, ...b }) => b), project.wiring.edges]) // eslint-disable-line
   useEffect(() => {
+    if (!project) return
     let alive = true
     const id = setTimeout(() => post<Plan>('plan', project).then(p => alive && setPlan(p)).catch(() => {}), 80)
     return () => { alive = false; clearTimeout(id) }
   }, [key, info]) // eslint-disable-line
 
   // Printed parts are computed ahead, so that Make is ready when somebody opens it
-  const wanted = info && order(project, info), partsKey = wanted ? wanted.key : ''
+  const wanted = info && project && order(project, info), partsKey = wanted ? wanted.key : ''
   useEffect(() => {
     if (!wanted) return
     const id = setTimeout(() => prepare(wanted), step === 'make' ? 150 : 1000)
     return () => clearTimeout(id)
   }, [partsKey, step]) // eslint-disable-line
 
-  const change = (p: Partial<Project>) => setProject(o => ({ ...o, ...p }))
-  const replace = (p: Project) => { setProject(p); setOpened(n => n + 1) }
-  const showStored = (v: Saved) => { const content = JSON.stringify(v.project); replace(parse(content)); setLink({ id: v.id, rev: v.rev, content }); setDialog('') }
-  const openLatest = (id: string) => get<{ saved: Saved }>('projects/' + id).then(d => showStored(d.saved)).catch(e => alert(e.message))
-  const saved = (v: Saved, content: string) => { setProject(JSON.parse(content)); setLink({ id: v.id, rev: v.rev, content }); setDialog(''); setNote(L('Gespeichert, Version ', 'Saved, version ') + v.rev) }
-  const quickSave = async () => {
-    if (!link || !who() || !project.name.trim()) return setDialog('save')
-    const content = JSON.stringify(project)
-    try { saved(await post<Saved>('projects/save', { ...link, content: undefined, by: who(), project }), content) } catch { setDialog('save') }
-  }
-  const toFile = () => save((project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab') + '.hoplab.json', JSON.stringify(project, null, 2), 'application/json')
-  const open = async (f?: File) => { if (f) try { replace(parse(await f.text())); setLink(null); setDialog('') } catch { alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } }
+  const fail = (e: unknown) => alert((e as Error).message)
+  const keep = () => send().then(() => post<Saved>('projects/save'))
+  const saveVersion = () => keep().then(v => setNote(L('Gespeichert als Version ', 'Saved as version ') + v.rev)).catch(fail)
+  const openId = (id: string) => enter({ id }).then(() => setDialog('')).catch(fail)
+  const begin = (p: Project) => enter({ project: p }).then(() => setDialog('')).catch(fail)
+  const restore = (v: Saved) => keep().then(() => { replace(parse(JSON.stringify(v.project))); setDialog('') }).catch(fail)
+  const toFile = () => project && save((project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab') + '.hoplab.json', JSON.stringify(project, null, 2), 'application/json')
+  const open = async (f?: File) => { if (!f) return; let p; try { p = parse(await f.text()) } catch { return alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } begin(p) }
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
-  const fresh = checkedKey === key, passed = fresh && check?.verdict === 'passed'
+  const fresh = !!space?.fresh, passed = fresh && check?.verdict === 'passed'
+  const people = space?.people ?? []
   const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', engine: '', measure: recording ? 'busy' : '' }
 
   if (locked) return <><header className="top"><img className="brand" src="/logo-on-dark.svg" alt="HopLab" /><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
@@ -84,32 +75,31 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     <header className="top">
       <img className="brand" src="/logo-on-dark.svg" alt="HopLab" />
       <nav>{STEPS.map(([s, de, en]) => <a key={s} href={'#' + s} aria-current={s === step ? 'step' : undefined}>{L(de, en)}{state[s] && <i className={state[s]} title={{ bad: L('Fehler', 'Error'), good: L('bestanden', 'passed'), busy: L('läuft', 'running') }[state[s]]} />}</a>)}</nav>
-      <input className="name" id="project-name" aria-label={L('Name des Projekts', 'Project name')} value={project.name} maxLength={60} onChange={e => change({ name: e.target.value })} />
+      <input className="name" id="project-name" aria-label={L('Name des Projekts', 'Project name')} value={project?.name ?? ''} maxLength={60} onChange={e => change({ name: e.target.value })} />
       <div className="menu">
-        <button onClick={() => { if (confirm(L('Neues Projekt mit dem Beispiel beginnen? Der jetzige Stand geht verloren, wenn du ihn nicht gespeichert hast.', 'Start a new project from the example? Unsaved work will be lost.'))) { replace(example(lang === 'de')); setLink(null) } }}>{L('Neu', 'New')}</button>
-        <button onClick={() => setDialog('open')}>{L('Öffnen', 'Open')}</button>
-        <button onClick={quickSave}>{L('Speichern', 'Save')}{link && dirty && <i title={L('nicht gespeicherte Änderungen', 'unsaved changes')} />}</button>
-        {info?.lan && <button onClick={() => setDialog('team')}>{L('Team', 'Team')}</button>}
+        <button onClick={() => setDialog('projects')}>{L('Projekte', 'Projects')}</button>
+        <button onClick={saveVersion} title={L('Änderungen werden sofort gespeichert. Eine Version kannst du später wiederherstellen.', 'Changes are stored at once. A version can be restored later.')}>{L('Version sichern', 'Save version')}</button>
+        <button className="people" onClick={() => setDialog('team')} aria-label={L('Team', 'Team') + ': ' + people.map(p => nameOf(p, L)).join(', ')}>{people.length > 1 ? people.slice(0, 4).map(p => <b key={p.id} className={p.control ? 'control' : ''} title={nameOf(p, L)}>{(p.name || '?').slice(0, 2)}</b>) : L('Team', 'Team')}{people.length > 4 && <small>+{people.length - 4}</small>}</button>
         <input ref={file} type="file" accept=".json" hidden onChange={e => { open(e.target.files?.[0]); e.target.value = '' }} />
         <button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')} aria-label={lang === 'de' ? 'Switch to English' : 'Auf Deutsch umschalten'}>{lang === 'de' ? 'EN' : 'DE'}</button>
       </div>
     </header>
     {!online && <p className="offline" role="alert">{L('HopLab läuft nicht mehr. Starte das Programm neu, die Seite verbindet sich dann von selbst.', 'HopLab is no longer running. Restart the program and this page reconnects by itself.')}</p>}
-    {online && kind === 'sim' && linked && step !== 'fly' && <a className="onpad" href="#fly">{L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
-    {newer && <p className="onpad">{L('Neuere Version von', 'Newer version from')} {when(newer)}. <button onClick={() => { if (!dirty || confirm(L('Deine nicht gespeicherten Änderungen gehen dabei verloren. Trotzdem öffnen?', 'Your unsaved changes will be lost. Open it anyway?'))) openLatest(newer.id) }}>{L('Öffnen', 'Open it')}</button></p>}
+    {online && kind && linked && step !== 'fly' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
+    {online && space?.real && <p className="onpad">{L(`Echte Rakete verbunden im Projekt „${space.real.name}“.`, `Real rocket connected in the project "${space.real.name}".`)} <button onClick={() => openId(space.real!.project)}>{L('Öffnen', 'Open it')}</button></p>}
+    {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
-    {dialog === 'open' && <OpenDialog current={link} saves={saves} open={v => { if (!dirty || (!link && [true, false].some(de => JSON.stringify(example(de)) === JSON.stringify(project))) || confirm(L('Deine nicht gespeicherten Änderungen gehen dabei verloren. Trotzdem öffnen?', 'Your unsaved changes will be lost. Open it anyway?'))) showStored(v) }} fromFile={() => file.current?.click()} close={() => setDialog('')} />}
-    {dialog === 'save' && <SaveDialog project={project} link={link} saved={saved} toFile={toFile} openTheirs={v => openLatest(v.id)} close={() => setDialog('')} />}
-    {dialog === 'team' && <TeamDialog close={() => setDialog('')} />}
+    {dialog === 'projects' && <ProjectDialog current={id} saves={saves} open={openId} start={() => begin(example(lang === 'de'))} restore={restore} fromFile={() => file.current?.click()} toFile={toFile} close={() => setDialog('')} />}
+    {dialog === 'team' && <TeamDialog people={people} lan={!!info?.lan} close={() => setDialog('')} />}
     <main>
-      {!info && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
-      {info && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
-      {info && step === 'wire' && <Wire key={opened} {...{ project, change, info, plan }} />}
-      {info && step === 'check' && <Check {...{ project, info, plan, fresh }} started={() => { setCheckedKey(key); localStorage.setItem('hoplab-checked', key) }} go={() => { location.hash = 'fly' }} />}
-      {info && step === 'make' && <Make {...{ project, change, info, plan }} />}
+      {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
+      {info && project && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
+      {info && project && step === 'wire' && <Wire key={id} {...{ project, change, info, plan }} />}
+      {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
+      {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}
       {info && step === 'measure' && <Measure info={info} />}
-      {info && step === 'fly' && <Fly {...{ project, info, plan }} checked={passed} />}
+      {info && project && step === 'fly' && <Fly {...{ project, info, plan, send }} checked={passed} />}
     </main>
   </>
 }

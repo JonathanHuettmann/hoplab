@@ -53,6 +53,7 @@ hoplab sensors             # show and record the values of a sensor board on USB
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case
 hoplab sim -count 2 -stages 2   # two pairs of solid motors, one after the other
+hoplab sim -high -n 20     # the kilometre rocket with a can satellite
 hoplab esp32               # pretend to be a rocket with Wi-Fi, to test the live data
 hoplab wind                # pretend to be a wind sensor
 hoplab -h                  # all commands and options
@@ -79,7 +80,7 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
-A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay.
+A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay. The [kilometre rocket](docs/kilometre-rocket.md) takes it to about 1 km and lets it out there. Simulated only.
 
 The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).
 

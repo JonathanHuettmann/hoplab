@@ -3,24 +3,26 @@ import { useEffect, useState } from 'react'
 import { post, type Info, type Plan, type Project } from './api'
 import { OUTCOMES, useLang } from './lang'
 import { useLive } from './live'
+import { HIGH, variant } from './project'
 import { Choice, Figure, Issues, Mark, Slider } from './ui'
 
 /** The last series of each drive, to compare them. Kept in this browser. */
 type Series = { flights: number; landed: number; wind: number; apogee: number; touchdown: number; distance: number; time: number; name: string }
-const VERSUS = 'hoplab-versus', WIND = 'hoplab-check-wind'
-const series = (): { solid?: Series; engine?: Series } => { try { return JSON.parse(localStorage.getItem(VERSUS) ?? '{}') } catch { return {} } }
+const VERSUS = 'hoplab-versus'
+const KINDS = ['solid', 'high', 'engine'] as const
+const series = (): Partial<Record<typeof KINDS[number], Series>> => { try { return JSON.parse(localStorage.getItem(VERSUS) ?? '{}') } catch { return {} } }
 
-export function Check({ project, info, plan, fresh, started, go }: { project: Project; info: Info; plan: Plan | null; fresh: boolean; started: () => void; go: () => void }) {
+export function Check({ project, info, plan, fresh, send, go }: { project: Project; info: Info; plan: Plan | null; fresh: boolean; send: () => Promise<void>; go: () => void }) {
   const { L, N } = useLang(), c = useLive(l => l.check), outside = useLive(l => l.wind)
   const [flights, setFlights] = useState(10), [wind, setWind] = useState(4), [error, setError] = useState('')
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])], blocked = issues.some(i => i.level === 'error')
-  const start = async () => { setError(''); try { await post('check/start', { project, flights, wind }); localStorage.setItem(WIND, String(wind)); started() } catch (e) { setError((e as Error).message) } }
+  const start = async () => { setError(''); try { await send(); await post('check/start', { flights, wind }) } catch (e) { setError((e as Error).message) } }
   const list = c?.flights ?? [], done = list.filter(f => f.done), normal = done.filter(f => !f.fault && f.result), shown = c && (list.length > 0 || c.error)
   const med = (k: 'apogee' | 'touchdown' | 'distance' | 'time') => { const v = normal.map(f => f.result![k]).sort((a, b) => a - b); return v[v.length >> 1] ?? 0 }
-  const drive = project.rocket.engine ? 'engine' : 'solid', [versus, setVersus] = useState(series)
+  const kind = variant(project.rocket), high = kind === HIGH, drive = high ? 'high' : kind ? 'engine' : 'solid', [versus, setVersus] = useState(series)
   useEffect(() => {
     if (!fresh || !c || c.running || !normal.length || c.verdict === 'stopped') return
-    const now = { ...series(), [drive]: { flights: normal.length, landed: normal.filter(f => f.passed).length, wind: +(localStorage.getItem(WIND) ?? wind), apogee: med('apogee'), touchdown: med('touchdown'), distance: med('distance'), time: med('time'), name: project.name } }
+    const now = { ...series(), [drive]: { flights: normal.length, landed: normal.filter(f => f.passed).length, wind: c.wind, apogee: med('apogee'), touchdown: med('touchdown'), distance: med('distance'), time: med('time'), name: project.name } }
     localStorage.setItem(VERSUS, JSON.stringify(now)); setVersus(now)
   }, [c, fresh]) // eslint-disable-line
   const verdict = !c || c.running ? null : c.verdict === 'passed' ? { k: 'good', t: L('Alle Testflüge bestanden', 'All test flights passed') } as const
@@ -43,14 +45,15 @@ export function Check({ project, info, plan, fresh, started, go }: { project: Pr
       <p className="quiet"><a href="#engine">{L('Experiment: Landen mit einem regelbaren Triebwerk', 'Experiment: landing on a throttled engine')}</a></p>
     </section>
     <section className="check-main" aria-live="polite">
-      {versus.solid && versus.engine && <section className="both"><h2>{L('Beide Antriebe im Vergleich', 'Both drives compared')}</h2>
-        <div className="scroll"><table className="versus"><thead><tr><th></th><th>{L('Feststoff und Propeller', 'Solid motor and propellers')}<small>{versus.solid.name}</small></th><th>{L('Regelbares Triebwerk', 'Throttled engine')}<small>{versus.engine.name}</small></th></tr></thead>
+      {KINDS.filter(k => versus[k]).length > 1 && <section className="both"><h2>{L('Raketen im Vergleich', 'Rockets compared')}</h2>
+        <div className="scroll"><table className="versus"><thead><tr><th></th>{KINDS.filter(k => versus[k]).map(k => <th key={k}>{{ solid: L('Standard', 'Standard'), high: L('Kilometer', 'Kilometre'), engine: L('Regelbar', 'Throttled') }[k]}<small>{versus[k]!.name}</small></th>)}</tr></thead>
           <tbody>{([[L('Gelandet', 'Landed'), v => `${N(v.landed)} ${L('von', 'of')} ${N(v.flights)}`], [L('Wind bis', 'Wind up to'), v => N(v.wind) + ' m/s'], [L('Höhe', 'Height'), v => N(v.apogee, 1) + ' m'], [L('Aufsetzen', 'Touchdown'), v => N(v.touchdown, 2) + ' m/s'], [L('Abstand zum Ziel', 'Distance to target'), v => N(v.distance * 100) + ' cm'], [L('Flugzeit', 'Flight time'), v => N(v.time, 1) + ' s']] as [string, (v: Series) => string][])
-            .map(([name, f]) => <tr key={name}><th scope="row">{name}</th><td>{f(versus.solid!)}</td><td>{f(versus.engine!)}</td></tr>)}</tbody></table></div>
-        <p className="quiet">{L('Mittlere Werte der letzten Prüfung je Antrieb, ohne Pannen.', 'Medians of the last check with each drive, without failures.')}</p></section>}
-      {!shown && <div className="check-empty"><FlightPath engine={!!project.rocket.engine} /><p>{L('Hier erscheinen die Ergebnisse der Testflüge.', 'The results of the test flights appear here.')}</p></div>}
+            .map(([name, f]) => <tr key={name}><th scope="row">{name}</th>{KINDS.filter(k => versus[k]).map(k => <td key={k}>{f(versus[k]!)}</td>)}</tr>)}</tbody></table></div>
+        <p className="quiet">{L('Mittlere Werte der letzten Prüfung je Rakete, ohne Pannen.', 'Medians of the last check of each rocket, without failures.')}</p></section>}
+      {!shown && <div className="check-empty">{high ? <HighPath /> : <FlightPath engine={!!project.rocket.engine} />}<p>{L('Hier erscheinen die Ergebnisse der Testflüge.', 'The results of the test flights appear here.')}</p></div>}
       {shown && <>
-        <div className={'verdict ' + (verdict?.k ?? 'busy')}>{verdict ? <Mark kind={verdict.k} /> : <Mark kind="busy" />}<strong>{verdict?.t ?? (c.waiting ? L('Ein anderer Computer prüft gerade, danach bist du dran', 'Another computer is running a check, yours is next') : L(`${N(done.length)} von ${N(list.length)} Flügen fertig`, `${N(done.length)} of ${N(list.length)} flights done`))}</strong>
+        <div className={'verdict ' + (verdict?.k ?? 'busy')}>{verdict ? <Mark kind={verdict.k} /> : <Mark kind="busy" />}<strong>{verdict?.t ?? (c.waiting ? L('Gerade wird ein anderes Projekt geprüft, dieses kommt danach dran', 'Another project is being checked, yours is next') : L(`${N(done.length)} von ${N(list.length)} Flügen fertig`, `${N(done.length)} of ${N(list.length)} flights done`))}</strong>
+          {c.by && <span>{L('Gestartet von', 'Started by')} {c.by}</span>}
           {verdict?.k === 'good' && fresh && <button onClick={go}>{L('Weiter zum Fliegen', 'Go and fly')}</button>}
           {!c.running && !fresh && <span>{L('Gilt für einen älteren Stand. Prüfe noch einmal.', 'For an older version. Run the check again.')}</span>}</div>
         {c.error && <p className="problem">{c.error}</p>}
@@ -58,6 +61,7 @@ export function Check({ project, info, plan, fresh, started, go }: { project: Pr
           <Figure label={L('Höhe, Mitte', 'Height, median')} value={N(med('apogee'))} unit="m" />
           <Figure label={L('Aufsetzen, Mitte', 'Touchdown, median')} value={N(med('touchdown'), 2)} unit="m/s" />
           <Figure label={L('Abstand zum Ziel, Mitte', 'Distance to target, median')} value={N(med('distance') * 100)} unit="cm" />
+          {high && normal.some(f => f.result!.satellite?.out) && <Figure label={L('Satellit landet entfernt, Mitte', 'Satellite lands away, median')} value={N(normal.map(f => f.result!.satellite?.distance ?? 0).sort((a, b) => a - b)[normal.length >> 1])} unit="m" />}
         </dl>}
         <div className="scroll"><table className="flights"><thead><tr><th>{L('Flug', 'Flight')}</th><th>{L('Ergebnis', 'Result')}</th><th>{L('Wind', 'Wind')}<small>m/s</small></th><th>{L('Höhe', 'Height')}<small>m</small></th><th>{L('Aufsetzen', 'Touchdown')}<small>m/s</small></th><th>{L('Abstand', 'Distance')}<small>m</small></th></tr></thead>
           <tbody>{list.map((f, i) => { const r = f.result; return <tr key={i} className={f.fault ? 'fault' : ''}><td>{L(f.name)}</td>
@@ -79,5 +83,19 @@ function FlightPath({ engine }: { engine: boolean }) {
     {at.map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}><path d="M-6 16V-10C-6-20 0-28 0-28S6-20 6-10V16z" fill="#fff" stroke="#15191b" strokeWidth="2" /><path d="M-6 6L-16 24M6 6L16 24M-18 0H18" stroke="#15191b" strokeWidth="2.500" /></g>)}
     <g className="svg-text"><text x="112" y="196" textAnchor="end">{engine ? L('Triebwerk', 'Engine') : L('Feststoffmotor', 'Solid motor')}</text><text x="270" y="102" textAnchor="middle">{L('Gipfel', 'Top')}</text><text x="446" y="180">{engine ? L('Triebwerk', 'The engine') : L('Propeller', 'Propellers')}</text><text x="446" y="199">{engine ? L('bremst', 'brakes') : L('bremsen', 'brake')}</text>
       <text x="280" y="315" textAnchor="middle">{L('Start und Landung am selben Ort, die Zeit läuft nach rechts', 'Launch and landing in the same place, time runs to the right')}</text></g>
+  </svg>
+}
+
+/** The flight of the kilometre rocket in one picture. */
+function HighPath() {
+  const { L } = useLang(), steps: [string, number, number, number, 'start' | 'middle' | 'end', number, number][] = [
+    [L('Steigt auf Flossen', 'Climbs on its fins'), 66, 180, 0, 'start', 88, 196], [L('Satellit durch die Klappe', 'Satellite out of the hatch'), 148, 58, 25, 'middle', 150, 24],
+    [L('Fällt quer, steuert heim', 'Falls lying flat, steers home'), 292, 128, 82, 'start', 324, 122], [L('Richtet sich auf', 'Stands up'), 392, 212, 20, 'start', 420, 206], [L('Bremst und landet', 'Brakes and lands'), 462, 262, 0, 'end', 434, 270]]
+  return <svg viewBox="0 0 560 330" role="img" aria-label={L('Flugablauf', 'Flight sequence')}>
+    <path d="M0 290H560V330H0z" fill="#a9c17a" />
+    <path d="M66 262C70 190 96 84 148 58" fill="none" stroke="#fe3a04" strokeWidth="5" strokeLinecap="round" /><path d="M148 58C190 44 240 78 292 128S370 190 392 212" fill="none" stroke="#15191b" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" />
+    <path d="M392 212C424 236 446 246 462 262" fill="none" stroke="#1f6fb2" strokeWidth="5" strokeLinecap="round" />
+    <path d="M168 66C196 130 206 200 212 268" fill="none" stroke="#b98a2f" strokeWidth="2" strokeDasharray="4 5" /><path d="M200 214a12 12 0 0 1 24 0zM200 214L212 232L224 214" fill="#f2c84b" stroke="#15191b" strokeWidth="1.5" /><rect x="208" y="232" width="8" height="13" fill="#b98a2f" stroke="#15191b" />
+    {steps.map(([t, x, y, turn, anchor, tx, ty], i) => <g key={i}><g transform={`translate(${x} ${y}) rotate(${turn})`}><path d="M-5 22V-16C-5-25 0-32 0-32S5-25 5-16V22z" fill="#fff" stroke="#15191b" strokeWidth="2" />{i > 1 && <path d="M-16-4H16" stroke="#15191b" strokeWidth="2.500" />}{i > 3 && <path d="M-5 12L-14 28M5 12L14 28" stroke="#15191b" strokeWidth="2.500" />}</g><text className="svg-text" x={tx} y={ty} textAnchor={anchor}>{t}</text></g>)}
   </svg>
 }

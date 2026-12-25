@@ -4,8 +4,9 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import type { HopPart, RocketConfig } from './api'
-import type { Kit } from './project'
+import { HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
+import { highRocket, makeSatellite } from './highModel'
 import { offsets } from './make/cad'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
@@ -28,7 +29,7 @@ function label(text: string) {
 export class RocketScene {
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(32, 1, 0.02, 900)
+  private camera = new THREE.PerspectiveCamera(32, 1, 0.02, 2600)
   private controls: OrbitControls
   private rocket = new THREE.Group()
   private body = new THREE.Group()
@@ -49,6 +50,9 @@ export class RocketScene {
   private open = 1 // legs, 1 is open
   private wantOpen = 1
   private stand = makeStand()
+  private satellite = makeSatellite()
+  private armsOpen = 1
+  private wantArms = 1
   private selected = ''
   private hover = ''
   /** Called with the part that was clicked: 'motor', 'battery', 'm:' and the uid of a module ... */
@@ -71,14 +75,14 @@ export class RocketScene {
     this.sun = sun
     this.rocket.add(this.body, this.flame, this.chute)
     this.stand.visible = false
-    this.scene.add(this.rocket, this.stand)
+    this.scene.add(this.rocket, this.stand, this.satellite)
     this.ground()
     this.makeFlame(); this.makeChute()
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
     this.controls.maxPolarAngle = Math.PI * 0.52
     this.controls.minDistance = 0.6
-    this.controls.maxDistance = flying ? 160 : 5
+    this.controls.maxDistance = flying ? 160 : 7
     this.controls.enablePan = false
     this.resetCamera()
     this.observer = new ResizeObserver(() => this.resize())
@@ -155,14 +159,16 @@ export class RocketScene {
       r.rotation.x = -Math.PI / 2; r.position.y = 0.012
       this.scene.add(r)
     }
-    // Height mast with a mark every 10 m
+    // Height mast with a mark every 10 m, above 100 m every 50 m
     const mast = new THREE.Group()
     mast.position.set(-7, 0, -9)
-    for (let h = 0; h < 90; h += 5) {
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5, 8), mat(h % 10 ? '#ffffff' : '#fe3a04'))
-      seg.position.y = h + 2.5
+    for (let h = 0; h < 1200;) {
+      const low = h < 100, l = low ? 5 : 25, r = low ? 0.06 : 0.12
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 8), mat(h / l % 2 ? '#ffffff' : '#fe3a04'))
+      seg.position.y = h + l / 2
       mast.add(seg)
-      if (h % 10 === 0 && h) { const l = label(h + ' m'); l.position.set(0.4, h, 0); mast.add(l) }
+      if (h % (low ? 10 : 50) === 0 && h) { const m = label(h + ' m'); m.position.set(0.4, h, 0); mast.add(m) }
+      h += l
     }
     this.scene.add(mast)
     this.trail.frustumCulled = false
@@ -214,10 +220,19 @@ export class RocketScene {
     this.look = look
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
     this.body.clear(); this.props = []; this.moving = undefined
-    const size = config.engine ? 1.55 : 1
+    const kind = variant(config), size = kind === HIGH ? 1.95 : kind ? 1.55 : 1
     if (size !== this.size) { this.size = size; this.resetCamera() }
     this.chute.scale.setScalar(size)
-    this.folds = !!config.engine && (kit.legs?.legs?.folds ?? 0) > 0
+    this.folds = !!kind && (kit.legs?.legs?.folds ?? 0) > 0
+    this.satellite.visible = false; this.satellite.scale.setScalar(1)
+    if (kind === HIGH) {
+      this.body.position.y = this.chute.position.y = this.flame.position.y = 0
+      const m = highRocket(this.body, look)
+      this.props = m.props; this.moving = m
+      this.moving.legs(this.open); this.moving.arms?.(this.armsOpen)
+      this.mark()
+      return
+    }
     if (config.engine) {
       this.body.position.y = this.flame.position.y = this.chute.position.y = 0
       this.moving = engineRocket(this.body, look)
@@ -327,12 +342,20 @@ export class RocketScene {
   }
   private folds = false
   setEffects(o: { flame: boolean; chute: boolean; spin: number; engine?: { x: number; y: number; thrust: number } }) {
-    this.flame.visible = o.flame && !this.moving; this.chute.visible = o.chute; this.spin = o.spin
+    this.flame.visible = o.flame && !(this.moving && !this.moving.arms); this.flameSize = this.moving?.arms ? 2.6 : 1; this.chute.visible = o.chute; this.spin = o.spin
     const k = Math.PI / 180
     this.engine = o.engine ? { x: o.engine.x * k, y: o.engine.y * k, thrust: o.engine.thrust } : { x: 0, y: 0, thrust: 0 }
   }
   /** Legs that can fold: 0 folded, 1 open. They move there within half a second, or at once. */
   setLegs(open: number, now = false) { this.wantOpen = open; if (now) this.open = open }
+  /** Arms of the kilometre rocket, like the legs. */
+  setArms(open: number, now = false) { this.wantArms = open; if (now) this.armsOpen = open }
+  /** The satellite after its release: m north, east and up. */
+  setSatellite(at?: [number, number, number]) {
+    this.moving?.out?.(!!at); this.satellite.visible = !!at
+    if (at) this.satellite.position.set(at[1], Math.max(0.06, at[2]), -at[0])
+  }
+  private flameSize = 1
   setTrail(track: Pose[]) {
     this.points = track.flatMap(p => [p.east, Math.max(0, p.height) + 0.15, -p.north])
     this.trail.geometry.dispose()
@@ -357,10 +380,13 @@ export class RocketScene {
     if (this.moving) {
       const d = this.wantOpen - this.open
       this.open += Math.sign(d) * Math.min(Math.abs(d), dt * 2)
+      const e = this.wantArms - this.armsOpen
+      this.armsOpen += Math.sign(e) * Math.min(Math.abs(e), dt * 2)
+      this.moving.arms?.(this.armsOpen)
       this.moving.legs(this.open); this.moving.engine(this.engine.x, this.engine.y, this.engine.thrust)
     }
     this.stand.visible = this.folds && this.open < 0.5 && this.target.y < 1
-    if (this.flame.visible) this.flame.scale.set(1, 0.85 + Math.random() * 0.35, 1)
+    if (this.flame.visible) { const f = this.flameSize; this.flame.scale.set(f, f * (0.85 + Math.random() * 0.35), f); if (f > 1) this.flame.position.y = 0.15 * (1 - f) + 0.01 }
     this.controls.update()
     this.camera.position.y = Math.max(0.08, this.camera.position.y)
     this.renderer.render(this.scene, this.camera)

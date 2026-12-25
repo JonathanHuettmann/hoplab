@@ -25,10 +25,16 @@ export const PHASES: Record<string, Text> = {
 const ENGINE_PHASES: Record<string, Text> = {
   SPOOL: { de: 'Letzte Prüfung', en: 'Final check' }, COAST: { de: 'Steigflug', en: 'Climbing' }, FALL: { de: 'Gipfel, Sinkflug', en: 'Top, descending' }, HOLD: { de: 'Triebwerk aus', en: 'Engine off' },
 }
-export const phaseName = (id: string, engine?: string): Text => (engine && ENGINE_PHASES[id]) || PHASES[id] || { de: id, en: id }
+/** The kilometre rocket, see internal/onboard/high.lua */
+const HIGH_PHASES: Record<string, Text> = {
+  SPOOL: { de: 'Letzte Prüfung', en: 'Final check' }, RELEASE: { de: 'Satellit aussetzen', en: 'Satellite release' }, UNFOLD: { de: 'Ausleger klappen aus', en: 'Arms unfold' },
+  FALL: { de: 'Gesteuerter Fall', en: 'Guided fall' }, FLIP: { de: 'Aufrichten', en: 'Standing up' }, HOLD: { de: 'Warten: keine Zündung', en: 'Hold: no ignition' },
+}
+export const phaseName = (id: string, variant?: string): Text => (variant && (variant === 'high' ? HIGH_PHASES : ENGINE_PHASES)[id]) || PHASES[id] || HIGH_PHASES[id] || { de: id, en: id }
 
 export const OUTCOMES: Record<string, Text> = {
   landed: { de: 'Weich gelandet', en: 'Soft landing' }, hard: { de: 'Hart aufgesetzt', en: 'Hard landing' }, far: { de: 'Zu weit entfernt gelandet', en: 'Landed too far away' },
+  struck: { de: 'Teile im Flug berührt', en: 'Parts touched in flight' },
   tipped: { de: 'Umgekippt', en: 'Tipped over' }, crash: { de: 'Abgestürzt', en: 'Crashed' }, parachute: { de: 'Am Fallschirm gelandet', en: 'Down by parachute' }, 'no-ignition': { de: 'Sicher am Boden geblieben', en: 'Stayed safely on the ground' },
   'no-start': { de: 'Nicht gestartet', en: 'Did not start' }, timeout: { de: 'Flug zu lang', en: 'Flight took too long' }, error: { de: 'Fehler im Simulator', en: 'Simulator error' },
 }

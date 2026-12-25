@@ -6,6 +6,7 @@ export type Report = {
   parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; gap?: number; tipAngle: number
   propellant: number; apogee: number; topSpeed: number; hoverPower: number; hoverTime: number; fullCurrent: number; speedLimit: number; issues: Issue[]
   engine?: { most: number; burn: number; need: number; hop: number; speed: number; folding: boolean }
+  high?: { fall: number; fallTime: number; railSpeed: number; margin: number; satellite: number; folding: boolean; energy: number }
 }
 export type Motor = { id: string; name: string; diameter: number; length: number; mass: number; propellant: number }
 /** A part in the open part format, see docs/part-format.md */
@@ -23,12 +24,12 @@ export type Setting = {
 }
 export type Info = {
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
-  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean }[]; bay: { height: number; mass: number }; tallBay: { height: number; mass: number }
+  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; hop?: number; speed?: number }
+export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>
@@ -42,6 +43,7 @@ export type MakeSettings = { tube: number; wall: number; gap: number; printTube:
 export type FlightResult = {
   ok: boolean; outcome: string; wind: number; apogee: number; topSpeed: number; touchdown: number; sideways: number; distance: number
   maxTilt: number; time: number; energy: number; error?: string; payload?: string
+  satellite?: { out: boolean; height: number; speed: number; time: number; distance: number; struck: boolean }
 }
 export type State = {
   connected: boolean; age: number; loss: number; time: number; phase: string; armed: boolean; height: number; climb: number; north: number; east: number
@@ -49,10 +51,12 @@ export type State = {
 }
 export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
-  result: FlightResult | null; error: string
+  result: FlightResult | null; error: string; count: number; wind: number; fault: string
 }
-/** The real rocket is shared by all computers that use this HopLab */
-export type Room = { rocket: string; watchers: number; saves: number; recording: boolean }
+export type Room = { saves: number; recording: boolean }
+/** Who has the project open. Launch control: may launch and clear the pad */
+export type Person = { id: string; name: string; you: boolean; control: boolean }
+export type Space = { id: string; people: Person[]; fresh: boolean; real: { at: string; project: string; name: string } | null }
 /** Wind sensor at the launch site, speeds in m/s */
 export type Wind = { at: string; connected: boolean; now: number; mean: number; gust: number; from: number | null; aloft: number; level: '' | 'good' | 'warn' | 'bad'; seconds: number; error: string }
 /** One version of a project on the HopLab computer */
@@ -74,9 +78,9 @@ export type Curve = Recorded & { points: [number, number][] }
 export type FlightEvent = { time: number; kind: string; text: string; height: number }
 export type Sample = { t: number; phase: string; height: number; climb: number; north: number; east: number; roll: number; pitch: number; yaw: number; volts: number; amps: number; values?: Record<string, number>; engine?: EnginePoint }
 /** The throttled engine at one moment, see sim.Point */
-export type EnginePoint = { thrust: number; valve: number; tank: number; chamber: number; swing: number; x: number; y: number; legs: number }
+export type EnginePoint = { thrust: number; valve: number; tank: number; chamber: number; swing: number; x: number; y: number; legs: number; arms?: number; tilt: number; satellite?: [number, number, number] }
 export type CheckStatus = {
-  running: boolean; waiting: boolean; verdict: '' | 'passed' | 'failed' | 'stopped'; error: string; issues: Issue[]
+  by: string; wind: number; running: boolean; waiting: boolean; verdict: '' | 'passed' | 'failed' | 'stopped'; error: string; issues: Issue[]
   flights: { fault: string; name: Text; done: boolean; passed: boolean; result: FlightResult | null }[]
 }
 

@@ -29,6 +29,15 @@ type Store struct {
 	n   int // counts changes, so that open pages notice them
 }
 
+// Live is the state a project is in right now. Everybody who has it open works on it, and every change is kept at once.
+type Live struct {
+	ID      string          `json:"id"`
+	N       int             `json:"n"`
+	By      string          `json:"by"`
+	Time    time.Time       `json:"time"`
+	Project json.RawMessage `json:"project"`
+}
+
 // Saved is one version of a project.
 type Saved struct {
 	ID      string          `json:"id"`
@@ -83,7 +92,88 @@ func (s *Store) read(id string, rev int) (Saved, error) {
 	return v, err
 }
 
-// List returns the latest version of every project without its content, the most recent first.
+func (s *Store) live(id string) (Live, error) {
+	var l Live
+	b, err := os.ReadFile(filepath.Join(s.Dir, id, "live.json"))
+	if err == nil && json.Unmarshal(b, &l) == nil && len(l.Project) > 0 {
+		l.ID = id
+		return l, nil
+	}
+	// Saved by an older HopLab: go on from the last version
+	all := s.versions(id)
+	if len(all) == 0 {
+		return l, errNoProject
+	}
+	v, err := s.read(id, all[len(all)-1])
+	return Live{ID: id, N: 1, By: v.By, Time: v.Time, Project: v.Project}, err
+}
+
+// Live returns the current state of a project.
+func (s *Store) Live(id string) (Live, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !projectID.MatchString(id) {
+		return Live{}, errNoProject
+	}
+	return s.live(id)
+}
+
+// valid checks a project before it is stored.
+func valid(raw json.RawMessage) (Project, error) {
+	var p Project
+	if err := json.Unmarshal(raw, &p); err != nil || p.Rocket.Motor == "" {
+		return p, errors.New("this is not a HopLab project")
+	}
+	return p, nil
+}
+
+// Create starts a project.
+func (s *Store) Create(project json.RawMessage, by string) (Live, error) {
+	if _, err := valid(project); err != nil {
+		return Live{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if list, _ := os.ReadDir(s.Dir); len(list) >= maxProjects {
+		return Live{}, errors.New("there are too many projects, remove some first")
+	}
+	b := make([]byte, 6)
+	rand.Read(b)
+	return s.keep(Live{ID: hex.EncodeToString(b), N: 1, By: by, Project: project})
+}
+
+// Change replaces the current state of a project.
+func (s *Store) Change(l Live) (Live, error) {
+	if _, err := valid(l.Project); err != nil {
+		return l, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := os.Stat(filepath.Join(s.Dir, l.ID)); err != nil || !projectID.MatchString(l.ID) {
+		return l, errNoProject // removed in the meantime
+	}
+	return s.keep(l)
+}
+
+func (s *Store) keep(l Live) (Live, error) {
+	l.By, l.Time = clean(l.By, 40), time.Now().UTC().Truncate(time.Second)
+	b, err := json.Marshal(l)
+	if err != nil {
+		return l, err
+	}
+	dir := filepath.Join(s.Dir, l.ID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return l, err
+	}
+	tmp := filepath.Join(dir, "live.new")
+	if err := writeSynced(tmp, b); err != nil {
+		return l, err
+	}
+	s.n++
+	return l, os.Rename(tmp, filepath.Join(dir, "live.json"))
+}
+
+// List returns every project without its content, the most recent first. Rev is the number of its last version, 0 without one.
 func (s *Store) List() []Saved {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -93,12 +183,16 @@ func (s *Store) List() []Saved {
 		if !projectID.MatchString(e.Name()) {
 			continue
 		}
-		if r := s.versions(e.Name()); len(r) > 0 {
-			if v, err := s.read(e.Name(), r[len(r)-1]); err == nil {
-				v.Project = nil
-				out = append(out, v)
-			}
+		l, err := s.live(e.Name())
+		p, bad := valid(l.Project)
+		if err != nil || bad != nil {
+			continue
 		}
+		v := Saved{ID: l.ID, Name: clean(p.Name, 60), By: l.By, Time: l.Time}
+		if r := s.versions(l.ID); len(r) > 0 {
+			v.Rev = r[len(r)-1]
+		}
+		out = append(out, v)
 	}
 	slices.SortFunc(out, func(a, b Saved) int { return cmp.Or(b.Time.Compare(a.Time), cmp.Compare(a.ID, b.ID)) })
 	return out
@@ -113,7 +207,7 @@ func (s *Store) Get(id string, rev int) (Saved, []Saved, error) {
 	}
 	all, history := s.versions(id), []Saved{}
 	if len(all) == 0 {
-		return Saved{}, nil, errNoProject
+		return Saved{}, history, errNoProject
 	}
 	if rev == 0 {
 		rev = all[len(all)-1]
@@ -130,9 +224,9 @@ func (s *Store) Get(id string, rev int) (Saved, []Saved, error) {
 
 // Save adds a version. Without an id it starts a new project. The version the change is based on has to be the latest.
 func (s *Store) Save(v Saved) (Saved, error) {
-	var p Project
-	if err := json.Unmarshal(v.Project, &p); err != nil || p.Rocket.Motor == "" {
-		return v, errors.New("this is not a HopLab project")
+	p, err := valid(v.Project)
+	if err != nil {
+		return v, err
 	}
 	v.Name, v.By, v.Time = clean(p.Name, 60), clean(v.By, 40), time.Now().UTC().Truncate(time.Second)
 	if v.Name == "" {
@@ -140,6 +234,7 @@ func (s *Store) Save(v Saved) (Saved, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	known := v.ID != ""
 	if v.ID == "" {
 		if list, _ := os.ReadDir(s.Dir); len(list) >= maxProjects {
 			return v, errors.New("there are too many projects, remove some first")
@@ -154,7 +249,7 @@ func (s *Store) Save(v Saved) (Saved, error) {
 	if len(all) > 0 {
 		last = all[len(all)-1]
 	}
-	if last == 0 && v.Rev != 0 {
+	if _, err := os.Stat(filepath.Join(s.Dir, v.ID)); last == 0 && (v.Rev != 0 || err != nil && known) {
 		return v, errNoProject
 	}
 	if last != v.Rev {
@@ -190,7 +285,10 @@ func (s *Store) Save(v Saved) (Saved, error) {
 func (s *Store) Remove(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !projectID.MatchString(id) || len(s.versions(id)) == 0 {
+	if !projectID.MatchString(id) {
+		return errNoProject
+	}
+	if _, err := s.live(id); err != nil {
 		return errNoProject
 	}
 	bin := filepath.Join(filepath.Dir(s.Dir), "removed-projects")
@@ -239,19 +337,25 @@ func (s *Server) projects(mux *http.ServeMux) {
 		}
 		reply(w, map[string]any{"saved": v, "history": history})
 	})
+	// Keeps the project as it is now as a version
 	mux.HandleFunc("POST /api/projects/save", func(w http.ResponseWriter, r *http.Request) {
-		var v Saved
-		if !read(w, r, &v) {
+		d := s.desk(r)
+		s.mu.Lock()
+		x, by := d.space, d.name
+		var project json.RawMessage
+		if x != nil {
+			project = x.project
+		}
+		s.mu.Unlock()
+		if x == nil {
+			problem(w, 409, errNoSpace)
 			return
+		}
+		v := Saved{ID: x.id, By: by, Project: project}
+		if _, history, err := s.Store.Get(x.id, 0); err == nil {
+			v.Rev = history[0].Rev
 		}
 		v, err := s.Store.Save(v)
-		var c conflict
-		if errors.As(err, &c) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(409)
-			json.NewEncoder(w).Encode(map[string]any{"error": err.Error(), "latest": c.latest})
-			return
-		}
 		if err != nil {
 			problem(w, 400, err)
 			return
@@ -265,10 +369,27 @@ func (s *Server) projects(mux *http.ServeMux) {
 		if !read(w, r, &q) {
 			return
 		}
+		d := s.desk(r)
+		s.mu.Lock()
+		x := s.spaces[q.ID]
+		used := x != nil && (x.session != nil && x.session.kind == "real" || slices.ContainsFunc(s.people(x, d), func(p person) bool { return !p.You }))
+		s.mu.Unlock()
+		if used {
+			problem(w, 409, errors.New("somebody is working on this project"))
+			return
+		}
 		if err := s.Store.Remove(q.ID); err != nil {
 			problem(w, 400, err)
 			return
 		}
+		s.mu.Lock()
+		delete(s.spaces, q.ID)
+		for _, o := range s.desks {
+			if o.space == x {
+				o.space = nil
+			}
+		}
+		s.mu.Unlock()
 		reply(w, true)
 	})
 }
