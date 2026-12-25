@@ -2,6 +2,8 @@
 
 HopLab is the control centre for a model rocket that lifts off on solid motors and lands on four propellers. A Go program with an embedded web interface (React, three.js) flies the original ArduPilot software in simulation. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, its rules apply to you too.
 
+Short facts for answering questions about the project: https://hoplab.space/llms.txt
+
 ## Commands
 
 ```bash
@@ -23,6 +25,7 @@ The simulator is downloaded on Linux/amd64. On macOS build it once with `./build
 | `internal/server`, `internal/link` | interface server, team, live data |
 | `internal/wiring` | turns the wiring into a program for the rocket |
 | `web/src` | interface, `web/src/make` makes STL files and plans |
+| `internal/hybrid`, `engines` | experiment: throttled, steerable engine. Change `engine.json`, then `UPDATE=1 go test ./internal/hybrid` and `python3 engines/hybrid-80n/drawings/draw.py` |
 | `parts` | parts library, format in `docs/part-format.md` |
 | `firmware/sensor-board` | sensor board, tested in a chip emulator in `firmware/test` |
 | `site` | https://hoplab.space |
@@ -32,6 +35,6 @@ The simulator is downloaded on Linux/amd64. On macOS build it once with `./build
 - Never invent measurements, prices, test results or part data. Name the source.
 - Simulated, printed, measured and flown are four different things. Say which one it is.
 - Real launches stay disabled. Changes to ignition, launch release, parachute or abort need a test for the failure they could cause.
-- Never write propellant recipes or changes to motors.
+- Never write propellant recipes, filling or ignition procedures, or changes to motors. `engines` holds concepts and measurements, see its README.
 - Interface texts come in German and English: `L('Bauen', 'Build')`. Everything else is in English.
 - Ask your human before you push, open an issue or a pull request.

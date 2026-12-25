@@ -126,6 +126,8 @@ type Result struct {
 	Error     string   `json:"error,omitempty"`
 	Payload   string   `json:"payload,omitempty"` // error of the payload program
 	Record    string   `json:"-"`                 // payload.csv
+
+	Engine *EngineResult `json:"engine,omitempty"` // only with a throttled engine
 }
 
 // Flight is one run of the simulator.
@@ -137,6 +139,7 @@ type Flight struct {
 	Params   map[string]float64
 	Realtime atomic.Bool // follow the wall clock
 	Dir      string      // filled while running
+	Trace    []Point     // of a flight with a throttled engine
 
 	instance int // selects the network ports
 	conn     *net.UDPConn
@@ -199,7 +202,10 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	}
 	defer os.RemoveAll(dir)
 	f.Dir = dir
-	share := c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
+	share := 1.
+	if c.Hybrid == nil {
+		share = c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
+	}
 	values := map[string]float64{"WEIGHT": share, "STAGES": float64(max(1, c.Firings)), "GAP": c.Gap}
 	for k, v := range f.Values {
 		values[k] = v
@@ -207,7 +213,14 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	if f.Auto {
 		values["AUTO"] = 1
 	}
-	flight, err := onboard.FlightScript(values)
+	flight, err := "", error(nil)
+	if h := c.Hybrid; h != nil {
+		delete(values, "STAGES")
+		delete(values, "GAP")
+		flight, err = onboard.HybridScript(h.values(c, values), h.Curve)
+	} else {
+		flight, err = onboard.FlightScript(values)
+	}
 	if err != nil {
 		return fail(err)
 	}
@@ -227,6 +240,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		for k, v := range noise(c.Seed) {
 			parm += fmt.Sprintf("%s %.4f\n", k, v)
 		}
+	}
+	if c.Hybrid != nil {
+		parm += hybridParams
 	}
 	for k, v := range f.Params {
 		parm += fmt.Sprintf("%s %g\n", k, v)
@@ -315,6 +331,9 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		}
 		before, was := b.v, b.contact
 		b.step(&pwm, dt)
+		if f.Case.Hybrid != nil {
+			f.trace(b, &pwm, res)
+		}
 		conn.WriteToUDP(b.message(), from)
 
 		if f.Realtime.Load() {
@@ -346,7 +365,7 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 			res.Touchdown, res.Sideways, res.Distance, res.Time = hit, math.Hypot(before[0], before[1]), math.Hypot(b.p[0], b.p[1]), t
 			res.Energy = b.wattSec / 3600
 		}
-		if b.contact && max(pwm[0], pwm[1], pwm[2], pwm[3]) <= 1000 {
+		if b.contact && b.quiet(&pwm) {
 			still += dt
 		} else {
 			still = 0

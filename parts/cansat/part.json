@@ -1,0 +1,20 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "cansat",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#b98a2f",
+  "mass": 330,
+  "height": 115,
+  "category": "satellite",
+  "connection": "none",
+  "name": {
+    "en": "Can satellite (CanSat)",
+    "de": "Dosensatellit (CanSat)"
+  },
+  "about": {
+    "en": "Place for your own can satellite, 66 mm wide and 115 mm high. Needs the tall bay. Enter the mass you weighed.",
+    "de": "Platz für deinen eigenen Dosensatelliten, 66 mm breit und 115 mm hoch. Braucht das hohe Fach. Trag die gewogene Masse ein."
+  }
+}

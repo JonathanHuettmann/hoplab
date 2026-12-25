@@ -1,0 +1,47 @@
+# Small satellites on board
+
+Test your student satellite on a short flight before the big one: sensors, radio, power, vibration and landing. The satellite stays in the bay and comes back with the rocket, so you can fly it again on the same day. It is not dropped.
+
+**Simulated only.** Neither the bay nor a satellite has flown.
+
+## What fits
+
+| Type | Size and mass | Fits? |
+|---|---|---|
+| **CanSat** | [115 mm high, 66 mm wide](https://www.esa.int/SPECIALS/CanSat/SEMFTUCKP6G_2.html), [300 to 350 g](https://www.esa.int/Education/CanSat/What_is_a_CanSat) | Yes, in the tall bay. Antennas, parachute and anything outside the can need extra room |
+| **PocketQube 1P** | [50 x 50 x 50 mm, back plate 58 x 64 mm, up to 250 g](https://static1.squarespace.com/static/53d7dcdce4b07a1cdbbc08a4/t/5b34c395352f5303fcec6f45/1530184648111/PocketQube+Standard+issue+1+-+Published.pdf) | **No.** Its corners are 71 mm apart, the bay has 68 mm. Its boards fit without the frame if they are smaller than 60 mm across |
+| **CubeSat 1U** | 100 mm cube | No |
+
+Sizes are from the sources above. Check the current rules of your competition.
+
+## How
+
+1. In **Build** add "Can satellite (CanSat)". HopLab switches to the tall bay: 118 mm high, up to 350 g
+2. Click the satellite and enter the mass you weighed
+3. **Check** flies it in wind and with failures, **Make** writes the longer bay as an STL file
+4. Put 1 mm of foam around the can, the bay leaves 1 mm on each side
+
+On the command line: `hoplab sim -n 30 -motor e20 -tall-bay -payload 350`
+
+The satellite needs its own battery and stores its own data. To combine it with flight data, compare the times, or connect it like any [payload](part-format.md): one serial line in and out, 5 V.
+
+## Results, 25 December 2026, simulated
+
+350 g in the tall bay, mean wind up to 6 m/s plus gusts.
+
+| Motors | Peak height, median | Landed |
+|---|---|---|
+| 1 x Klima D9-P | 28 m | 60 of 60 |
+| 1 x AeroTech E20W | 54 m | 60 of 60 |
+| 2 x D9-P together | 67 m | 59 of 60, 1 under the parachute |
+| 2 + 2 x D9-P in series | 159 m | **48 of 60, 12 under the parachute.** Not recommended, HopLab warns |
+
+Touchdown at about 0.5 m/s. With failures, E20W motor, 12 flights each: motor does not ignite, ignites late, range sensor stuck and one propeller lost all end safely (under the parachute at 6.2 m/s instead of 5.4). GPS lost: 11 of 12. **Battery with 25 % less thrust: only 7 of 12**, so charge it fully and use a fresh one.
+
+## Open questions
+
+- A wider bay for PocketQubes: needs a cone between bay and body, and its drag has to go into the simulation
+- Letting the satellite out at the top, with its own parachute
+- A telemetry relay: the satellite's radio messages in HopLab's live view
+
+Ideas and plans are welcome in the [discussion on GitHub](https://github.com/JonathanHuettmann/hoplab/issues/2).

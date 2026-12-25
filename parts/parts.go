@@ -96,7 +96,7 @@ func (s *Setting) Text(v any) (string, bool) {
 }
 
 // Categories sort the payload in Build.
-var categories = []string{"", "air", "motion", "light", "position", "measure", "camera", "signal", "experiment"}
+var categories = []string{"", "air", "motion", "light", "position", "measure", "camera", "signal", "experiment", "satellite"}
 
 // Part is the content of a part.json.
 type Part struct {

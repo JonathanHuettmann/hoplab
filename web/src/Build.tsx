@@ -16,13 +16,13 @@ const PLACES: Record<HopPart['kind'], Text> = {
 
 const CATEGORIES: Record<string, Text> = {
   air: { de: 'Luft und Wetter', en: 'Air and weather' }, motion: { de: 'Bewegung', en: 'Motion' }, light: { de: 'Licht und Wärmebild', en: 'Light and thermal' }, position: { de: 'Ort und Abstand', en: 'Position and distance' },
-  measure: { de: 'Messtechnik', en: 'Measuring' }, camera: { de: 'Kameras', en: 'Cameras' }, signal: { de: 'Licht- und Tonsignal', en: 'Beacons and beepers' }, experiment: { de: 'Experimente', en: 'Experiments' },
+  measure: { de: 'Messtechnik', en: 'Measuring' }, camera: { de: 'Kameras', en: 'Cameras' }, signal: { de: 'Licht- und Tonsignal', en: 'Beacons and beepers' }, experiment: { de: 'Experimente', en: 'Experiments' }, satellite: { de: 'Kleinsatelliten', en: 'Small satellites' },
 }
 
 export function Build({ project, change, info, plan, reload }: { project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay')
-  const c = project.rocket, r = plan?.report
+  const c = project.rocket, r = plan?.report, bay = c.tallBay ? info.tallBay : info.bay
   const payloads = info.parts.filter(p => p.kind === 'payload')
   // A part that is not on this computer stays visible, so it can be imported or removed
   const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
@@ -45,7 +45,7 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
     try { await post('parts/remove', { id: p.id }); setNews([]) } catch (e) { setNews([{ ok: false, text: (e as Error).message }]) }
     reload()
   }
-  const add = (m: HopPart) => { const uid = freeId('m', project.payload.map(p => p.uid)); change({ payload: [...project.payload, { uid, module: m.id }] }); setSelected('m:' + uid) }
+  const add = (m: HopPart) => { const uid = freeId('m', project.payload.map(p => p.uid)); change({ payload: [...project.payload, { uid, module: m.id }], ...(m.category === 'satellite' && { rocket: { ...c, tallBay: true } }) }); setSelected('m:' + uid) }
   const title = (i: number) => moduleName(project.payload, i, mods[i], L), mass = (...places: string[]) => N(r?.parts.filter(p => places.includes(p.place)).reduce((s, p) => s + p.mass, 0) ?? 0)
   // Keep the selected part in view in the list, wherever it was selected
   const tree = useRef<HTMLUListElement>(null)
@@ -92,8 +92,8 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
 
     <Inspect {...{ project, change, info, plan, mods, selected }} select={setSelected} bay={<>
       <div className="bay-row">
-        <div className={'bay' + (usedH > info.bay.height ? ' over' : '')} aria-hidden="true">
-          {mods.map((m, i) => <div key={project.payload[i].uid} style={{ height: (m.height / Math.max(usedH, info.bay.height)) * 100 + '%', background: m.color }} />)}
+        <div className={'bay' + (usedH > bay.height ? ' over' : '')} aria-hidden="true">
+          {mods.map((m, i) => <div key={project.payload[i].uid} style={{ height: (m.height / Math.max(usedH, bay.height)) * 100 + '%', background: m.color }} />)}
         </div>
         <ol className="stack" reversed>
           {mods.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => <li key={project.payload[i].uid}>
@@ -105,7 +105,8 @@ export function Build({ project, change, info, plan, reload }: { project: Projec
           {!mods.length && <li className="none">{L('Das Fach ist leer. Füge links ein Modul hinzu.', 'The bay is empty. Add a module on the left.')}</li>}
         </ol>
       </div>
-      <p className="usage"><span className={usedM > info.bay.mass ? 'over' : ''}>{N(usedM)} {L('von', 'of')} {N(info.bay.mass)} g</span><span className={usedH > info.bay.height ? 'over' : ''}>{N(usedH)} {L('von', 'of')} {N(info.bay.height)} mm</span></p>
+      <p className="usage"><span className={usedM > bay.mass ? 'over' : ''}>{N(usedM)} {L('von', 'of')} {N(bay.mass)} g</span><span className={usedH > bay.height ? 'over' : ''}>{N(usedH)} {L('von', 'of')} {N(bay.height)} mm</span></p>
+      <label className="switch"><input type="checkbox" checked={!!project.rocket.tallBay} onChange={e => change({ rocket: { ...project.rocket, tallBay: e.target.checked } })} /><span>{L(`Hohes Fach für Kleinsatelliten (CanSat), bis ${N(info.tallBay.mass)} g`, `Tall bay for small satellites (CanSat), up to ${N(info.tallBay.mass)} g`)}</span></label>
       <p className="quiet">{L('Klicke ein Modul an, hier oder in der Rakete, um es einzustellen.', 'Click a module, here or in the rocket, to set it up.')}</p>
     </>} />
 

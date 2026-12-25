@@ -159,7 +159,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
-			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}})
+			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.Faults, "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
 	})
 	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, parts.MaxImport))
@@ -228,6 +228,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		}
 		reply(w, true)
 	})
+	s.hybridRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {
 		p, err := serial.GetPortsList()

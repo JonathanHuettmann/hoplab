@@ -297,3 +297,7 @@ input[type=text], input:not([type]) { font-weight: 400 }
 @keyframes lift { from { transform: translateY(2px) } to { transform: translateY(-46px) } }
 @keyframes sweep { from { transform: translateX(-9px) } to { transform: translateX(9px) } }
 @media (prefers-reduced-motion: reduce) { .printing .grown, .printing .lift, .printing .nozzle { animation: none }.printing .lift { display: none } }
+
+/* Experiment with a throttled engine */
+.tag-experiment { align-self: flex-start; margin: 0; padding: 3px 8px; border: 2px solid var(--accent); font-size: 13px; font-weight: 600 }
+.engine-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 22px 28px }

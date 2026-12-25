@@ -5,12 +5,17 @@ package onboard
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 )
 
 //go:embed flight.lua
 var flight string
+
+//go:embed hybrid.lua
+var hybrid string
 
 //go:embed flight.parm
 var Params string
@@ -24,8 +29,22 @@ var CopterParams string
 var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2"}
 
 // FlightScript returns the flight script with the given HOP_ values as defaults.
-func FlightScript(values map[string]float64) (string, error) {
-	s := flight
+func FlightScript(values map[string]float64) (string, error) { return fill(flight, values) }
+
+// HybridScript is the script of the experiment with a throttled engine. The curve holds valve positions and thrust in N.
+func HybridScript(values map[string]float64, curve [][2]float64) (string, error) {
+	t := "local MAP = {"
+	for _, p := range curve {
+		t += fmt.Sprintf("{%.3f, %.2f}, ", p[0], p[1])
+	}
+	const line = "local MAP = {{0, 0}, {1, 100}}"
+	if strings.Count(hybrid, line) != 1 {
+		return "", errors.New("no place for the valve curve")
+	}
+	return fill(strings.Replace(hybrid, line, t+"}", 1), values)
+}
+
+func fill(s string, values map[string]float64) (string, error) {
 	for k, v := range values {
 		re := regexp.MustCompile(`("` + regexp.QuoteMeta(k) + `", )[-\d.]+`)
 		if len(re.FindAllString(s, -1)) != 1 {

@@ -59,13 +59,13 @@ Units are always g, mm, s and N. Readers ignore fields they do not know, so you 
 
 ## `payload`
 
-A part in the payload bay (70 mm tube, 85 mm high, 100 g in total).
+A part in the payload bay (70 mm tube, 85 mm high, 100 g in total). The [tall bay](satellites.md) for can satellites has 118 mm and takes 350 g.
 
 | Field | Meaning |
 |---|---|
 | `mass`, `height` | required, g and mm |
 | `connection` | `none`, `switch` or `serial` |
-| `category` | where Build lists it: `air`, `motion`, `light`, `position`, `measure`, `camera`, `signal` or `experiment` |
+| `category` | where Build lists it: `air`, `motion`, `light`, `position`, `measure`, `camera`, `signal`, `experiment` or `satellite` (goes into the tall bay as it is, without a carrier plate) |
 | `outputs` | up to 4 switched outputs (PWM 1000 / 2000 µs): `{"id": "led", "name": "LED"}` |
 | `signals` | up to 8 values: `{"id": "lux", "name": "Light", "unit": "lx", "sim": {"base": 800, "perMetre": 2, "noise": 10}}` |
 | `driver` | the sensor board of HopLab reads this sensor, see [sensor-board.md](sensor-board.md) |

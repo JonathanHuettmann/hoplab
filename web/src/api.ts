@@ -22,12 +22,12 @@ export type Setting = {
 }
 export type Info = {
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
-  faults: { id: string; name: Text; motors?: number; pairs?: boolean }[]; bay: { height: number; mass: number }
+  faults: { id: string; name: Text; motors?: number; pairs?: boolean }[]; bay: { height: number; mass: number }; tallBay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; assist: number; battery?: string; drive?: string; legs?: string }
+export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; assist: number; battery?: string; drive?: string; legs?: string }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>

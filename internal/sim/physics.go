@@ -10,6 +10,7 @@ import (
 	"math"
 	"math/rand/v2"
 
+	"github.com/JonathanHuettmann/hoplab/internal/hybrid"
 	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 )
 
@@ -46,6 +47,17 @@ type Case struct {
 	PropOut    float64    // s after ignition when propeller 1 fails, 0 = never
 	RangeStuck bool       // range sensor always reports 0.1 m
 	WeakPack   bool       // battery voltage and thrust 25 % low
+
+	// Only for the experiment with a throttled engine, see hybrid.go
+	Hybrid *Hybrid
+	Size   float64 // length compared with the standard rocket, 0 means 1
+}
+
+func (c *Case) size() float64 {
+	if c.Size > 0 {
+		return c.Size
+	}
+	return 1
 }
 
 // NewCase returns ideal conditions for a rocket.
@@ -99,10 +111,16 @@ type body struct {
 	contact       bool
 	amps, wattSec float64
 	chute         float64 // time of release, <0 before
+	engine        *hybrid.Engine
+	push          float64 // N, of the throttled engine
 }
 
 func newBody(c Case) *body {
-	return &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, fired2: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
+	b := &body{c: c, rng: rand.New(rand.NewPCG(c.Seed, 2)), p: vec{0, 0, -c.CG}, q: [4]float64{1}, fired: -1, fired2: -1, chute: -1, mass: c.Mass, acc: vec{0, 0, -rocket.G}, contact: true}
+	if c.Hybrid != nil {
+		b.engine = hybrid.New(c.Hybrid.Engine)
+	}
+	return b
 }
 
 func (b *body) matrix() [3][3]float64 {
@@ -211,35 +229,44 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		}
 	}
 
+	if b.engine != nil {
+		M[2] += b.runEngine(pwm, dt, add)
+	}
+
 	// Air: cross flow on body and legs, slender-body lift at the leading end, tail fins
 	side := math.Hypot(va[0], va[1])
-	cd := .5 * rocket.Rho * sideArea * side
-	lift := rocket.Rho * math.Pi * .035 * .035 * math.Abs(va[2])
-	zl := .26
+	size := c.size()
+	area := size * size
+	cd := .5 * rocket.Rho * sideArea * area * side
+	lift := rocket.Rho * math.Pi * .035 * .035 * area * math.Abs(va[2])
+	zl := .26 * size
 	if up > 0 {
-		zl = -.42
+		zl = -.42 * size
 	}
 	fin, base := 0., c.CG-c.Legs.Lift() // base: down to the ground if it stood on the standard legs
 	if c.Fins {
-		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * math.Abs(va[2])
+		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * area * math.Abs(va[2])
 	}
-	for _, x := range [][2]float64{{base - .5, cd}, {zl, lift}, {base - .185, fin}} {
+	for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {base - .185*size, fin}} {
 		add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
 	}
-	F[2] -= .5 * rocket.Rho * axialArea * math.Abs(va[2]) * va[2]
+	F[2] -= .5 * rocket.Rho * axialArea * area * math.Abs(va[2]) * va[2]
 	for i, d := range []float64{.02, .02, .0005} {
 		M[i] -= d * b.w[i] * (.1 + math.Abs(b.w[i])*.1)
 	}
 	if b.chute >= 0 { // opens over half a second, pulls at the upper body
 		open := math.Min(1, math.Max(0, (b.t-b.chute-.3)/.5))
 		s := math.Sqrt(air[0]*air[0] + air[1]*air[1] + air[2]*air[2])
-		f := vec{}
-		for i := range f {
-			f[i] = -math.Min(.5*rocket.Rho*chuteArea*open*s, 40) * air[i]
+		f, canopy := vec{}, chuteArea
+		if c.Hybrid != nil {
+			canopy = c.Hybrid.Canopy
 		}
-		add(vec{0, 0, -.25}, toBody(&R, f))
+		for i := range f {
+			f[i] = -math.Min(.5*rocket.Rho*canopy*open*s, 40) * air[i]
+		}
+		add(vec{0, 0, -.25 * size}, toBody(&R, f))
 		for i := range M {
-			M[i] -= .02 * open * b.w[i]
+			M[i] -= .02 * area * area * open * b.w[i]
 		}
 	}
 

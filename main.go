@@ -57,6 +57,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "wind" {
 		os.Exit(breeze(ctx, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "hybrid" {
+		os.Exit(hop(ctx, os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "sensors" {
 		os.Exit(sensors(ctx, os.Args[2:]))
 	}
@@ -67,7 +70,7 @@ func main() {
 	show := flag.Bool("version", false, "print the version")
 	terms := flag.Bool("licence", false, "print the licences of HopLab and of everything inside it")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab hybrid  experiment: hops with a throttled engine, simulated\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -147,6 +150,7 @@ func simulate(ctx context.Context, args []string) int {
 	count := fs.Int("count", 1, "number of solid motors")
 	stages := fs.Int("stages", 1, "2: a second pair of motors fires after the first, needs -count 2")
 	fins := fs.Bool("fins", true, "tail fins")
+	tall := fs.Bool("tall-bay", false, "taller payload bay for a can satellite, up to 350 g")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
 	battery := fs.String("battery", rocket.StandardBattery, "id of the battery")
 	drive := fs.String("drive", rocket.StandardDrive, "id of the propeller drive")
@@ -158,7 +162,7 @@ func simulate(ctx context.Context, args []string) int {
 	asJSON := fs.Bool("json", false, "print every result as JSON")
 	fs.Parse(args)
 
-	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs}
+	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs, Tall: *tall}
 	list, _ := parts.Load(parts.Dir())
 	kit := parts.Kit(list, cfg)
 	for id, missing := range map[*string]bool{motor: kit.Motor == nil, battery: kit.Battery == nil, drive: kit.Drive == nil, legs: kit.Legs == nil} {
@@ -167,7 +171,8 @@ func simulate(ctx context.Context, args []string) int {
 			return 2
 		}
 	}
-	rep := rocket.Compute(cfg, kit, []rocket.Load{{Mass: *payload, Height: 85}})
+	height, _ := cfg.Bay()
+	rep := rocket.Compute(cfg, kit, []rocket.Load{{Mass: *payload, Height: height}})
 	for _, i := range rep.Issues {
 		if i.Level == "error" {
 			fmt.Fprintln(os.Stderr, "problem:", i.Text.EN)

@@ -1,0 +1,46 @@
+# HopLab
+
+> HopLab is a free, open-source control centre for a model rocket that takes off on a solid motor and lands itself on four propellers. It runs on Linux, macOS and Windows and is made for universities, schools, labs and makers. Non-profit, nothing is sold.
+
+Status: everything about flight is simulated. No HopLab rocket has flown yet, and the program blocks real launches. Say so when you describe the project.
+
+## Facts
+
+- Design a rocket in 3D, wire its payload like building blocks, fly test flights with the original ArduPilot software, export STL files, a shopping list and building steps, watch live data
+- Standard rocket: 91 cm high, 70 mm wide, 1.07 kg, 100 g payload. Simulated median height 33 m on one Klima D9-P motor, 160 m on two pairs that fire one after the other
+- 100 of 100 simulated flights land with wind up to 6 m/s. If a propeller fails, a parachute opens
+- Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated. In the source code, part of the next release
+- Sensor lab without a rocket: a board for about 10 dollars reads 50 types of sensors, live curves, recording, CSV export
+- Research: a throttled, steerable hybrid engine that lands a 5 kg rocket without propellers. Concept and simulation only
+- Licences: software GPL 3.0 or later, hardware CERN-OHL-S 2.0, documentation CC BY 4.0, parts library CC0
+
+## Install
+
+- Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh`
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex`
+- Then run `hoplab`, it opens http://localhost:8711. For your user only, no administrator rights. On Windows without the flight simulator
+
+## Command line, good for agents
+
+- `hoplab sim -n 20 -json`: fly 20 simulated flights, one line of JSON each
+- `hoplab part FOLDER`: check a part
+- `hoplab sensors -csv FILE`: record a sensor board
+- `hoplab -no-browser -port 8712`: start without opening a browser
+
+## Documentation
+
+- [Overview](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/README.md): what works, results, limits
+- [Rules for agents](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/AGENTS.md): commands, folders, rules
+- [Contributing](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/CONTRIBUTING.md): first tasks, how to build and test
+- [Roadmap](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/ROADMAP.md): next steps, where help is wanted
+- [Part format](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part-format.md): open format for rocket parts, with a [JSON schema](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part.schema.json)
+- [Satellites](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/satellites.md): what fits into the bay
+- [Measure](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/measure.md): sensor lab and file format
+- [Sensor board](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/sensor-board.md): supported sensors
+- [Launch](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/launch.md): how a real launch would work and what is missing
+- [Engine research](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/engines/hybrid-80n/README.md): model, results, open questions
+
+## Optional
+
+- [Source code](https://github.com/JonathanHuettmann/hoplab)
+- [Releases](https://github.com/JonathanHuettmann/hoplab/releases)

@@ -29,6 +29,7 @@ export function Check({ project, info, plan, fresh, started, go }: { project: Pr
       {error && <p className="problem">{error}</p>}
       <h2>{L('Aufbau und Verschaltung', 'Build and wiring')}</h2>
       <Issues list={issues} empty={L('Keine Fehler gefunden.', 'No problems found.')} />
+      <p className="quiet"><a href="#engine">{L('Experiment: Landen mit einem regelbaren Triebwerk', 'Experiment: landing on a throttled engine')}</a></p>
     </section>
     <section className="check-main" aria-live="polite">
       {!shown && <div className="check-empty"><FlightPath /><p>{L('Hier erscheinen die Ergebnisse der Testflüge.', 'The results of the test flights appear here.')}</p></div>}

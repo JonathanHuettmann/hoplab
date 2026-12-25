@@ -213,31 +213,31 @@ export class RocketScene {
     const glass = cutaway ? { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide } : {}
     const cyl = (r: number, a: number, b: number, m: THREE.Material, open = false) => add(new THREE.CylinderGeometry(r, r, b - a, 48, 1, open), m, (a + b) / 2)
     const carbon = () => mat('#2a2f33', { roughness: 0.45 })
-    const white = '#fbfbf8'
+    const white = '#fbfbf8', E = config.tallBay ? 0.04 : 0 // the taller bay moves the nose up
 
     cyl(R, 0.15, 0.69, mat(white, glass), true)
     if (cutaway) {
-      part = 'bay'; cyl(R, 0.69, 0.79, mat(ORANGE, { ...glass, opacity: 0.14 }), true); part = 'body'
+      part = 'bay'; cyl(R, 0.69, 0.79 + E, mat(ORANGE, { ...glass, opacity: 0.14 }), true); part = 'body'
       const wall = () => mat('#8d969c')
-      for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787]) cyl(R - 0.002, h, h + 0.003, wall())
+      for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787 + E]) cyl(R - 0.002, h, h + 0.003, wall())
       part = 'parachute'; cyl(0.031, 0.535, 0.64, mat('#f2c84b'))
       const box = (w: number, a: number, b: number, d: number, c: string) => add(new THREE.BoxGeometry(w, b - a, d), mat(c), (a + b) / 2)
       part = 'battery'
       const pack = kit.battery?.battery, tall = (kit.battery?.height ?? 76) / 2000
       box((pack?.width ?? 36) / 1000, 0.415 - tall, 0.415 + tall, (pack?.depth ?? 33) / 1000, kit.battery?.color ?? '#3d6fb4')
-      part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8, 0.808, 0.024, '#2f8f56')
+      part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8 + E, 0.808 + E, 0.024, '#2f8f56')
     } else {
       add(new THREE.CylinderGeometry(R, R, 0.004, 48), mat('#30363a'), 0.152)
-      part = 'bay'; cyl(R + 0.0003, 0.69, 0.79, mat(white), true)
-      for (const h of [0.689, 0.788]) cyl(R + 0.0006, h, h + 0.002, mat('#30363a'), true)
+      part = 'bay'; cyl(R + 0.0003, 0.69, 0.79 + E, mat(white), true)
+      for (const h of [0.689, 0.788 + E]) cyl(R + 0.0006, h, h + 0.002, mat('#30363a'), true)
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
-      modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, 0.07 / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + (0.07 * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
+      modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
     // Pointed arch nose
     part = 'body'
     const L = 0.12, rho = (R * R + L * L) / (2 * R)
     const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-    add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79)
+    add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E)
 
     let y = 0.699
     modules.forEach((m, i) => {
@@ -245,7 +245,7 @@ export class RocketScene {
       if (cutaway) {
         part = ids?.[i] ?? 'bay'
         const own = m.model ? this.model(m) : undefined
-        own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(0.03, 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
+        own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(m.category === 'satellite' ? 0.033 : 0.03, m.category === 'satellite' ? 0.033 : 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
       }
       y += h
     })

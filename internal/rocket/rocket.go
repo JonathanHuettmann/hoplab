@@ -20,11 +20,16 @@ const (
 	BayFloor     = 699.0 // mm above ground
 	BayHeight    = 85.0  // mm
 	BayMass      = 100.0 // g
-	MountLength  = 80.0  // mm, space for solid motors
-	MountRadius  = 32.0  // mm
-	PackLength   = 110.0 // mm, space for the battery
-	PackWidth    = 64.0  // mm, diagonal
-	ESCCurrent   = 55.0  // A per motor
+
+	// The taller bay takes a can satellite: 66 mm wide, 115 mm high, up to 350 g
+	TallBay       = 40.0  // mm more
+	TallBayHeight = 118.0 // mm
+	TallBayMass   = 350.0 // g
+	MountLength   = 80.0  // mm, space for solid motors
+	MountRadius   = 32.0  // mm
+	PackLength    = 110.0 // mm, space for the battery
+	PackWidth     = 64.0  // mm, diagonal
+	ESCCurrent    = 55.0  // A per motor
 )
 
 // Text is a message in all supported languages. English is the base language.
@@ -133,12 +138,21 @@ type Config struct {
 	Count  int     `json:"count"`            // solid motors that fire together
 	Stages int     `json:"stages,omitempty"` // 2: a second group fires after the first has burnt out
 	Fins   bool    `json:"fins"`
-	Assist float64 `json:"assist"` // propeller thrust while climbing, multiple of the weight
+	Tall   bool    `json:"tallBay,omitempty"` // payload bay for a can satellite
+	Assist float64 `json:"assist"`            // propeller thrust while climbing, multiple of the weight
 
 	// ids of parts, empty for the standard part
 	Battery string `json:"battery"`
 	Drive   string `json:"drive"`
 	Legs    string `json:"legs"`
+}
+
+// Bay returns the usable height in mm and the largest payload in g.
+func (c Config) Bay() (height, mass float64) {
+	if c.Tall {
+		return TallBayHeight, TallBayMass
+	}
+	return BayHeight, BayMass
 }
 
 type Part struct {
@@ -221,6 +235,16 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		{Text{"Motor controller", "Motorregler"}, 20, 305, .01, "electronics"}, {Text{"Mounts and heat shield", "Halterungen und Hitzeschott"}, 80 + 14*(n-1)*m.Diameter/18, 270, .25, "body"},
 		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, 349, .02, "propellers"}, {Text{"Arm cross", "Auslegerkreuz"}, 60 + 23*r.Drive.Radius/.108, 331, .02, "propellers"},
 		{Text{"Payload bay", "Nutzlastfach"}, 40, 730, .1, "bay"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 45, 350, .3, "electronics"}, {Text{"Screws and glue", "Schrauben und Kleber"}, 25, 330, .3, "body"},
+	}
+	if c.Tall {
+		for i := range r.Parts {
+			switch p := &r.Parts[i]; {
+			case p.Place == "bay":
+				p.Mass, p.Height, p.length = p.Mass+11, p.Height+TallBay/2, p.length+TallBay/1000
+			case p.Height > BayFloor: // nose and GPS
+				p.Height += TallBay
+			}
+		}
 	}
 	if c.Fins {
 		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 17, 185, .06, "fins"})
@@ -315,11 +339,15 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if o := Layout(c.Count, c.Firings(), m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
 		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 80 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 80 mm long, together up to 64 mm wide).")
 	}
-	if r.PayloadMass > BayMass {
-		r.add("error", "build", "Die Nutzlast ist schwerer als 100 g.", "The payload is heavier than 100 g.")
+	if c.Firings() > 1 && r.PayloadMass > 200 {
+		r.add("warning", "build", "Zwei Paare nacheinander sind mit so schwerer Nutzlast heikel: In der Simulation endete jeder fünfte Flug am Fallschirm. Nimm lieber ein Paar.", "Two pairs in a row are risky with such a heavy payload: in simulation one flight in five ended under the parachute. Better use one pair.")
 	}
-	if r.PayloadUsed > BayHeight {
-		r.add("error", "build", "Die Module sind zusammen höher als das Nutzlastfach (85 mm).", "The modules are taller than the payload bay (85 mm).")
+	height, mass := c.Bay()
+	if r.PayloadMass > mass {
+		r.add("error", "build", fmt.Sprintf("Die Nutzlast ist schwerer als %.0f g.", mass), fmt.Sprintf("The payload is heavier than %.0f g.", mass))
+	}
+	if r.PayloadUsed > height {
+		r.add("error", "build", fmt.Sprintf("Die Module sind zusammen höher als das Nutzlastfach (%.0f mm).", height), fmt.Sprintf("The modules are taller than the payload bay (%.0f mm).", height))
 	}
 	strong := c.Assist > 1.4 || c.Count > 1 || m.Impulse()/m.BurnTime() > 12
 	if !c.Fins && strong {

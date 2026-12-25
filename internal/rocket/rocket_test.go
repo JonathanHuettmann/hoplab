@@ -186,3 +186,28 @@ func TestTwoPairs(t *testing.T) {
 		t.Error("pairs are not symmetric", o)
 	}
 }
+
+func TestTallBay(t *testing.T) {
+	c := Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}
+	can := []Load{{Mass: 350, Height: 115}}
+	if len(faults(compute(c, can))) != 2 {
+		t.Error("a can satellite must not fit the standard bay")
+	}
+	low := compute(c, []Load{{Mass: 100, Height: 85}})
+	c.Tall = true
+	r := compute(c, can)
+	if f := faults(r); len(f) > 0 {
+		t.Errorf("tall bay: %v", f)
+	}
+	if r.Mass < low.Mass+255 || r.Mass > low.Mass+265 || r.CG < low.CG+30 {
+		t.Errorf("mass %.0f g, CG %.0f mm", r.Mass, r.CG)
+	}
+	c.Count, c.Stages = 2, 2
+	if r := compute(c, can); !slices.ContainsFunc(r.Issues, func(i Issue) bool { return i.Level == "warning" }) {
+		t.Error("two pairs with a satellite need a warning")
+	}
+	c.Count, c.Stages = 1, 0
+	if len(faults(compute(c, []Load{{Mass: 351, Height: 119}}))) != 2 {
+		t.Error("limits of the tall bay")
+	}
+}

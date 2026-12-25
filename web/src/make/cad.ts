@@ -11,7 +11,7 @@ export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: fals
 export type Rocket = {
   motor: { diameter: number; length: number }; offsets: [number, number][]
   battery: { height: number; width: number; depth: number }
-  propeller: number; fins: boolean; legs: { radius: number; clearance: number; damping: number }
+  propeller: number; fins: boolean; tallBay?: boolean; legs: { radius: number; clearance: number; damping: number }
   modules: number[] // heights of modules that need a carrier plate
 }
 export type Name = { de: string; en: string }
@@ -25,6 +25,7 @@ export type Printed = {
 export type Rod = { name: Name; count: number; length: number }
 
 export const HOLES = [15, 135, 255] // directions of the screws that hold the decks
+export const TALL = 40 // mm more in the bay for can satellites, as in internal/rocket
 const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
 
 /** The same layout as rocket.Layout, in mm. */
@@ -69,13 +70,13 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     for (let i = 0; i <= 40; i++) p.push([Math.max(0, Math.sqrt(rho * rho - ((len * i) / 40) ** 2) + rad - rho), (len * i) / 40])
     return C.evenOdd([p]).revolve(Q)
   }
-  const inBay = ro - BAY - g
-  add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)))
+  const inBay = ro - BAY - g, E = r.tallBay ? TALL : 0 // everything above the bay moves up
+  add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)).translate(0, 0, E))
   const plate = inBay - 1.2 - g
-  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(cyl(3, 700, 800, 0, 16, 3, 32)).subtract(radial(1.3, 784)))
+  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(cyl(3, 700, 800, 0, 16, 3, 32)).subtract(radial(1.3, 784)).translate(0, 0, E))
 
   // Payload bay: a tube on a floor. The floor closes the body tube and is held by the release cord of the parachute
-  add('bay', 'Payload bay', 'Nutzlastfach', ring(ro, ro - BAY, 694, 790).subtract(radial(1.6, 784)).subtract(radial(1.6, 696.5)))
+  add('bay', 'Payload bay', 'Nutzlastfach', ring(ro, ro - BAY, 694, 790 + E).subtract(radial(1.6, 784 + E)).subtract(radial(1.6, 696.5)))
   const rods3 = (rad: number) => M.union([30, 150, 270].map(a => cyl(rad, 0, 1000, 26, 0, rad, 24).rotate(0, 0, a)))
   add('bay-floor', 'Bay floor', 'Fachboden', M.union([cyl(inBay, 697.4, 699).subtract(light(6, 18, 4.5)), ring(inBay, inBay - 1.2, 692, 699), ring(ro, rin - 1.2, 690, 692), ring(ro, inBay - 1.2, 691, 694), domes(690, 699, HOLES, inBay), ring(rin, rin - 1.2, 680, 690.01)]).subtract(cyl(8, 600, 800))
     .subtract(rods3(1.6)).subtract(cyl(1.5, 600, 800, 12, 0, 1.5, 24)).subtract(cyl(1.5, 600, 800, -12, 0, 1.5, 24)).subtract(radial(1.3, 696.5)),

@@ -79,6 +79,8 @@ More than 160 motors, propeller drives, batteries, sensors and cameras from comm
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
+A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay.
+
 The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).
 
 `hoplab part <file or folder>` checks a part. Parts contain data only, never programs.
@@ -90,6 +92,10 @@ A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a
 One to three motors that fire together, or **2 + 2**: two pairs, one after the other. The second pair ignites after the first has burnt out, and only if the rocket is upright, not spinning, above 8 m and still climbing. If anything is wrong it stays unlit and the rocket lands with it. HopLab picks the pause between the pairs so that the rocket stays slow enough for its propellers to steer.
 
 How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md).
+
+## Where this is going
+
+The [roadmap](ROADMAP.md) shows what comes next and where help is wanted. One line of research: a [throttled, steerable engine](engines/hybrid-80n) that lands the rocket without propellers. You can fly it in the simulation today.
 
 ## From the screen to the workshop
 
@@ -103,6 +109,7 @@ How a real launch would work, and what is still missing for it: [docs/launch.md]
 | `internal/sim` | flight model, ArduPilot simulator, batch flights, failure cases |
 | `internal/onboard` | flight script and parameters that run on the flight controller |
 | `web/src/make` | printed parts, shopping list and building steps |
+| `internal/hybrid`, `engines` | experiment with a [throttled, steerable engine](engines/hybrid-80n), simulation only |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
 | `internal/measure` | sensor board without a rocket: live values, recordings, export |
 | `internal/wind` | wind sensor at the launch site |

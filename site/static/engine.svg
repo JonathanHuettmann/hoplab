@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1188" font-family="Archivo Variable, Archivo, Helvetica, Arial, sans-serif">
+<defs><pattern id="h" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#e9ebea"/><path d="M0 0V9" stroke="#15191b" stroke-width="1.300"/></pattern><pattern id="g" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="12" height="12" fill="#cfd4d2"/><path d="M0 0V12" stroke="#7a8386" stroke-width="1.500"/></pattern></defs>
+<rect x="0.0" y="0.0" width="1680.0" height="1188.0" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<rect x="24.0" y="24.0" width="1632.0" height="1140.0" fill="none" stroke="#15191b" stroke-width="2"/>
+<text x="56.0" y="74.0" font-size="30" fill="#15191b" text-anchor="start" font-weight="600">Throttled, steerable hybrid engine, 80 N</text>
+<text x="56.0" y="100.0" font-size="16" fill="#fe3a04" text-anchor="start" font-weight="600">Concept for simulation and discussion. Calculated, not built, not measured. Not for construction.</text>
+<text x="56.0" y="148.0" font-size="19" fill="#15191b" text-anchor="start" font-weight="600">A  Section, chamber and nozzle</text>
+<text x="56.0" y="170.0" font-size="14" fill="#5b6468" text-anchor="start">dimensions in mm</text>
+<rect x="181.2" y="215.0" width="237.6" height="37.8" fill="url(#h)" stroke="#15191b" stroke-width="2"/>
+<rect x="259.7" y="215.0" width="5.0" height="37.8" fill="#ffffff" stroke="#15191b" stroke-width="1"/>
+<rect x="278.6" y="215.0" width="5.0" height="37.8" fill="#ffffff" stroke="#15191b" stroke-width="1"/>
+<rect x="297.5" y="215.0" width="5.0" height="37.8" fill="#ffffff" stroke="#15191b" stroke-width="1"/>
+<rect x="316.4" y="215.0" width="5.0" height="37.8" fill="#ffffff" stroke="#15191b" stroke-width="1"/>
+<rect x="335.3" y="215.0" width="5.0" height="37.8" fill="#ffffff" stroke="#15191b" stroke-width="1"/>
+<rect x="192.0" y="252.8" width="13.5" height="475.2" fill="url(#h)" stroke="#15191b" stroke-width="2"/>
+<rect x="205.5" y="317.6" width="64.8" height="297.0" fill="url(#g)" stroke="#15191b" stroke-width="2"/>
+<path d="M205.5 706.4L218.7 706.4L287.2 773.9L292.6 787.4L287.1 825.2L268.2 825.2L240.6 771.2L205.5 741.5Z" fill="#3b4245" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<rect x="394.5" y="252.8" width="13.5" height="475.2" fill="url(#h)" stroke="#15191b" stroke-width="2"/>
+<rect x="329.7" y="317.6" width="64.8" height="297.0" fill="url(#g)" stroke="#15191b" stroke-width="2"/>
+<path d="M394.5 706.4L381.3 706.4L312.8 773.9L307.4 787.4L312.9 825.2L331.8 825.2L359.4 771.2L394.5 741.5Z" fill="#3b4245" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M300.0 171.8L300.0 879.2" stroke="#fe3a04" stroke-width="1" fill="none" stroke-dasharray="14 5 3 5"/>
+<path d="M287.1 825.2L279.4 863.0L320.6 863.0L312.9 825.2Z" fill="#ffd9cc" stroke="#fe3a04" stroke-width="1" stroke-linejoin="round"/>
+<rect x="162.8" y="266.4" width="13.0" height="16.0" fill="#15191b" stroke="#15191b" stroke-width="2"/>
+<path d="M192.0 274.4L175.8 274.4" stroke="#15191b" stroke-width="6" fill="none"/>
+<rect x="424.2" y="266.4" width="13.0" height="16.0" fill="#15191b" stroke="#15191b" stroke-width="2"/>
+<path d="M408.0 274.4L424.2 274.4" stroke="#15191b" stroke-width="6" fill="none"/>
+<path d="M205.5 582.2L394.5 582.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M205.5 582.2L213.5 579.2L213.5 585.2Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M394.5 582.2L386.5 579.2L386.5 585.2Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text x="300.0" y="576.2" font-size="14" fill="#15191b" text-anchor="middle"></text>
+<text x="386.4" y="576.2" font-size="14" fill="#15191b" text-anchor="end">ø 70</text>
+<path d="M270.3 451.2L329.7 451.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M270.3 451.2L278.3 448.2L278.3 454.2Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M329.7 451.2L321.7 448.2L321.7 454.2Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text x="300.0" y="445.2" font-size="14" fill="#15191b" text-anchor="middle">ø 22</text>
+<path d="M159.6 317.6L159.6 614.6" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M159.6 317.6L156.6 325.6L162.6 325.6Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M159.6 614.6L156.6 606.6L162.6 606.6Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text transform="translate(152.6 466.1) rotate(-90)" font-size="14" fill="#15191b" text-anchor="middle">fuel 110</text>
+<path d="M127.2 215.0L127.2 825.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M127.2 215.0L124.2 223.0L130.2 223.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M127.2 825.2L124.2 817.2L130.2 817.2Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text transform="translate(120.2 520.1) rotate(-90)" font-size="14" fill="#15191b" text-anchor="middle">about 226</text>
+<path d="M154.2 317.6L192.0 317.6" stroke="#5b6468" stroke-width="0.8" fill="none"/>
+<path d="M154.2 614.6L192.0 614.6" stroke="#5b6468" stroke-width="0.8" fill="none"/>
+<path d="M121.8 215.0L181.2 215.0" stroke="#5b6468" stroke-width="0.8" fill="none"/>
+<path d="M121.8 825.2L265.5 825.2" stroke="#5b6468" stroke-width="0.8" fill="none"/>
+<path d="M354.0 233.9L520.0 225.8" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="354.0" cy="233.9" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="225.8" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="230.8" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">1</text>
+<path d="M429.6 274.4L520.0 279.8" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="429.6" cy="274.4" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="279.8" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="284.8" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">2</text>
+<path d="M332.4 293.3L520.0 328.4" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="332.4" cy="293.3" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="328.4" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="333.4" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">3</text>
+<path d="M367.5 439.1L520.0 409.4" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="367.5" cy="439.1" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="409.4" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="414.4" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">4</text>
+<path d="M401.2 555.2L520.0 517.4" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="401.25" cy="555.2" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="517.4000000000001" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="522.4" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">5</text>
+<path d="M316.2 668.6L520.0 684.8" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="316.2" cy="668.6" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="684.8" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="689.8" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">6</text>
+<path d="M337.8 768.5L520.0 779.3" stroke="#fe3a04" stroke-width="1.2" fill="none"/>
+<circle cx="337.8" cy="768.5" r="2.500" fill="#fe3a04"/>
+<circle cx="520" cy="779.3000000000001" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="520.0" y="784.3" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">7</text>
+<text x="332.6" y="854.9" font-size="14" fill="#15191b" text-anchor="start">throat ø 5.5, exit ø 9.5</text>
+<text x="610.0" y="148.0" font-size="19" fill="#15191b" text-anchor="start" font-weight="600">B  Flow and control</text>
+<text x="610.0" y="170.0" font-size="14" fill="#5b6468" text-anchor="start">Red: propellant. Dashed: signals.</text>
+<rect x="760" y="205" width="130" height="215" rx="46" fill="#eef0ef" stroke="#15191b" stroke-width="2.500"/>
+<path d="M761.5 295V374a45 45 0 0 0 45 45h37a45 45 0 0 0 45-45V295z" fill="#ffd9cc"/>
+<path d="M762.0 295.0L888.0 295.0" stroke="#fe3a04" stroke-width="1.5" fill="none"/>
+<text x="825.0" y="333.0" font-size="15" fill="#15191b" text-anchor="middle" font-weight="600">N2O tank</text>
+<text x="825.0" y="354.0" font-size="15" fill="#15191b" text-anchor="middle">1.2 l, 780 g</text>
+<text x="825.0" y="375.0" font-size="15" fill="#15191b" text-anchor="middle">20 °C</text>
+<text x="825.0" y="267.0" font-size="14" fill="#5b6468" text-anchor="middle">vapour</text>
+<path d="M800.0 205.0L800.0 189.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<path d="M800.0 189.0L690.0 189.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<path d="M690.0 189.0L690.0 207.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<g transform="translate(690 220) rotate(0)">
+<path d="M-12.0 -12.0L12.0 12.0L-12.0 12.0L12.0 -12.0Z" fill="#ffffff" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+</g>
+<text x="612.0" y="253.0" font-size="14" fill="#15191b" text-anchor="start">relief valve,</text>
+<text x="612.0" y="271.0" font-size="14" fill="#15191b" text-anchor="start">burst disc,</text>
+<text x="612.0" y="289.0" font-size="14" fill="#15191b" text-anchor="start">remote vent</text>
+<path d="M825.0 420.0L825.0 700.0" stroke="#fe3a04" stroke-width="5" fill="none"/>
+<path d="M811.0 456.0L839.0 484.0L811.0 484.0L839.0 456.0Z" fill="#ffffff" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M811.0 536.0L839.0 564.0L811.0 564.0L839.0 536.0Z" fill="#ffffff" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M811.0 536.0L839.0 564.0L811.0 564.0L839.0 536.0Z" fill="#ffd9cc" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<text x="801.0" y="466.0" font-size="14" fill="#15191b" text-anchor="end" font-weight="600">shut-off valve</text>
+<text x="801.0" y="484.0" font-size="13" fill="#5b6468" text-anchor="end">closes without power</text>
+<text x="801.0" y="546.0" font-size="14" fill="#15191b" text-anchor="end" font-weight="600">throttle valve</text>
+<text x="801.0" y="564.0" font-size="13" fill="#5b6468" text-anchor="end">servo, 0.06 s lag</text>
+<path d="M825.0 588c-16 8 16 14 0 22s16 14 0 22" stroke="#ffffff" stroke-width="9" fill="none"/><path d="M825.0 584c-18 9 18 16 0 25s18 16 0 25" stroke="#fe3a04" stroke-width="5" fill="none"/>
+<text x="801.0" y="614.0" font-size="14" fill="#15191b" text-anchor="end">flexible hose</text>
+<rect x="783.0" y="660.0" width="84.0" height="120.0" fill="#eef0ef" stroke="#15191b" stroke-width="2"/>
+<text x="825.0" y="716.0" font-size="14" fill="#15191b" text-anchor="middle" font-weight="600">chamber</text>
+<text x="825.0" y="734.0" font-size="13" fill="#5b6468" text-anchor="middle">swings</text>
+<path d="M795.0 780.0L817.0 800.0L809.0 822.0L841.0 822.0L833.0 800.0L855.0 780.0Z" fill="#3b4245" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<rect x="1010.0" y="440.0" width="150.0" height="130.0" fill="#ffffff" stroke="#15191b" stroke-width="2"/>
+<text x="1085.0" y="510.0" font-size="14" fill="#15191b" text-anchor="middle" font-weight="600">Flight controller</text>
+<text x="1085.0" y="530.0" font-size="13" fill="#5b6468" text-anchor="middle">ArduPilot and</text>
+<text x="1085.0" y="547.0" font-size="13" fill="#5b6468" text-anchor="middle">hybrid.lua</text>
+<path d="M1010 470L841.0 470" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<path d="M1010 550L841.0 550" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<path d="M1040 570L1040 690L869.0 690" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<text x="879.0" y="683.0" font-size="13" fill="#15191b" text-anchor="start">gimbal, 2 servos</text>
+<path d="M1070 570L1070 760L869.0 760" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<text x="879.0" y="753.0" font-size="13" fill="#15191b" text-anchor="start">igniter</text>
+<path d="M890 360L1085 360L1085 440" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<text x="910.0" y="352.0" font-size="13" fill="#15191b" text-anchor="start">tank pressure, temperature</text>
+<path d="M1130 570L1130 800L859.0 800" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<text x="879.0" y="818.0" font-size="13" fill="#15191b" text-anchor="start">chamber pressure</text>
+<path d="M888.0 270.0L1000.0 270.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<path d="M934.0 259.0L956.0 281.0L934.0 281.0L956.0 259.0Z" fill="#ffffff" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<rect x="1000.0" y="246.0" width="160.0" height="48.0" fill="#ffffff" stroke="#15191b" stroke-width="2"/>
+<text x="1080.0" y="268.0" font-size="14" fill="#15191b" text-anchor="middle" font-weight="600">2 roll jets</text>
+<text x="1080.0" y="286.0" font-size="13" fill="#5b6468" text-anchor="middle">0.12 N m, vapour</text>
+<path d="M945 282L945 320L1140 320L1140 440" stroke="#15191b" stroke-width="1.500" stroke-dasharray="6 4" fill="none"/>
+<text x="1215.0" y="148.0" font-size="19" fill="#15191b" text-anchor="start" font-weight="600">C  Test vehicle, simulated</text>
+<text x="1215.0" y="170.0" font-size="14" fill="#5b6468" text-anchor="start">no propellers, about 5 kg at lift-off</text>
+<path d="M1225.0 855.0L1640.0 855.0" stroke="#15191b" stroke-width="3" fill="none"/>
+<path d="M1406.0 699.9L1406.0 267.5L1416.0 211.1L1430.0 187.6L1444.0 211.1L1454.0 267.5L1454.0 699.9Z" fill="#f3f4f3" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M1406.0 657.6L1228.0 855.0" stroke="#15191b" stroke-width="6" fill="none"/>
+<path d="M1406.0 699.9L1320.0 765.7" stroke="#15191b" stroke-width="3" fill="none"/>
+<path d="M1240.0 855.0L1216.0 855.0" stroke="#15191b" stroke-width="7" fill="none"/>
+<path d="M1454.0 657.6L1632.0 855.0" stroke="#15191b" stroke-width="6" fill="none"/>
+<path d="M1454.0 699.9L1540.0 765.7" stroke="#15191b" stroke-width="3" fill="none"/>
+<path d="M1620.0 855.0L1644.0 855.0" stroke="#15191b" stroke-width="7" fill="none"/>
+<g transform="rotate(7 1430 699.9)">
+<rect x="1411.0" y="697.5" width="38.0" height="68.2" fill="#cfd4d2" stroke="#15191b" stroke-width="2"/>
+<path d="M1416.0 765.7L1426.0 782.1L1434.0 782.1L1444.0 765.7Z" fill="#3b4245" stroke="#15191b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M1425.0 783.1L1418.0 836.2L1442.0 836.2L1435.0 783.1Z" fill="#ffd9cc" stroke="#fe3a04" stroke-width="1" stroke-linejoin="round"/>
+</g>
+<path d="M1406 803.3a150 150 0 0 0 48 0" stroke="#fe3a04" stroke-width="2" fill="none"/>
+<text x="1492.0" y="810.4" font-size="16" fill="#fe3a04" text-anchor="start" font-weight="600">± 8°</text>
+<rect x="1413" y="479.0" width="34" height="150.39999999999998" rx="14" fill="#ffd9cc" stroke="#15191b" stroke-width="2"/>
+<path d="M1436.0 244.0L1474.0 244.0" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="249.0" font-size="14" fill="#15191b" text-anchor="start">GPS</text>
+<path d="M1436.0 309.8L1474.0 309.8" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="314.8" font-size="14" fill="#15191b" text-anchor="start">parachute</text>
+<path d="M1436.0 385.0L1474.0 385.0" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="390.0" font-size="14" fill="#15191b" text-anchor="start">flight computer, battery</text>
+<path d="M1436.0 432.0L1474.0 432.0" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="437.0" font-size="14" fill="#15191b" text-anchor="start">roll jets</text>
+<path d="M1436.0 554.2L1474.0 554.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="559.2" font-size="14" fill="#15191b" text-anchor="start">N2O tank</text>
+<path d="M1436.0 648.2L1474.0 648.2" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="653.2" font-size="14" fill="#15191b" text-anchor="start">valves</text>
+<path d="M1436.0 676.4L1474.0 676.4" stroke="#5b6468" stroke-width="1" fill="none"/>
+<text x="1480.0" y="681.4" font-size="14" fill="#15191b" text-anchor="start">gimbal</text>
+<path d="M1262.0 187.6L1262.0 855.0" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M1262.0 187.6L1259.0 195.6L1265.0 195.6Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M1262.0 855.0L1259.0 847.0L1265.0 847.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text transform="translate(1255.0 521.3) rotate(-90)" font-size="14" fill="#15191b" text-anchor="middle">1.4 m</text>
+<path d="M1255.0 187.6L1426.0 187.6" stroke="#5b6468" stroke-width="0.8" fill="none"/>
+<path d="M1228.0 881.0L1632.0 881.0" stroke="#5b6468" stroke-width="1" fill="none"/>
+<path d="M1228.0 881.0L1236.0 878.0L1236.0 884.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<path d="M1632.0 881.0L1624.0 878.0L1624.0 884.0Z" fill="#5b6468" stroke="#5b6468" stroke-width="0" stroke-linejoin="round"/>
+<text x="1430.0" y="898.0" font-size="14" fill="#15191b" text-anchor="middle">legs 0.86 m</text>
+<path d="M24.0 925.0L1656.0 925.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<text x="56.0" y="959.0" font-size="16" fill="#15191b" text-anchor="start" font-weight="600">Parts in section A</text>
+<circle cx="69" cy="987" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="69.0" y="992.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">1</text>
+<text x="92.0" y="992.0" font-size="15" fill="#15191b" text-anchor="start">Injector plate</text>
+<circle cx="69" cy="1019" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="69.0" y="1024.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">2</text>
+<text x="92.0" y="1024.0" font-size="15" fill="#15191b" text-anchor="start">Gimbal ring, two axes</text>
+<circle cx="69" cy="1051" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="69.0" y="1056.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">3</text>
+<text x="92.0" y="1056.0" font-size="15" fill="#15191b" text-anchor="start">Pre-chamber with igniter</text>
+<circle cx="69" cy="1083" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="69.0" y="1088.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">4</text>
+<text x="92.0" y="1088.0" font-size="15" fill="#15191b" text-anchor="start">Solid fuel, HTPB, single port</text>
+<circle cx="339" cy="987" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="339.0" y="992.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">5</text>
+<text x="362.0" y="992.0" font-size="15" fill="#15191b" text-anchor="start">Chamber wall with liner</text>
+<circle cx="339" cy="1019" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="339.0" y="1024.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">6</text>
+<text x="362.0" y="1024.0" font-size="15" fill="#15191b" text-anchor="start">Post-chamber</text>
+<circle cx="339" cy="1051" r="13" fill="#ffffff" stroke="#fe3a04" stroke-width="2"/>
+<text x="339.0" y="1056.0" font-size="14" fill="#fe3a04" text-anchor="middle" font-weight="600">7</text>
+<text x="362.0" y="1056.0" font-size="15" fill="#15191b" text-anchor="start">Graphite nozzle</text>
+<path d="M600.0 925.0L600.0 1164.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<text x="630.0" y="959.0" font-size="16" fill="#15191b" text-anchor="start" font-weight="600">Calculated figures, sea level</text>
+<text x="630.0" y="991.0" font-size="15" fill="#5b6468" text-anchor="start">Largest thrust</text>
+<text x="880.0" y="991.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">83 N</text>
+<text x="630.0" y="1021.0" font-size="15" fill="#5b6468" text-anchor="start">Valve 30 % open</text>
+<text x="880.0" y="1021.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">44 N</text>
+<text x="630.0" y="1051.0" font-size="15" fill="#5b6468" text-anchor="start">Flow at full thrust</text>
+<text x="880.0" y="1051.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">47 g/s</text>
+<text x="630.0" y="1081.0" font-size="15" fill="#5b6468" text-anchor="start">Specific impulse</text>
+<text x="880.0" y="1081.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">182 s</text>
+<text x="905.0" y="991.0" font-size="15" fill="#5b6468" text-anchor="start">Tank pressure at start</text>
+<text x="1155.0" y="991.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">51 bar</text>
+<text x="905.0" y="1021.0" font-size="15" fill="#5b6468" text-anchor="start">after 12 s, half open</text>
+<text x="1155.0" y="1021.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">42 bar</text>
+<text x="905.0" y="1051.0" font-size="15" fill="#5b6468" text-anchor="start">Oxidiser to fuel</text>
+<text x="1155.0" y="1051.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">4.2</text>
+<text x="905.0" y="1081.0" font-size="15" fill="#5b6468" text-anchor="start">Nozzle swing</text>
+<text x="1155.0" y="1081.0" font-size="15" fill="#15191b" text-anchor="end" font-weight="600">± 8°</text>
+<path d="M1195.0 925.0L1195.0 1164.0" stroke="#15191b" stroke-width="2" fill="none"/>
+<text x="1225.0" y="959.0" font-size="22" fill="#15191b" text-anchor="start" font-weight="600">HopLab</text>
+<text x="1225.0" y="983.0" font-size="14" fill="#5b6468" text-anchor="start">Open research into self-landing rockets</text>
+<text x="1225.0" y="1017.0" font-size="14" fill="#15191b" text-anchor="start">Drawing generated from engine.json</text>
+<text x="1225.0" y="1040.0" font-size="14" fill="#15191b" text-anchor="start">Inspired by Colibri, Gruyère Space Program</text>
+<text x="1225.0" y="1063.0" font-size="14" fill="#15191b" text-anchor="start">Hardware licence CERN-OHL-S 2.0</text>
+<text x="1225.0" y="1086.0" font-size="14" fill="#15191b" text-anchor="start">github.com/JonathanHuettmann/hoplab</text>
+<text x="1225.0" y="1121.0" font-size="14" fill="#fe3a04" text-anchor="start" font-weight="600">Nitrous oxide can explode. Tests only on a</text>
+<text x="1225.0" y="1140.0" font-size="14" fill="#fe3a04" text-anchor="start" font-weight="600">proper stand, with experts and at a distance.</text>
+</svg>

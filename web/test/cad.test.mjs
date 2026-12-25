@@ -18,6 +18,7 @@ const cases = {
   standard: {}, 'no fins, rigid legs': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] },
   'two 24 mm motors': { motor: { diameter: 24, length: 70 }, n: 2 }, 'three 18 mm motors': { n: 3 }, 'two pairs of 18 mm': { n: 2, stages: 2 }, 'two pairs of 24 mm': { motor: { diameter: 24, length: 70 }, n: 2, stages: 2 }, 'long motor': { motor: { diameter: 24, length: 80 } }, 'short motor': { motor: { diameter: 18, length: 50 } },
   'large battery': { battery: { height: 110, width: 50, depth: 34 } }, 'small propellers': { propeller: 89 }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
+  'tall bay': { tallBay: true, modules: [] },
   'other tube, printed': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true } },
 }
 let bad = 0
@@ -45,6 +46,7 @@ for (const [name, change] of Object.entries(cases)) {
   placed.push(['battery', pack], ...motors.map(m => ['motor', m]))
   for (const a of [0, 90, 180, 270]) placed.push(['arm', wasm.Manifold.cube([armRadius - 26, 10, 10]).translate(12, -5, 326).rotate(0, 0, a)])
   for (const d of drill) for (const a of d.angles) placed.push(['screw at ' + d.z, wasm.Manifold.cylinder(14, 1.2, 1.2, 24).rotate(0, 90, 0).translate(s.tube / 2 - 6, 0, d.z).rotate(0, 0, a)])
+  if (c.tallBay) placed.push(['can satellite', wasm.Manifold.cylinder(115, 33, 33, 96).translate(0, 0, 699.1)])
   if (!s.printTube) placed.push(['tube', drill.reduce((t, d) => d.angles.reduce((u, a) => u.subtract(wasm.Manifold.cylinder(60, d.size / 2, d.size / 2, 24).rotate(0, 90, 0).translate(0, 0, d.z).rotate(0, 0, a)), t), tube).subtract(wasm.Manifold.union([0, 90].map(a => wasm.Manifold.cube([200, 10.6, 10.6], true).translate(0, 0, 331).rotate(0, 0, a))))])
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
     const v = placed[i][1].intersect(placed[j][1]).volume()

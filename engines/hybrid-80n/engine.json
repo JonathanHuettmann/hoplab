@@ -1,0 +1,15 @@
+{
+  "id": "hybrid-80n",
+  "name": "Throttled, steerable hybrid engine, 80 N",
+  "status": "concept",
+  "measured": false,
+  "tank": { "volume": 1.2, "fill": 780, "temperature": 20 },
+  "valve": { "cda": 3.0, "delay": 0.02, "lag": 0.06, "shape": 1.5 },
+  "injector": { "cda": 1.05, "twoPhase": 0.65 },
+  "gimbal": { "angle": 8, "lag": 0.04, "rate": 200 },
+  "roll": { "torque": 0.12, "lag": 0.03, "flow": 4 },
+  "grain": { "fuel": "HTPB", "outer": 70, "port": 22, "length": 110, "density": 920, "a": 0.1876, "n": 0.347 },
+  "chamber": { "lag": 0.05, "efficiency": 0.83, "gamma": 1.25, "least": 3 },
+  "nozzle": { "throat": 5.5, "expansion": 3.0, "efficiency": 0.94 },
+  "cstar": [[1.5, 1130], [2, 1237], [3, 1413], [4, 1535], [5, 1587], [6, 1601], [7, 1590], [8, 1572], [10, 1535], [12, 1501], [15, 1457], [20, 1397]]
+}
