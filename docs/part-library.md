@@ -16,6 +16,7 @@ Every battery, drive and solid motor is checked in `go test`: there has to be at
 
 - **Prices** are from 24 December 2026 and change quickly. The link leads to the page they come from.
 - **Sensors need a small computer.** The rocket reads text lines (see `signals` in the format). One [sensor board](sensor-board.md) reads all of them, and its program comes with HopLab. The mass of a sensor part includes such a board (2.2 g) and a holder (5 g), so several sensors are a little lighter than HopLab says.
+- **Cameras** sit in the [camera ring](cameras.md) behind the nose. Two models fit so far, the Seeed XIAO ESP32S3 Sense and the RunCam Thumb Pro; other cameras travel in the payload bay.
 - **Cameras without a wire** (RunCam, Insta360, DJI) have to be started by hand before launch.
 - **Solid motors:** some need an age check, a licence or are not sold in every country. Ask the shop.
 

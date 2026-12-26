@@ -3,15 +3,12 @@
 const $ = (s, o = document) => o.querySelector(s), all = (s, o = document) => [...o.querySelectorAll(s)]
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Background video: can be paused and stays still for people who prefer less motion. The film with sound loads on request.
-const loop = $('#loop'), pause = $('#pause'), film = $('#film')
+// Background video: can be paused and stays still for people who prefer less motion.
+const loop = $('#loop'), pause = $('#pause')
 const holds = (video, button, what) => { const show = () => { button.classList.toggle('stopped', video.paused); button.setAttribute('aria-label', (video.paused ? 'Play ' : 'Pause ') + what) }; video.addEventListener('play', show); video.addEventListener('pause', show); show() }
 holds(loop, pause, 'the video')
 pause.addEventListener('click', () => loop.paused ? loop.play() : loop.pause())
 if (still) { loop.autoplay = false; loop.pause() }
-let was = false
-$('#watch').addEventListener('click', () => { was = !loop.paused; loop.pause(); film.showModal(); $('video', film).play().catch(() => {}) })
-film.addEventListener('close', () => { $('video', film).pause(); if (was) loop.play().catch(() => {}) })
 
 // Copy buttons
 for (const b of all('[data-copy]')) {

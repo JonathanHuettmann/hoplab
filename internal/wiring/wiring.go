@@ -18,6 +18,9 @@ import (
 	"github.com/JonathanHuettmann/hoplab/parts"
 )
 
+// Cameras is the uid of the two cameras in the camera ring. They share their outputs.
+const Cameras = "cam"
+
 // Placed is a module in the payload bay. UID tells two modules of the same kind apart.
 type Placed struct {
 	UID      string            `json:"uid"`

@@ -19,6 +19,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/JonathanHuettmann/hoplab/parts"
+	"github.com/JonathanHuettmann/hoplab/rockets"
 )
 
 // Store keeps the projects of a team. Every project is a folder with one file per version, so nothing gets lost when
@@ -336,6 +339,43 @@ func (s *Server) projects(mux *http.ServeMux) {
 			return
 		}
 		reply(w, map[string]any{"saved": v, "history": history})
+	})
+	mux.HandleFunc("GET /api/rockets", func(w http.ResponseWriter, r *http.Request) {
+		list, err := rockets.All()
+		if err != nil {
+			problem(w, 500, err)
+			return
+		}
+		type entry struct {
+			rockets.Rocket
+			Apogee float64 `json:"apogee"` // m, calculated
+			Mass   float64 `json:"mass"`   // g
+			Motor  string  `json:"motor"`
+			Issues int     `json:"issues"` // things to watch out for
+		}
+		out := []entry{}
+		for _, x := range list {
+			p := parse(x.Project)
+			rep, _ := p.plan(false)
+			e := entry{Rocket: x, Apogee: rep.Apogee, Mass: rep.Mass}
+			for _, i := range rep.Issues {
+				if i.Level == "warning" {
+					e.Issues++
+				}
+			}
+			all, _ := parts.Load(parts.Dir())
+			if m := parts.Find(all, parts.SolidMotor, p.Rocket.Motor); m != nil {
+				e.Motor = m.Name.EN
+				if n := p.Rocket.Count * max(1, p.Rocket.Stages); n > 1 {
+					e.Motor = fmt.Sprintf("%d x %s", n, e.Motor)
+				}
+			}
+			if rep.Engine != nil {
+				e.Motor = "hybrid"
+			}
+			out = append(out, e)
+		}
+		reply(w, out)
 	})
 	// Keeps the project as it is now as a version
 	mux.HandleFunc("POST /api/projects/save", func(w http.ResponseWriter, r *http.Request) {

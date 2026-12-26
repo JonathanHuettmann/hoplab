@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { HopPart, Info, Placed, Plan, Project, Setting } from './api'
 import { phaseName, useLang } from './lang'
 import { About, PartPicker } from './PartPicker'
-import { eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, moduleName, variant } from './project'
+import { CAMERA, CAMERAS, eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, moduleName, variant, AWAY, towerOf } from './project'
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
 import { Choice, Panel, Slider } from './ui'
 
@@ -29,21 +29,11 @@ function SettingField({ uid, s, value, set }: { uid: string; s: Setting; value: 
   return <Num id={id} label={L(s.name)} unit={s.unit} min={s.min} max={s.max} step={s.step || 1} value={Number(value)} onChange={set} />
 }
 
-function ModuleSettings({ project, change, part, placed, index, removed }: { project: Project; change: (p: Partial<Project>) => void; part: HopPart; placed: Placed; index: number; removed: () => void }) {
-  const { L, N } = useLang()
-  const set = (p: Partial<Placed>) => change({ payload: project.payload.map((m, i) => (i === index ? { ...m, ...p } : m)) })
-  const wire = (wiring: Project['wiring']) => change({ wiring })
-  return <>
-    <About part={part} />
-    <label className="field" htmlFor="mod-name">{L('Name', 'Name')}<input id="mod-name" value={placed.name ?? ''} maxLength={30} placeholder={L(part.name)} onChange={e => set({ name: e.target.value || undefined })} /></label>
-    <Num id="mod-mass" label={L('Gewogene Masse', 'Weighed mass')} unit="g" min={0.1} max={1000} step={1} value={placed.mass ?? part.mass} onChange={v => set({ mass: v === part.mass ? undefined : v })} />
-
-    {part.settings.length > 0 && <section><h3>{L('Einstellungen', 'Settings')}</h3>
-      {part.settings.map(s => <SettingField key={s.id} uid={placed.uid} s={s} value={placed.settings?.[s.id] ?? s.default} set={v => set({ settings: { ...placed.settings, [s.id]: v } })} />)}
-      <p className="quiet">{L('Die Rakete schickt sie vor dem Start an das Modul.', 'The rocket sends them to the module before launch.')}</p></section>}
-
-    {part.outputs.map(o => {
-      const key = placed.uid + '.' + o.id, { rules, other } = rulesOf(project.wiring, key)
+/** When the rocket switches the outputs of a module, or of the cameras. */
+function Rules({ project, change, part, uid }: { project: Project; change: (p: Partial<Project>) => void; part: HopPart; uid: string }) {
+  const { L } = useLang(), wire = (wiring: Project['wiring']) => change({ wiring })
+  return <>{part.outputs.map(o => {
+      const key = uid + '.' + o.id, { rules, other } = rulesOf(project.wiring, key)
       return <section key={o.id}><h3>{L(o.name)}</h3>
         {rules.map(r => <div className="rule" key={r.id}>
           <select aria-label={L('Wann', 'When')} value={r.phase} onChange={e => wire(changeRule(project.wiring, r, { phase: e.target.value }))}>{EVENTS.filter(p => p === r.phase || eventsOf(project.rocket).includes(p)).map(p => <option key={p} value={p}>{L(phaseName(p, variant(project.rocket)))}</option>)}</select>
@@ -55,7 +45,22 @@ function ModuleSettings({ project, change, part, placed, index, removed }: { pro
         {other > 0 && <p className="quiet">{L('Weitere Regeln unter ', 'More rules in ')}<a href="#wire">{L('Verschalten', 'Wire')}</a>: {other}</p>}
         <button onClick={() => wire(addRule(project.wiring, key))}>{L('Regel hinzufügen', 'Add a rule')}</button>
       </section>
-    })}
+    })}</>
+}
+
+function ModuleSettings({ project, change, part, placed, index, removed }: { project: Project; change: (p: Partial<Project>) => void; part: HopPart; placed: Placed; index: number; removed: () => void }) {
+  const { L, N } = useLang()
+  const set = (p: Partial<Placed>) => change({ payload: project.payload.map((m, i) => (i === index ? { ...m, ...p } : m)) })
+  return <>
+    <About part={part} />
+    <label className="field" htmlFor="mod-name">{L('Name', 'Name')}<input id="mod-name" value={placed.name ?? ''} maxLength={30} placeholder={L(part.name)} onChange={e => set({ name: e.target.value || undefined })} /></label>
+    <Num id="mod-mass" label={L('Gewogene Masse', 'Weighed mass')} unit="g" min={0.1} max={1000} step={1} value={placed.mass ?? part.mass} onChange={v => set({ mass: v === part.mass ? undefined : v })} />
+
+    {part.settings.length > 0 && <section><h3>{L('Einstellungen', 'Settings')}</h3>
+      {part.settings.map(s => <SettingField key={s.id} uid={placed.uid} s={s} value={placed.settings?.[s.id] ?? s.default} set={v => set({ settings: { ...placed.settings, [s.id]: v } })} />)}
+      <p className="quiet">{L('Die Rakete schickt sie vor dem Start an das Modul.', 'The rocket sends them to the module before launch.')}</p></section>}
+
+    <Rules {...{ project, change, part }} uid={placed.uid} />
 
     {part.signals.length > 0 && <section><h3>{L('Messwerte', 'Values')}</h3>
       {part.signals.map(s => {
@@ -91,7 +96,7 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
   }
   const lines = plan?.report.parts.filter(p => p.place === selected) ?? []
   const contents = lines.length > 0 && <table className="parts"><tbody>{lines.map((p, i) => <tr key={i}><td>{L(p.name)}</td><td>{N(p.mass)} g</td></tr>)}</tbody></table>
-  const fixed = <p className="quiet">{L('Dieses Teil ist bei der ersten Rakete noch fest vorgegeben.', 'This part is still fixed for the first rocket.')}</p>
+  const fixed = <p className="quiet">{L('In dieser Bauart fest vorgegeben, noch nicht austauschbar.', 'Fixed in this airframe, not exchangeable yet.')}</p>
   const panel = (title: string, children: ReactNode) => <Panel key={selected} title={title} className="right">{children}</Panel>
 
   const index = project.payload.findIndex(p => 'm:' + p.uid === selected)
@@ -114,6 +119,26 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
       return panel(L('Heckflossen', 'Tail fins'), <>
       <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
       <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 17 g.', 'They keep the rocket straight in wind and weigh 17 g.')}</p></>)
+    case 'cameras': {
+      const all = info.parts.filter(p => p.kind === 'payload' && p.category === 'camera'), on = !!c.camera, inner = high ? 46 : 32
+      const why = (p: HopPart) => !p.camera ? L('Maße unbekannt', 'Size unknown') : p.camera.height > 21.5 || Math.hypot(p.camera.width / 2, p.camera.depth + 1) > inner ? L('Zu groß für den Ring', 'Too large for the ring') : ''
+      const out = removeModule({ ...project, payload: [] }, CAMERAS).wiring
+      return panel(L('Kameras', 'Cameras'), <>
+        <label className="switch"><input type="checkbox" checked={on} onChange={e => change({ rocket: { ...c, camera: e.target.checked ? CAMERA : undefined }, ...(!e.target.checked && { wiring: out }) })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
+        <p>{L('Zwei Kameras in einem Ring hinter der Spitze. Eine schaut zum Horizont, die andere über einen Spiegel am Rumpf hinunter: auf Propeller, Boden', 'Two cameras in a ring behind the nose. One looks to the horizon, the other through a mirror down along the body: at propellers, ground')}{high ? L(' und den Auswurf des Satelliten.', ' and the release of the satellite.') : L(' und Landung.', ' and landing.')}</p>
+        {on && <>{contents}<PartPicker id="camera" label={L('Kamera', 'Camera')} parts={all} value={kit.camera} missing={c.camera ?? ''} onPick={camera => set({ camera })} figures={p => `2 × ${N(p.mass)} g${p.camera ? `, ${N(p.camera.width)} × ${N(p.camera.height)} × ${N(p.camera.depth)} mm` : ''}`} clash={why} />
+          <About part={kit.camera} />{kit.camera && <Rules {...{ project, change }} part={kit.camera} uid={CAMERAS} />}</>}</>)
+    }
+    case 'pad': {
+      const { rail } = towerOf(c)
+      return panel(L('Startturm', 'Launch tower'), <>
+        <p>{L('Eine Schiene führt die Rakete, bis sie schnell genug ist, um sich mit den Flossen selbst gerade zu halten.', 'A rail guides the rocket until it is fast enough for the fins to keep it straight.')}</p>
+        <Slider id="rail" label={L('Führungslänge', 'Guided length')} min={1} max={6} step={0.1} value={rail} show={`${N(rail, 1)} m`} onChange={rail => set({ rail })} />
+        {plan?.report.high && <table className="parts"><tbody><tr><td>{L('Geschwindigkeit am Schienenende', 'Speed when leaving the rail')}</td><td>{N(plan.report.high.railSpeed)} m/s</td></tr></tbody></table>}
+        <Num id="toward" label={L('Landepunkt, Richtung', 'Landing point, bearing')} unit="°" step={5} min={0} max={359} value={c.toward ?? 0} onChange={toward => set({ toward })} />
+        <p>{L(`Die Rakete landet ${AWAY} m neben dem Turm, 0° ist Norden. Wähle die Seite, auf der niemand steht.`, `The rocket lands ${AWAY} m beside the tower, 0° is north. Choose the side where nobody stands.`)}</p>
+        <p className="quiet">{L('Aus Veranstaltungstraverse. Maße, Teile und Standsicherheit: ', 'Made of stage truss. Sizes, parts and stability: ')}<a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/launch-tower.md" target="_blank" rel="noreferrer">launch-tower.md</a></p></>)
+    }
     case 'parachute': return panel(L('Notfallschirm', 'Emergency parachute'), <><p>{L('Öffnet sich von selbst, wenn die Rakete die Kontrolle verliert.', 'Opens by itself if the rocket loses control.')}</p>{contents}{fixed}</>)
     case 'engine': {
       const e = plan?.report.engine

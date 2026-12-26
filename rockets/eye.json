@@ -1,0 +1,92 @@
+{
+  "format": "hoplab-rocket/0.1",
+  "id": "eye",
+  "license": "CC0-1.0",
+  "name": {
+    "en": "Eye in the sky",
+    "de": "Himmelsauge"
+  },
+  "about": {
+    "en": "Films the whole flight and the landing.",
+    "de": "Filmt den ganzen Flug und die Landung."
+  },
+  "purpose": [
+    "film"
+  ],
+  "tested": {
+    "flights": 40,
+    "landed": 40,
+    "wind": 4,
+    "height": [
+      50,
+      58,
+      65
+    ]
+  },
+  "project": {
+    "name": "Eye in the sky",
+    "rocket": {
+      "motor": "e20",
+      "count": 1,
+      "fins": true,
+      "assist": 1.3,
+      "camera": "camera-xiao-sense"
+    },
+    "payload": [],
+    "wiring": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "phase",
+          "phase": "BOOST",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "n2",
+          "type": "record",
+          "mode": "start",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "id": "n3",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "on",
+          "x": 400,
+          "y": 130
+        },
+        {
+          "id": "n4",
+          "type": "phase",
+          "phase": "DONE",
+          "x": 40,
+          "y": 300
+        },
+        {
+          "id": "n5",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "off",
+          "x": 400,
+          "y": 300
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n1",
+          "to": "n3"
+        },
+        {
+          "from": "n4",
+          "to": "n5"
+        }
+      ]
+    }
+  }
+}

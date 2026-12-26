@@ -40,8 +40,11 @@ export async function mount(box: HTMLElement, o: { labels: HTMLElement[]; picked
   }
 
   // From the nose down. The last number says when a part starts to move, 0 to 1
-  printed(item('nose', 412, 0.0), 'nose', paint.red)
-  const gps = item('nose', 351, 0.06); printed(gps, 'gps-plate', paint.print); block(gps, 25, 25, 789, 797, paint.white()); block(gps, 18, 18, 797, 798.5, paint.metal())
+  printed(item('nose', 444, 0.0), 'nose', paint.red)
+  const gps = item('nose', 386, 0.04); printed(gps, 'gps-plate', paint.print); block(gps, 25, 25, 823, 831, paint.white()); block(gps, 18, 18, 831, 832.5, paint.metal())
+  const ring = item('cameras', 358, 0.07); printed(ring, 'camera-ring', paint.white); printed(ring, 'camera-hood', paint.carbon); printed(ring, 'mirror-hood', paint.carbon)
+  const eyes = item('cameras', 326, 0.09); printed(eyes, 'camera-tray', paint.print)
+  for (const s of [1, -1]) { const a = Math.PI / 4, d = 24 * s, o = block(eyes, 15, 17.8, 791, 812, paint.board(), Math.cos(a) * d, -Math.sin(a) * d); o.rotation.y = a; const l = cyl(eyes, 4.2, -3, 3, paint.carbon()); l.rotation.set(0, a, Math.PI / 2); l.position.set(Math.cos(a) * 33.5 * s * U, y(801), -Math.sin(a) * 33.5 * s * U) }
   printed(item('bay', 306, 0.1), 'bay', paint.amber)
   for (const [n, h, c, up] of [[0, 25, RED, 214], [1, 16, 0x2f7de0, 240]]) {
     const m = item('modules', up, 0.16), z = n ? 724 : 699, p = head.parts.find(p => p.id === 'module-plate')!
@@ -107,9 +110,9 @@ export async function mount(box: HTMLElement, o: { labels: HTMLElement[]; picked
       i.spin.rotation.y = roll
       i.props?.forEach((q, n) => { q.rotation.y += (n % 2 ? 1 : -1) * dt * (0.6 + 9 * (1 - t)) })
     }
-    // Fit what is there: 91 cm together, about 165 cm apart
-    const long = (940 + 760 * ease(t)) * U, across = (lying ? 600 : 620) * U, tan = Math.tan((camera.fov * Math.PI) / 360), [w, h] = lying ? [long, across] : [across, long]
-    const far = Math.max(h / 2 / tan, w / 2 / tan / camera.aspect) + 3, mid = (5 + 41 * ease(t)) * U
+    // Fit what is there: 94 cm together, about 172 cm apart
+    const long = (975 + 790 * ease(t)) * U, across = (lying ? 600 : 620) * U, tan = Math.tan((camera.fov * Math.PI) / 360), [w, h] = lying ? [long, across] : [across, long]
+    const far = Math.max(h / 2 / tan, w / 2 / tan / camera.aspect) + 3, mid = (22 + 55 * ease(t)) * U
     camera.position.set(lying ? -mid : 0, lying ? 0 : mid, far); camera.lookAt(lying ? -mid : 0, lying ? 0 : mid, 0)
     renderer.render(scene, camera)
     // Labels follow their part

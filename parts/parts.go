@@ -116,12 +116,13 @@ type Part struct {
 	Price   *Price      `json:"price,omitempty"`
 
 	// payload
-	Connection string    `json:"connection,omitempty"` // none, switch or serial
-	Category   string    `json:"category,omitempty"`   // see categories
-	Outputs    []Output  `json:"outputs"`
-	Signals    []Signal  `json:"signals"`
-	Settings   []Setting `json:"settings"`
-	Driver     string    `json:"driver,omitempty"` // read by the sensor board that comes with HopLab, see Drivers
+	Connection string         `json:"connection,omitempty"` // none, switch or serial
+	Category   string         `json:"category,omitempty"`   // see categories
+	Outputs    []Output       `json:"outputs"`
+	Signals    []Signal       `json:"signals"`
+	Settings   []Setting      `json:"settings"`
+	Camera     *rocket.Camera `json:"camera,omitempty"` // dimensions, lets it go into the camera ring
+	Driver     string         `json:"driver,omitempty"` // read by the sensor board that comes with HopLab, see Drivers
 
 	// solid-motor
 	Curve string        `json:"curve,omitempty"`
@@ -289,6 +290,12 @@ func (p *Part) checkPayload() error {
 	case len(p.Settings) > 0 && p.Connection != "serial":
 		return errors.New("settings need the connection serial")
 	}
+	if c := p.Camera; c != nil {
+		if p.Category != "camera" || c.Width <= 0 || c.Height <= 0 || c.Depth <= 0 || c.Width > 200 || c.Height > 200 || c.Depth > 200 {
+			return errors.New("camera needs width, height and depth in mm, and the category camera")
+		}
+		c.Name, c.Mass = p.Name, p.Mass
+	}
 	if _, known := Drivers[p.Driver]; p.Driver != "" && (!known || p.Connection != "serial") {
 		return fmt.Errorf("driver %q: the sensor board does not know it, or connection is not serial", p.Driver)
 	}
@@ -440,6 +447,9 @@ func Kit(list []Part, c rocket.Config) (k rocket.Kit) {
 	}
 	if p := Find(list, Drive, or(c.Drive, rocket.StandardDrive)); p != nil {
 		k.Drive = p.Drive
+	}
+	if p := Find(list, Payload, c.Camera); c.Camera != "" && p != nil {
+		k.Camera = p.Camera
 	}
 	if p := Find(list, Legs, or(c.Legs, rocket.StandardLegs)); p != nil {
 		k.Legs = p.Legs

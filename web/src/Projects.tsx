@@ -9,10 +9,10 @@ const WHO = 'hoplab-who'
 export const who = () => localStorage.getItem(WHO) ?? ''
 export const setWho = (n: string) => { try { localStorage.setItem(WHO, n) } catch { /* private mode */ } }
 
-export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Dialog({ title, close, children, wide }: { title: string; close: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), { L } = useLang()
   useEffect(() => { box.current?.showModal() }, [])
-  return <dialog ref={box} aria-label={title} onClose={close} onClick={e => { if (e.target === box.current) box.current?.close() }}>
+  return <dialog ref={box} className={wide ? 'wide' : undefined} aria-label={title} onClose={close} onClick={e => { if (e.target === box.current) box.current?.close() }}>
     <div className="dialog"><header><h2>{title}</h2><button className="icon" onClick={() => box.current?.close()} aria-label={L('Schließen', 'Close')}>×</button></header>{children}</div>
   </dialog>
 }

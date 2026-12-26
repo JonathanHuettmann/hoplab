@@ -18,8 +18,11 @@ assert(param:add_param(72, 6, "FLIP", 130))     -- height at which the rocket st
 assert(param:add_param(72, 7, "PHASE", 0))      -- read by the payload script
 assert(param:add_param(72, 8, "CARGO", 0))      -- 1: a satellite is on board
 assert(param:add_param(72, 9, "AUTO", 0))       -- 1: launch without command (batch simulation)
+assert(param:add_param(72, 10, "NORTH", 0))    -- landing point, m from the launch point, where the tower stands
+assert(param:add_param(72, 11, "EAST", 0))
 local function P(n) return Parameter("HOP_" .. n) end
 local WEIGHT, HEAVY, BRAKE, MARGIN, OPEN, FLIP, PHASE, CARGO, AUTO = P("WEIGHT"), P("HEAVY"), P("BRAKE"), P("MARGIN"), P("OPEN"), P("FLIP"), P("PHASE"), P("CARGO"), P("AUTO")
+local NORTH, EAST = P("NORTH"), P("EAST")
 local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, UNFOLD = 14, RELEASE = 15, FLIP = 16 }
@@ -118,6 +121,7 @@ local function step()
     return
   end
   local h, sink = -pos:z(), v:z()
+  pos:x(pos:x() - NORTH:get()); pos:y(pos:y() - EAST:get())      -- from here on: position beside the landing point
   -- A kilometre up and down leaves the height a metre or two off. Near the ground the range sensor knows better.
   if (phase == "BRAKE" or phase == "LAND") and h < 12 and tilt < 30 and rangefinder:has_data_orient(25) then
     local r = rangefinder:distance_orient(25) * up - 0.1
@@ -177,12 +181,12 @@ local function step()
     lean = math.max(0, lean - 60 * dt)
     attitude(clamp(1.15 + 0.08 * sink, 0.9, 1.5), -lean, yaw0)
     local side = math.sqrt(v:x() ^ 2 + v:y() ^ 2)
-    if lean == 0 and ((tilt < 25 and side < 6 and now() - standing > 1.5) or now() - standing > 5) then nose = yaw0; aim = nose; ix, iy = 0, 0; enter("FALL") end
+    if lean == 0 and ((tilt < 25 and side < 6 and now() - standing > 1.5) or now() - standing > 14) then nose = yaw0; aim = nose; ix, iy = 0, 0; enter("FALL") end
   elseif phase == "FALL" then
     -- Lie across the air: the body brakes, the propellers only steer and push towards the launch point.
     local ex, ey = -pos:x(), -pos:y()
     local far = math.sqrt(ex * ex + ey * ey)
-    local fast = math.min(9, 0.12 * far) / math.max(far, 0.1)
+    local fast = math.min(6, 0.12 * far) / math.max(far, 0.1)
     local dx, dy = ex * fast - v:x(), ey * fast - v:y()
     ix, iy = clamp(ix + 0.08 * dx * dt, -3, 3), clamp(iy + 0.08 * dy * dt, -3, 3)
     local ax, ay = 0.7 * dx + ix, 0.7 * dy + iy                     -- wanted acceleration
@@ -199,10 +203,14 @@ local function step()
     local push = clamp(f / G, 0.25, 0.8)
     -- Too fast forwards the fins would pull the nose down into a dive: lean back early, with more thrust to steer with
     local along = v:x() * math.cos(math.rad(nose)) + v:y() * math.sin(math.rad(nose))
-    local dive = math.max(0, along - 13) * 0.6 + math.max(0, tilt - lean - 6) * 0.4
+    local dive = math.max(0, along - 10) * 0.6 + math.max(0, tilt - lean - 6) * 0.4
     if dive > 0 then push = math.max(push, 0.5) end
+    -- The nose drops further than wanted: more thrust gives the propellers more to steer with. Still falling nose first? Stand up again.
+    local drop = tilt - lean - 8
+    if drop > 0 then push = math.max(push, math.min(1.4, 0.5 + 0.03 * drop)) end
+    if (along > 17 and drop > 6 or tilt > 122) and h > 260 then yaw0 = nose; standing = now(); enter("UNFOLD") return end
     local back = math.min(12, math.max(0.5, push * G - f + BACK) + dive)
-    lean = lean + clamp(math.deg(math.atan(G, back)) - lean, -30 * dt, 45 * dt)
+    lean = lean + clamp((drop > 12 and 25 or math.deg(math.atan(G, back))) - lean, -30 * dt, 45 * dt)
     attitude(push, -lean, nose)
     if h < FLIP:get() or abort and h < 300 then enter("FLIP") end
   elseif phase == "FLIP" then

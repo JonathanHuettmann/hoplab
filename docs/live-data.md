@@ -14,6 +14,8 @@ It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink wo
 With a stand-in for the ESP32 also 30 % lost packets, a restart of the flight controller and HopLab disconnecting in the middle of the flight; the rocket landed every time.
 A real flight controller, the range outdoors, USB and serial radios are untested.
 
+For more range the body tube itself becomes the antenna: see [antenna](antenna.md).
+
 ## Set up the ESP32
 
 1. **Board:** DroneBridge recommends the ESP32-C6 and sells tested boards. Other boards work too but are not supported by the project.

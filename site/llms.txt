@@ -7,9 +7,11 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 ## Facts
 
 - Design a rocket in 3D, wire its payload like building blocks, fly test flights with the original ArduPilot software, export STL files, a shopping list and building steps, watch live data
-- Standard rocket: 91 cm high, 70 mm wide, 1.07 kg, 100 g payload. Simulated median height 33 m on one Klima D9-P motor, 160 m on two pairs that fire one after the other
+- Standard rocket: 94 cm high, 70 mm wide, 1.09 kg, 100 g payload, two cameras behind the nose (one looks down through a mirror). Simulated median height 33 m on one Klima D9-P motor, 160 m on two pairs that fire one after the other
 - 100 of 100 simulated flights land with wind up to 6 m/s. If a propeller fails, a parachute opens
-- Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated. In the source code, part of the next release
+- Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated
+- Kilometre rocket: 1.9 m high, releases a can satellite near 1 km, falls in a controlled way and lands on its propellers. Simulated only, needs a licensed motor and a launch tower
+- One shared project for a team in the local network: design, launch pad, countdown and test results are the same on every computer
 - Sensor lab without a rocket: a board for about 10 dollars reads 50 types of sensors, live curves, recording, CSV export
 - Research: a throttled, steerable hybrid engine that lands a 5 kg rocket without propellers. Concept and simulation only
 - Licences: software GPL 3.0 or later, hardware CERN-OHL-S 2.0, documentation CC BY 4.0, parts library CC0
@@ -34,6 +36,9 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - [Contributing](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/CONTRIBUTING.md): first tasks, how to build and test
 - [Roadmap](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/ROADMAP.md): the common goal (an open, scalable rocket that takes payloads high, lands by itself and flies again), next steps, where help is wanted
 - [Part format](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part-format.md): open format for rocket parts, with a [JSON schema](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/part.schema.json)
+- [Ready-made rockets](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ready-made-rockets.md): designs by purpose and height, each flown 40 times in simulation
+- [Kilometre rocket](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/kilometre-rocket.md) and its [launch tower](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/launch-tower.md)
+- [Cameras](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/cameras.md) and [antenna](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/antenna.md)
 - [Satellites](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/satellites.md): what fits into the bay
 - [Measure](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/measure.md): sensor lab and file format
 - [Sensor board](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/sensor-board.md): supported sensors

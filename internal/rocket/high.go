@@ -24,8 +24,9 @@ const (
 	HighHinge       = 330.0  // of the legs
 	HighMountLength = 510.0
 	HighMountWidth  = 54.0
-	HighRail        = 3.0  // m, launch rail
-	HighFinArea     = .010 // m², two opposite fins
+	HighRail        = 2.2  // m, guided length of the launch tower unless the project says otherwise: 4 m of truss, see docs/launch-tower.md
+	Carriage        = .5   // kg, holds the rocket on the tower, moves with it and stays there
+	HighFinArea     = .013 // m², two opposite fins
 	HighOpenAt      = 14.0 // m/s, climb speed at which the satellite goes out, the arms open right after
 	HighFlipAt      = 130. // m, height at which it stands up
 
@@ -57,6 +58,8 @@ type HighReport struct {
 	Start Balance `json:"-"` // lift-off
 	Burnt Balance `json:"-"` // motor empty
 	Empty Balance `json:"-"` // satellite gone
+	Top   float64 `json:"-"` // m above ground, tip of the nose
+	Extra float64 `json:"-"` // m², drag area of the camera hoods
 	BayZ  float64 `json:"-"` // m above ground, middle of the satellite
 }
 
@@ -102,13 +105,19 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 		{Text{"Nose cone", "Spitze"}, 130, HighNose + 110, .25, "body"}, {Text{"Body tube", "Rumpfrohr"}, 430, 900, 1.45, "body"},
 		{Text{"Motor mount and frames", "Motorhalterung und Spanten"}, 210, 480, .6, "body"}, {Text{"Screws and glue", "Schrauben und Kleber"}, 60, 800, .9, "body"},
 		{Text{"Emergency parachute", "Notfallschirm"}, 170, 1330, .16, "parachute"}, {Text{"Release servo and piston", "Auswurf mit Servo und Kolben"}, 40, 1230, .04, "parachute"},
-		{Text{"GPS and radio", "GPS und Funk"}, 45, HighNose + 60, .04, "electronics"}, {Text{"Flight controller and backup altimeter", "Flugregler und Reserve-Höhenmesser"}, 45, 860, .04, "electronics"},
-		{Text{"Motor controller", "Motorregler"}, 25, 930, .02, "electronics"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 90, 950, .6, "electronics"},
-		{pack.Name, pack.Mass, 1130, pack.Height / 1000, "battery"},
+		{Text{"GPS and radio", "GPS und Funk"}, 45, HighNose + 60, .04, "electronics"}, {Text{"Flight controller and backup altimeter", "Flugregler und Reserve-Höhenmesser"}, 45, 1130, .04, "electronics"},
+		{Text{"Motor controller", "Motorregler"}, 25, 1090, .02, "electronics"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 90, 950, .6, "electronics"},
+		{pack.Name, pack.Mass, 800, pack.Height / 1000, "battery"},
 		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, HighArms + 100, .06, "propellers"}, {Text{"4 folding arms", "4 klappbare Ausleger"}, 190, HighArms + 40, .1, "propellers"},
 		{Text{"Payload bay with side hatch", "Nutzlastfach mit Seitenklappe"}, 150, HighBayFloor + 80, .16, "bay"},
 		{Text{"4 tail fins", "4 Heckflossen"}, 110, 245, .14, "fins"}, leg, {Text{"Range sensor", "Abstandssensor"}, 5, 170, 0, "electronics"},
 	}
+	top, extra := HighTop, 0.
+	if c.Camera != "" {
+		top, extra = HighTop+CameraRing, CameraDrag
+	}
+	h.Top, h.Extra = top/1000, extra
+	r.addCameras(c, k.Camera, HighBayFloor+HighBayHeight+10, HighDiameter/2-2, highRingMass)
 	z := HighBayFloor
 	var out []Part             // everything but the satellite
 	satellites, stays := 0, 0. // g on board until the landing
@@ -148,14 +157,15 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 	if !h.Folding {
 		open = 1
 	}
-	r.Apogee, r.TopSpeed, h.RailSpeed = climbHigh(m, h.Start.Mass, open)
-	area := HighAcross*(HighTop-NozzleHeight*1000-120)/1000 + .03
+	rail, _ := c.Tower()
+	r.Apogee, r.TopSpeed, h.RailSpeed = climbHigh(m, h.Start.Mass, open, extra, rail)
+	area := HighAcross*(top-NozzleHeight*1000-120)/1000 + .03
 	// The propellers carry a part of the weight: the simulated flights fall at two thirds of the speed without them
 	h.Fall = .66 * math.Sqrt(2*h.Empty.Mass*G/(Rho*area))
 	h.FallTime = math.Max(0, r.Apogee-HighFlipAt) / h.Fall
 	h.Energy = r.HoverPower * (.25*h.FallTime + 35) / 3600
 	nose, fins := 2*math.Pi/4*.098*.098, 3.5*HighFinArea
-	pressure := (nose*(HighTop/1000-.14) + fins*.245) / (nose + fins)
+	pressure := (nose*(top/1000-.14) + fins*.245) / (nose + fins)
 	h.Margin = (h.Start.CG - pressure) / (HighDiameter / 1000)
 	r.Gain[0] = h.Empty.Pitch / standardPitch * (.108 * 1.1 * G) / (r.Drive.Radius * r.Drive.Thrust)
 	r.Gain[1] = h.Empty.Roll / standardRoll * (.129 * 1.1 * G) / (r.Drive.Diameter * r.Drive.Thrust)
@@ -205,20 +215,23 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 }
 
 // climbHigh integrates a vertical flight on the solid motor alone.
-func climbHigh(m Motor, kg, legs float64) (h, vmax, rail float64) {
+func climbHigh(m Motor, kg, legs, extra, guided float64) (h, vmax, rail float64) {
 	const dt = .002
 	v, burnt, total := 0., 0., m.Impulse()
 	for t := 0.; t < 60; t += dt {
 		f := m.Thrust(t)
 		burnt += f * dt
 		mass := kg - m.Propellant/1000*math.Min(1, burnt/total)
-		v += ((f-.5*Air(h)*HighDrag(0, legs)*v*math.Abs(v))/mass - G) * dt
+		if h < guided {
+			mass += Carriage
+		}
+		v += ((f-.5*Air(h)*(HighDrag(0, legs)+extra)*v*math.Abs(v))/mass - G) * dt
 		if h <= 0 && v < 0 {
 			v = 0
 		}
 		h += v * dt
 		vmax = math.Max(vmax, v)
-		if h < HighRail {
+		if h < guided {
 			rail = v
 		}
 		if t > m.BurnTime() && v <= 0 {

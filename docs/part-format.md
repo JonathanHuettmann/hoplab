@@ -76,6 +76,8 @@ The rocket sends them to the part as text lines, for example `interval=0.5` or `
 
 Is it a sensor that the [sensor board](sensor-board.md) knows? Then add its `driver`, for example `"driver": "sht4x"`, use the names of its values for `signals`, and you need no program at all. HopLab puts the driver in front of names and settings: `sht4x.temp=21.35`, `sht4x.interval=0.5`.
 
+A camera (`category: camera`) goes into the camera ring behind the nose if it states its size in mm: `"camera": {"width": 17.8, "height": 21, "depth": 15}`, with `depth` along the view. See [cameras](cameras.md).
+
 Outputs and signals appear in Wire. The part sends signals as text lines with 115200 baud, for example `lux=812.5`. `sim` replaces the sensor in simulated flights.
 
 ## `solid-motor`

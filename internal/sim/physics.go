@@ -46,6 +46,10 @@ type Case struct {
 	LateFire   float64    // s, ignition delay
 	PropOut    float64    // s after ignition when propeller 1 fails, 0 = never
 	RangeStuck bool       // range sensor always reports 0.1 m
+	Hoods      bool       // cameras on both sides
+	Rail       float64    // m, guided length of the launch tower, 0: none
+	Lean       [2]float64 // rad, how far the tower is out of plumb
+	Land       [2]float64 // m north and east, where to land. Beside the tower if there is one
 	WeakPack   bool       // battery voltage and thrust 25 % low
 
 	// Only for the experiment with a throttled engine, see hybrid.go
@@ -69,7 +73,7 @@ func NewCase(c rocket.Config, r rocket.Report) Case {
 	if r.High != nil {
 		return highCase(c, r)
 	}
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -92,6 +96,10 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 		c.Thrust[i] = k * g(1, .02)
 	}
 	c.Spool, c.WashLoss, c.Solid = u(.03, .07), u(0, .3), g(1, .04)
+	if c.Rail > 0 { // set up with a spirit level
+		s := rand.New(rand.NewPCG(seed, 7))
+		c.Lean = [2]float64{s.NormFloat64() * .0087, s.NormFloat64() * .0087}
+	}
 	c.Tilt, c.Offset = [2]float64{g(0, .0087), g(0, .0087)}, [2]float64{g(0, .001), g(0, .001)}
 	if c.Hybrid != nil { // the engine varies too
 		h := *c.Hybrid
@@ -99,6 +107,7 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 		c.Hybrid = &h
 	}
 	if c.High != nil {
+		c.Tilt[0], c.Tilt[1] = c.Tilt[0]/2, c.Tilt[1]/2 // a motor five times as long, held at both ends, sits straighter
 		c.High = c.High.vary(rand.New(rand.NewPCG(seed, 6)))
 	}
 	return c
@@ -123,6 +132,7 @@ type body struct {
 	mass          float64
 	u, noise      [4]float64
 	gust          [2]float64
+	guided        bool // by the launch tower
 	contact       bool
 	amps, wattSec float64
 	chute         float64 // time of release, <0 before
@@ -144,6 +154,10 @@ func newBody(c Case) *body {
 	}
 	if c.High != nil {
 		b.high = &high{out: -1}
+	}
+	if b.guided = c.Rail > 0; b.guided {
+		x, y := c.Lean[0]/2, c.Lean[1]/2
+		b.q = [4]float64{math.Sqrt(1 - x*x - y*y), x, y, 0}
 	}
 	return b
 }
@@ -279,6 +293,9 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	size := c.size()
 	area := size * size
 	axial, across := b.drag()
+	if b.c.Hoods {
+		axial *= 1 + rocket.CameraDrag/axialArea
+	}
 	cd := .5 * rocket.Rho * sideArea * area * across * side
 	lift := rocket.Rho * math.Pi * .035 * .035 * area * math.Abs(va[2])
 	zl := .26 * size
@@ -365,16 +382,20 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		}
 	}
 
-	if b.high != nil && !b.high.left { // the launch rail
-		if b.high.left = b.height() > rocket.HighRail; !b.high.left {
-			F[0], F[1], M = 0, 0, vec{}
-		}
+	mass := b.mass
+	if b.guided = b.guided && b.height() < c.Rail; b.guided {
+		F[0], F[1], M = 0, 0, vec{}
+		mass += rocket.Carriage
 	}
 	for i := range b.acc {
-		b.acc[i] = F[i] / b.mass
+		b.acc[i] = F[i] / mass
 	}
 	aw := toWorld(&R, b.acc)
 	aw[2] += rocket.G
+	if b.guided { // only along the rail
+		along := aw[0]*R[0][2] + aw[1]*R[1][2] + aw[2]*R[2][2]
+		aw = vec{along * R[0][2], along * R[1][2], along * R[2][2]}
+	}
 	for i := range b.v {
 		b.v[i] += aw[i] * dt
 		b.p[i] += b.v[i] * dt

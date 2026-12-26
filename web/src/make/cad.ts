@@ -11,7 +11,7 @@ export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: fals
 export type Rocket = {
   motor: { diameter: number; length: number }; offsets: [number, number][]
   battery: { height: number; width: number; depth: number }
-  propeller: number; fins: boolean; tallBay?: boolean; legs: { radius: number; clearance: number; damping: number }
+  propeller: number; fins: boolean; tallBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
   modules: number[] // heights of modules that need a carrier plate
 }
 export type Name = { de: string; en: string }
@@ -19,12 +19,14 @@ export type Printed = {
   id: string; name: Name; count: number; note?: Name
   solid: Manifold // where the first one sits
   turn: [number, number, number] // degrees, to lie well on the print bed
+  spin?: number // degrees about z before that, for parts that point between two arms
   others: [number, number, number][] // rotation about z, shift in x (before turning) and in z of the further ones
   apart?: boolean // sits on a sloping strut, not placed in the model
 }
 export type Rod = { name: Name; count: number; length: number }
 
 export const HOLES = [15, 135, 255] // directions of the screws that hold the decks
+export const RING = 34 // height of the camera ring, as in internal/rocket/camera.go
 export const TALL = 40 // mm more in the bay for can satellites, as in internal/rocket
 const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
 
@@ -70,10 +72,34 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     for (let i = 0; i <= 40; i++) p.push([Math.max(0, Math.sqrt(rho * rho - ((len * i) / 40) ** 2) + rad - rho), (len * i) / 40])
     return C.evenOdd([p]).revolve(Q)
   }
-  const inBay = ro - BAY - g, E = r.tallBay ? TALL : 0 // everything above the bay moves up
-  add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)).translate(0, 0, E))
+  const inBay = ro - BAY - g, E = r.tallBay ? TALL : 0, F = E + (r.camera ? RING : 0) // everything above the bay moves up, the nose also by the camera ring
+  add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)).translate(0, 0, F))
   const plate = inBay - 1.2 - g
-  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(cyl(3, 700, 800, 0, 16, 3, 32)).subtract(radial(1.3, 784)).translate(0, 0, E))
+  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(cyl(3, 700, 800, 0, 16, 3, 32)).subtract(radial(1.3, 784)).translate(0, 0, F))
+  if (r.camera) cameras(r.camera)
+
+  /** Ring between bay and nose with two cameras of the same kind, back to back. One looks to the horizon, the other through a mirror down along the body. */
+  function cameras(c: { width: number; height: number; depth: number }) {
+    const z = 790 + E, HALF = 14.5, OUT = 20.5, WALL = 1.2, UP = 23, view = 45, play = 0.3 // the hoods cover z to z + UP
+    const face = Math.sqrt((ro - BAY - 0.8) ** 2 - (c.width / 2 + play) ** 2), w = c.width / 2 + play, back = face - c.depth - play
+    const window = box(ro - 6, ro + 2, -HALF + 2.5, HALF - 2.5, z + 2, z + UP - 1.5), both = (o: Manifold) => o.rotate(0, 0, view).add(o.rotate(0, 0, view + 180))
+    add('camera-ring', 'Camera ring', 'Kameraring', ring(ro, ro - BAY, z, z + RING).add(ring(inBay, inBay - 1.2, z - 12, z)).add(cyl(ro - 0.4, z, z + 3).subtract(cyl(inBay - 1.2, z - 1, z + 4, 0, 0, inBay + 0.2)))
+      .subtract(both(window)).subtract(radial(1.6, z - 6)).subtract(radial(1.6, z + RING - 6)))
+    // Tray: held by the three screws between bay and ring. A frame around each camera, slits for cable ties
+    const frame = box(back - 1.2, face, -w - 1.2, w + 1.2, z, z + 7).subtract(box(back, face + 5, -w, w, z - 1, z + 40)).subtract(box(back - 5, back + 1, -5, 5, z + 1.2, z + 40)).intersect(cyl(inBay - 1.6, z, z + 40))
+    const mid = (back + face) / 2, slits = M.union([-1, 1].map(s => box(mid - 2, mid + 2, s * (w + 2.6) - 0.8, s * (w + 2.6) + 0.8, 0, 1000)))
+    add('camera-tray', 'Camera tray', 'Kamerahalter', M.union([cyl(plate, z - 1, z + 0.2), domes(z - 10, z, HOLES, plate), both(frame)]).subtract(both(slits)).subtract(cyl(6, 0, 1000)).subtract(radial(1.3, z - 6)),
+      { note: { en: 'Both cameras stand in it back to back, a cable tie holds each.', de: 'Darin stehen beide Kameras Rücken an Rücken, je ein Kabelbinder hält sie.' } })
+    // Hoods: cheeks, a roof at 45 degrees and a flange that is glued on the ring
+    const side = C.evenOdd([[[ro - 6, z + UP], [ro, z + UP], [ro + OUT, z + UP - OUT], [ro + OUT, z], [ro - 6, z]]]).extrude(HALF * 2).rotate(90, 0, 0).translate(0, HALF, 0)
+    const inner = C.evenOdd([[[ro - 8, z + UP - WALL * 1.42], [ro - WALL * 0.42 + 0.4, z + UP - WALL * 1.42], [ro + OUT + 2, z + UP - OUT - 2 - WALL * 1.0], [ro + OUT + 2, z - 1], [ro - 8, z - 1]]]).extrude(HALF * 2 - WALL * 2).rotate(90, 0, 0).translate(0, HALF - WALL, 0)
+    const flange = ring(ro + g + 1.2, ro + g, z + 0.4, z + UP + 1).intersect(box(0, 60, -HALF - 5, HALF + 5, 0, 2000)).subtract(box(0, 60, -HALF + WALL, HALF - WALL, z - 1, z + UP - 2))
+    const hood = side.subtract(inner).add(flange).subtract(cyl(ro + g, z - 5, z + 60))
+    const glass = box(-9.5, 9.5, -9.5, 9.5, -6, 6).rotate(0, 45, 0).translate(ro + OUT / 2, 0, z + UP - OUT / 2)
+    const turn: [number, number, number] = [0, 135, 0]
+    add('camera-hood', 'Camera hood with window', 'Kamerahaube mit Fenster', hood.subtract(glass).rotate(0, 0, view), { turn, spin: -view, note: { en: 'Looks to the horizon. Glue a clear sheet of 25 x 25 mm behind the window.', de: 'Blick zum Horizont. Hinter das Fenster eine klare Scheibe mit 25 x 25 mm kleben.' } })
+    add('mirror-hood', 'Camera hood with mirror', 'Kamerahaube mit Spiegel', hood.rotate(0, 0, view + 180), { turn, spin: -view - 180, note: { en: 'Looks down along the body. Glue the mirror of 25 x 25 mm below the sloping roof, with its bright side to the camera.', de: 'Blick am Rumpf hinunter. Den Spiegel mit 25 x 25 mm unter das schräge Dach kleben, die spiegelnde Seite zur Kamera.' } })
+  }
 
   // Payload bay: a tube on a floor. The floor closes the body tube and is held by the release cord of the parachute
   add('bay', 'Payload bay', 'Nutzlastfach', ring(ro, ro - BAY, 694, 790 + E).subtract(radial(1.6, 784 + E)).subtract(radial(1.6, 696.5)))
@@ -182,7 +208,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
 
 /** Turned for printing, on the bed, centred. */
 export function forPrint(p: Printed): Manifold {
-  const o = p.solid.rotate(p.turn), { min, max } = o.boundingBox()
+  const o = p.solid.rotate(0, 0, p.spin ?? 0).rotate(p.turn), { min, max } = o.boundingBox()
   return o.translate(-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2])
 }
 

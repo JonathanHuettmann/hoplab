@@ -4,10 +4,13 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import type { HopPart, RocketConfig } from './api'
-import { HIGH, variant, type Kit } from './project'
+import { CAMERA_RING, HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
+import { cameraRing } from './cameraModel'
 import { highRocket, makeSatellite } from './highModel'
 import { offsets } from './make/cad'
+import { makeTower } from './towerModel'
+import { towerOf } from './project'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
 export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway: boolean; ids?: string[] }
@@ -15,14 +18,14 @@ export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway
 const R = 0.035, ORANGE = 0xfe3a04
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
 
-function label(text: string) {
-  const c = document.createElement('canvas')
-  c.width = 256; c.height = 96
+function label(text: string, height = 1.2, right = false) {
+  const c = document.createElement('canvas'), wide = Math.max(256, text.length * 38)
+  c.width = wide; c.height = 96
   const g = c.getContext('2d')!
-  g.font = '600 60px "Archivo Variable", sans-serif'; g.fillStyle = '#1b2a20'; g.textBaseline = 'middle'
-  g.fillText(text, 8, 50)
+  g.font = '600 60px "Archivo Variable", sans-serif'; g.fillStyle = '#23292c'; g.textBaseline = 'middle'; g.textAlign = right ? 'right' : 'left'
+  g.fillText(text, right ? wide - 8 : 8, 50)
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }))
-  s.scale.set(3.2, 1.2, 1); s.center.set(0, 0.5)
+  s.scale.set((height * wide) / 96, height, 1); s.center.set(right ? 1 : 0, 0.5)
   return s
 }
 
@@ -66,8 +69,8 @@ export class RocketScene {
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     host.appendChild(this.renderer.domElement)
     this.renderer.domElement.setAttribute('aria-hidden', 'true')
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4a4, 2.1))
-    const sun = new THREE.DirectionalLight(0xfff3df, 2.6)
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc2c7c6, 2.1))
+    const sun = new THREE.DirectionalLight(0xffffff, 2.4)
     sun.position.set(3, 5, 4); sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0005
     Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 60 })
@@ -75,7 +78,7 @@ export class RocketScene {
     this.sun = sun
     this.rocket.add(this.body, this.flame, this.chute)
     this.stand.visible = false
-    this.scene.add(this.rocket, this.stand, this.satellite)
+    this.scene.add(this.rocket, this.stand, this.satellite, this.pad)
     this.ground()
     this.makeFlame(); this.makeChute()
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
@@ -133,42 +136,38 @@ export class RocketScene {
   }
 
   private ground() {
+    const line = (color: string, opacity = 1) => new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity })
     if (!this.flying) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 96), mat('#ffffff', { roughness: 1 }))
+      // Measuring table, one square is 100 mm
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(4, 96), new THREE.ShadowMaterial({ opacity: 0.16 }))
       disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.607, 96), new THREE.MeshBasicMaterial({ color: ORANGE }))
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.001
-      this.scene.add(disc, ring)
+      const p: number[] = []
+      for (let i = -10; i <= 10; i++) p.push(i / 10, 0.001, -1, i / 10, 0.001, 1, -1, 0.001, i / 10, 1, 0.001, i / 10)
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
+      this.scene.add(disc, new THREE.LineSegments(g, line('#bcc4c7')), this.guides)
       return
     }
-    this.scene.fog = new THREE.Fog('#dfeef2', 60, 320)
-    const field = new THREE.Mesh(new THREE.CircleGeometry(400, 64), mat('#a9c17a', { roughness: 1 }))
-    field.rotation.x = -Math.PI / 2; field.receiveShadow = true
-    this.scene.add(field)
-    // Mown stripes give a sense of speed and drift
-    for (let i = -20; i < 20; i += 2) {
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(4, 160), mat('#9db76d', { roughness: 1 }))
-      s.rotation.x = -Math.PI / 2; s.position.set(i * 4, 0.004, 0); s.receiveShadow = true
-      this.scene.add(s)
+    this.scene.fog = new THREE.Fog('#e4e9eb', 90, 420)
+    // Flat layers on the ground are drawn in order and do not write depth, so they never flicker
+    const flat = (g: THREE.BufferGeometry, m: THREE.Material, order: number) => { const o = new THREE.Mesh(g, m); m.depthWrite = false; o.rotation.x = -Math.PI / 2; o.renderOrder = order; this.scene.add(o); return o }
+    flat(new THREE.CircleGeometry(600, 64), new THREE.MeshBasicMaterial({ color: '#d2d8da' }), -9)
+    // One square is 10 m: shows drift and speed
+    const grid = new THREE.GridHelper(400, 40, 0xa9b2b5, 0xb3bcbf)
+    grid.renderOrder = -8; (grid.material as THREE.Material).depthWrite = false; this.scene.add(grid)
+    flat(new THREE.CircleGeometry(1.5, 64), new THREE.MeshBasicMaterial({ color: '#eef1f2' }), -7)
+    flat(new THREE.CircleGeometry(6, 48), new THREE.ShadowMaterial({ opacity: 0.2 }), -5).receiveShadow = true
+    for (const [a, b, c] of [[0.96, 1, ORANGE], [4.97, 5.03, 0x7d878a], [9.95, 10.05, 0x7d878a], [24.9, 25.1, 0x7d878a], [49.8, 50.2, 0x7d878a]] as const) {
+      flat(new THREE.RingGeometry(a, b, 128), new THREE.MeshBasicMaterial({ color: c }), -6)
+      if (b > 5) { const m = label(Math.round(a) + ' m', b > 20 ? 1.6 : 0.5); m.position.set(b * 0.72, b > 20 ? 0.8 : 0.25, -b * 0.72); this.scene.add(m) }
     }
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), mat('#d9dcd6', { roughness: 1 }))
-    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.008; pad.receiveShadow = true
-    this.scene.add(pad)
-    for (const [a, b, c] of [[0.92, 1, ORANGE], [2.94, 3, 0xffffff]] as const) {
-      const r = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), new THREE.MeshBasicMaterial({ color: c }))
-      r.rotation.x = -Math.PI / 2; r.position.y = 0.012
-      this.scene.add(r)
-    }
-    // Height mast with a mark every 10 m, above 100 m every 50 m
-    const mast = new THREE.Group()
-    mast.position.set(-7, 0, -9)
-    for (let h = 0; h < 1200;) {
-      const low = h < 100, l = low ? 5 : 25, r = low ? 0.06 : 0.12
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 8), mat(h / l % 2 ? '#ffffff' : '#fe3a04'))
-      seg.position.y = h + l / 2
-      mast.add(seg)
-      if (h % (low ? 10 : 50) === 0 && h) { const m = label(h + ' m'); m.position.set(0.4, h, 0); mast.add(m) }
-      h += l
+    // Height mast: every metre up to 10 m, then every 10 m, above 100 m every 50 m
+    const mast = new THREE.Group(), dark = mat('#23292c')
+    mast.position.set(-4.9, 0, -4)
+    for (const [r, a, b] of [[0.012, 0, 10], [0.04, 10, 100], [0.12, 100, 1200]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, b - a, 8), dark); m.position.y = (a + b) / 2; mast.add(m) }
+    for (let h = 1; h <= 1200; h += h < 10 ? 1 : h < 100 ? 10 : 50) {
+      const size = h < 10 ? 0.26 : h < 100 ? 0.6 : 3, t = new THREE.Mesh(new THREE.BoxGeometry(size * 0.8, size * 0.06, size * 0.06), dark)
+      t.position.set(size * 0.4, h, 0); mast.add(t)
+      if (h >= 10 || h % 2 === 0) { const m = label(h + ' m', size); m.position.set(size, h, 0); mast.add(m) }
     }
     this.scene.add(mast)
     this.trail.frustumCulled = false
@@ -191,6 +190,41 @@ export class RocketScene {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
     this.chute.add(cap, new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x333333 })))
     this.chute.visible = false
+  }
+
+  private guides = new THREE.Group()
+  /** Height ruler and centre of gravity beside the rocket, in mm above ground. */
+  setGuides(cg?: number) {
+    this.guides.traverse(o => { if (o instanceof THREE.Sprite) { o.material.map?.dispose(); o.material.dispose() } else if (o instanceof THREE.LineSegments) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
+    this.guides.clear()
+    if (cg === undefined || this.flying) return
+    const top = new THREE.Box3().setFromObject(this.body).max.y, x = -0.34 * this.size, p: number[] = [], t = 0.03 * this.size
+    const seg = (x0: number, y0: number, x1: number, y1: number, to = p) => to.push(x0, y0, 0, x1, y1, 0)
+    const lines = (from: number[], color: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3)); this.guides.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color }))) }
+    const text = (s: string, y: number) => { const m = label(s, 0.034 * this.size, true); m.material.depthTest = false; m.position.set(x - 0.012, y, 0); this.guides.add(m) }
+    seg(x, 0, x, top)
+    const step = top > 1.3 ? 0.5 : 0.2
+    for (let i = 0; i / 10 < top; i++) { const major = Math.abs(i / 10 / step - Math.round(i / 10 / step)) < 1e-6; seg(x, i / 10, x + (major ? t : t / 2), i / 10); if (major && top - i / 10 > 0.06 * this.size && Math.abs(i / 10 - cg / 1000) > 0.035 * this.size) text(String(i * 100), i / 10) }
+    seg(x, top, -0.05, top); text(Math.round(top * 1000) + ' mm', top)
+    lines(p, 0x23292c)
+    const c: number[] = []; seg(x, cg / 1000, -0.04, cg / 1000, c); lines(c, ORANGE); text('CG ' + Math.round(cg), cg / 1000)
+  }
+
+  private pad = new THREE.Group()
+  private padKey = ''
+  private carriage?: THREE.Group
+  private guided = 0
+  /** Launch tower and the landing point beside it, only at the launch site. */
+  private buildPad(c: RocketConfig) {
+    const t = towerOf(c), key = JSON.stringify(t) + variant(c)
+    if (!this.flying || key === this.padKey) return
+    this.padKey = key; this.pad.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose() }); this.pad.clear()
+    if (!t.rail) return
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 96), new THREE.MeshBasicMaterial({ color: ORANGE, depthWrite: false })), spot = new THREE.Mesh(new THREE.CircleGeometry(1.5, 64), new THREE.MeshBasicMaterial({ color: '#eef1f2', depthWrite: false }))
+    for (const [o, n] of [[spot, -7], [ring, -6]] as const) { o.rotation.x = -Math.PI / 2; o.position.set(t.east, 0, -t.north); o.renderOrder = n; this.pad.add(o) }
+    const sign = label('Landing', 0.4); sign.position.set(t.east + 1.1, 0.3, -t.north)
+    const { tower, carriage } = makeTower(t.rail, 0.049); this.carriage = carriage; this.guided = t.rail
+    this.pad.add(sign, tower)
   }
 
   private look?: Look
@@ -217,7 +251,7 @@ export class RocketScene {
     const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor
     const legs = kit.legs?.legs ?? { radius: 270, clearance: 150 }, lift = legs.clearance / 1000 - 0.15
     this.body.position.y = this.flame.position.y = this.chute.position.y = lift // longer legs carry everything higher
-    this.look = look
+    this.look = look; this.buildPad(config)
     this.body.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } })
     this.body.clear(); this.props = []; this.moving = undefined
     const kind = variant(config), size = kind === HIGH ? 1.95 : kind ? 1.55 : 1
@@ -248,7 +282,7 @@ export class RocketScene {
     const glass = cutaway ? { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide } : {}
     const cyl = (r: number, a: number, b: number, m: THREE.Material, open = false) => add(new THREE.CylinderGeometry(r, r, b - a, 48, 1, open), m, (a + b) / 2)
     const carbon = () => mat('#2a2f33', { roughness: 0.45 })
-    const white = '#fbfbf8', E = config.tallBay ? 0.04 : 0 // the taller bay moves the nose up
+    const white = '#fbfbf8', E = config.tallBay ? 0.04 : 0, K = kit.camera ? CAMERA_RING / 1000 : 0 // taller bay and camera ring move the nose up
 
     cyl(R, 0.15, 0.69, mat(white, glass), true)
     if (cutaway) {
@@ -260,7 +294,7 @@ export class RocketScene {
       part = 'battery'
       const pack = kit.battery?.battery, tall = (kit.battery?.height ?? 76) / 2000
       box((pack?.width ?? 36) / 1000, 0.415 - tall, 0.415 + tall, (pack?.depth ?? 33) / 1000, kit.battery?.color ?? '#3d6fb4')
-      part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8 + E, 0.808 + E, 0.024, '#2f8f56')
+      part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8 + E + K, 0.808 + E + K, 0.024, '#2f8f56')
     } else {
       add(new THREE.CylinderGeometry(R, R, 0.004, 48), mat('#30363a'), 0.152)
       part = 'bay'; cyl(R + 0.0003, 0.69, 0.79 + E, mat(white), true)
@@ -268,11 +302,12 @@ export class RocketScene {
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
       modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
+    if (kit.camera) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, cutaway })
     // Pointed arch nose
     part = 'body'
     const L = 0.12, rho = (R * R + L * L) / (2 * R)
     const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-    add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E)
+    add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E + K)
 
     let y = 0.699
     modules.forEach((m, i) => {
@@ -376,6 +411,7 @@ export class RocketScene {
       this.camera.position.add(d); this.controls.target.add(d)
       this.sun.position.copy(this.rocket.position).add(new THREE.Vector3(6, 14, 8)); this.sun.target.position.copy(this.rocket.position)
     }
+    this.guides.rotation.y = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z)
     this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? 1 : -1) * this.spin * dt })
     if (this.moving) {
       const d = this.wantOpen - this.open
@@ -385,7 +421,9 @@ export class RocketScene {
       this.moving.arms?.(this.armsOpen)
       this.moving.legs(this.open); this.moving.engine(this.engine.x, this.engine.y, this.engine.thrust)
     }
-    this.stand.visible = this.folds && this.open < 0.5 && this.target.y < 1
+    const at = this.rocket.position
+    if (this.carriage && Math.hypot(at.x, at.z) < 0.3) this.carriage.position.y = Math.max(0, Math.min(this.guided, at.y)) // then it stays at the end stop
+    this.stand.visible = this.folds && !(this.look && variant(this.look.config) === HIGH && this.flying) && this.open < 0.5 && this.target.y < 1
     if (this.flame.visible) { const f = this.flameSize; this.flame.scale.set(f, f * (0.85 + Math.random() * 0.35), f); if (f > 1) this.flame.position.y = 0.15 * (1 - f) + 0.01 }
     this.controls.update()
     this.camera.position.y = Math.max(0.08, this.camera.position.y)

@@ -1,0 +1,93 @@
+{
+  "format": "hoplab-rocket/0.1",
+  "id": "high-eye",
+  "license": "CC0-1.0",
+  "name": {
+    "en": "High eye",
+    "de": "Hohes Auge"
+  },
+  "about": {
+    "en": "Films from as high as this body gets, with two motor pairs one after the other.",
+    "de": "Filmt aus der größten Höhe, die dieser Rumpf schafft, mit zwei Motorpaaren nacheinander."
+  },
+  "purpose": [
+    "film"
+  ],
+  "tested": {
+    "flights": 40,
+    "landed": 40,
+    "wind": 4,
+    "height": [
+      138,
+      158,
+      171
+    ]
+  },
+  "project": {
+    "name": "High eye",
+    "rocket": {
+      "motor": "d9",
+      "count": 2,
+      "fins": true,
+      "assist": 1.3,
+      "stages": 2,
+      "camera": "camera-xiao-sense"
+    },
+    "payload": [],
+    "wiring": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "phase",
+          "phase": "BOOST",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "n2",
+          "type": "record",
+          "mode": "start",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "id": "n3",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "on",
+          "x": 400,
+          "y": 130
+        },
+        {
+          "id": "n4",
+          "type": "phase",
+          "phase": "DONE",
+          "x": 40,
+          "y": 300
+        },
+        {
+          "id": "n5",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "off",
+          "x": 400,
+          "y": 300
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n1",
+          "to": "n3"
+        },
+        {
+          "from": "n4",
+          "to": "n5"
+        }
+      ]
+    }
+  }
+}

@@ -354,6 +354,33 @@
             "experiment",
             "satellite"
           ]
+        },
+        "camera": {
+          "type": "object",
+          "description": "dimensions in mm, depth along the view. With them the camera can go into the camera ring",
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 200
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 200
+            },
+            "depth": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 200
+            }
+          },
+          "required": [
+            "width",
+            "height",
+            "depth"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

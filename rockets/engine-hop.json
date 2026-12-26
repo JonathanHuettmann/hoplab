@@ -1,0 +1,79 @@
+{
+  "format": "hoplab-rocket/0.1",
+  "id": "engine-hop",
+  "license": "CC0-1.0",
+  "name": {
+    "en": "Engine hop",
+    "de": "Triebwerks-Hüpfer"
+  },
+  "about": {
+    "en": "Rises and lands on one throttled engine without propellers. An experiment, there is no building plan.",
+    "de": "Steigt und landet auf einem regelbaren Triebwerk ohne Propeller. Ein Experiment, es gibt keinen Bauplan."
+  },
+  "purpose": [
+    "research"
+  ],
+  "tested": {
+    "flights": 40,
+    "landed": 39,
+    "wind": 4,
+    "height": [
+      49,
+      50,
+      50
+    ]
+  },
+  "project": {
+    "name": "Engine hop",
+    "rocket": {
+      "motor": "d9",
+      "count": 1,
+      "fins": true,
+      "assist": 1.3,
+      "engine": "hybrid-80n"
+    },
+    "payload": [],
+    "wiring": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "phase",
+          "phase": "BOOST",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "n2",
+          "type": "record",
+          "mode": "start",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "id": "n3",
+          "type": "phase",
+          "phase": "FALL",
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "n4",
+          "type": "message",
+          "text": "Falling",
+          "x": 400,
+          "y": 220
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n3",
+          "to": "n4"
+        }
+      ]
+    }
+  }
+}

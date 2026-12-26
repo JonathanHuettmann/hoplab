@@ -1,0 +1,116 @@
+{
+  "format": "hoplab-rocket/0.1",
+  "id": "cansat-trial",
+  "license": "CC0-1.0",
+  "name": {
+    "en": "CanSat trial",
+    "de": "CanSat-Probeflug"
+  },
+  "about": {
+    "en": "Takes your can satellite up and brings it back, to test it before the real drop.",
+    "de": "Bringt deinen Dosensatelliten hoch und wieder zurück, zum Testen vor dem echten Abwurf."
+  },
+  "purpose": [
+    "satellite"
+  ],
+  "tested": {
+    "flights": 40,
+    "landed": 40,
+    "wind": 4,
+    "height": [
+      42,
+      53,
+      63
+    ]
+  },
+  "project": {
+    "name": "CanSat trial",
+    "rocket": {
+      "motor": "e20",
+      "count": 1,
+      "fins": true,
+      "assist": 1.3,
+      "tallBay": true,
+      "camera": "camera-xiao-sense"
+    },
+    "payload": [
+      {
+        "uid": "m1",
+        "module": "cansat"
+      }
+    ],
+    "wiring": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "phase",
+          "phase": "BOOST",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "n2",
+          "type": "record",
+          "mode": "start",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "id": "n3",
+          "type": "phase",
+          "phase": "FALL",
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "n4",
+          "type": "message",
+          "text": "Falling",
+          "x": 400,
+          "y": 220
+        },
+        {
+          "id": "c1",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "on",
+          "x": 400,
+          "y": 110
+        },
+        {
+          "id": "c2",
+          "type": "phase",
+          "phase": "DONE",
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "c3",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "off",
+          "x": 400,
+          "y": 440
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n3",
+          "to": "n4"
+        },
+        {
+          "from": "n1",
+          "to": "c1"
+        },
+        {
+          "from": "c2",
+          "to": "c3"
+        }
+      ]
+    }
+  }
+}

@@ -75,12 +75,14 @@ Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` 
 
 ## Parts
 
-More than 160 motors, propeller drives, batteries, sensors and cameras from common shops are [included](docs/part-library.md). To add your own, drop a file into Build, "Import parts":
+Start from a [ready-made rocket](docs/ready-made-rockets.md), chosen by purpose and flight height. More than 160 motors, propeller drives, batteries, sensors and cameras from common shops are [included](docs/part-library.md). To add your own, drop a file into Build, "Import parts":
 
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)
 
-A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay. The [kilometre rocket](docs/kilometre-rocket.md) takes it to about 1 km and lets it out there. Simulated only.
+A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay. The [kilometre rocket](docs/kilometre-rocket.md) takes it to about 1 km and lets it out there, launched from a [tower of stage truss](docs/launch-tower.md). Simulated only.
+
+Two [cameras](docs/cameras.md) in a ring behind the nose film every flight: one looks to the horizon, one through a mirror down along the body. Two strips of copper foil on the body tube make the rocket its own [antenna](docs/antenna.md).
 
 The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).
 

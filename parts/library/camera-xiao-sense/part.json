@@ -2,11 +2,14 @@
   "format": "hoplab-part/0.1",
   "kind": "payload",
   "id": "camera-xiao-sense",
-  "version": "1",
+  "version": "2",
   "license": "CC0-1.0",
   "color": "#2b3a42",
   "name": "Seeed XIAO ESP32S3 Sense",
-  "about": {"en": "Tiny programmable camera with microphone.", "de": "Winzige programmierbare Kamera mit Mikrofon."},
+  "about": {
+    "en": "Tiny programmable camera, records on a memory card. The program is in examples/camera.",
+    "de": "Winzige programmierbare Kamera, nimmt auf Speicherkarte auf. Das Programm liegt in examples/camera."
+  },
   "source": "https://wiki.seeedstudio.com/xiao_esp32s3_getting_started",
   "mass": 12,
   "height": 20,
@@ -15,7 +18,22 @@
   "outputs": [
     {
       "id": "shutter",
-      "name": {"en": "Shutter", "de": "Auslöser"}
+      "name": {
+        "en": "Shutter",
+        "de": "Auslöser"
+      }
+    },
+    {
+      "id": "video",
+      "name": {
+        "en": "Video",
+        "de": "Video"
+      }
     }
-  ]
+  ],
+  "camera": {
+    "width": 17.8,
+    "height": 21,
+    "depth": 15
+  }
 }

@@ -44,7 +44,7 @@ export function Chart({ from = 0, title, unit, data, marks, cursor, onCursor, di
   const { N } = useLang()
   const box = useRef<HTMLDivElement>(null), [w, setW] = useState(300)
   useEffect(() => { const o = new ResizeObserver(() => setW(box.current?.clientWidth || 300)); o.observe(box.current!); return () => o.disconnect() }, [])
-  const H = 118, l = 34, r = 8, top = 8, bottom = 18
+  const H = 118, l = 42, r = 8, top = 8, bottom = 18
   const t0 = from, t1 = Math.max(t0 + 12, data.at(-1)?.t ?? 0), vs = data.map(d => d.v)
   const step = (span: number) => { const p = 10 ** Math.floor(Math.log10(span / 3)); return [1, 2, 5, 10].map(m => m * p).find(s => span / s <= 4) ?? span }
   let lo = Math.min(0, ...vs), hi = Math.max(5, ...vs)

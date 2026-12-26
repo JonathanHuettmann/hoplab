@@ -9,7 +9,7 @@ import { kitOf, moduleName } from '../project'
 import { Printing } from '../Printing'
 import { Issues } from '../ui'
 import { defaults } from './cad'
-import { csv, GROUPS, shopping, steps, template, type Group } from './plan'
+import { antennas, csv, GROUPS, shopping, steps, template, type Group } from './plan'
 import { Preview } from './Preview'
 import { order, pack, prefer, useJob } from './workshop'
 
@@ -50,7 +50,8 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const grams = ready ? ok!.parts.reduce((s, p) => s + p.made!.grams * p.count, 0) : undefined, pieces = ok?.parts.reduce((s, p) => s + p.count, 0) ?? 0
   const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
   // Outputs are numbered through the payload like in wiring.Compile, four at most
-  const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name }))).slice(0, 4)
+  const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name })))
+    .concat(kit.camera?.outputs.map(o => ({ module: { en: 'Both cameras', de: 'Beide Kameras' }, output: o.name })) ?? []).slice(0, 4)
   const sensors = modules.filter(m => m.part.driver).map(m => ({ name: moduleName(project.payload, m.i, m.part, L), driver: m.part.driver! }))
   const guide = ok ? steps(project, settings, ok.parts, outputs, ok.drill, sensors) : []
   const own = modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
@@ -72,6 +73,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
       if (sensors.length) for (const f of BOARD) { const r = await fetch('/api/firmware/' + f); if (!r.ok) throw new Error(f); files['sensor-board/' + f] = new Uint8Array(await r.arrayBuffer()) }
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
       files['drill-template.svg'] = strToU8(template(settings, ok.drill))
+      if (settings.antenna) files['antennas.svg'] = strToU8(antennas(settings))
       files['building-steps.md'] = strToU8(`# ${project.name}\n\n${guide.map((s, i) => `## ${i + 1}. ${L(s.title)}\n\n${s.text.map(t => L(t)).join('\n\n')}`).join('\n\n')}\n\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
       files['LICENCE.txt'] = strToU8(`Printed parts, drill template and building steps were made with HopLab, https://github.com/JonathanHuettmann/hoplab
 
@@ -112,8 +114,10 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
             <Num id="wall" label={L('Wand', 'Wall')} unit="mm" min={0.5} max={2} step={0.1} value={settings.wall} onChange={wall => set({ wall })} />
             <Num id="gap" label={L('Spiel', 'Play')} unit="mm" min={0} max={0.6} step={0.05} value={settings.gap} onChange={gap => set({ gap })} />
             <label className="switch"><input type="checkbox" checked={settings.printTube} onChange={e => set({ printTube: e.target.checked })} /><span>{L('Rohr auch drucken', 'Print the tube too')}</span></label>
+            <label className="field" htmlFor="antenna">{L('Antennen auf dem Rohr', 'Antennas on the tube')}<select id="antenna" value={settings.antenna ?? ''} onChange={e => set({ antenna: (e.target.value || undefined) as typeof settings.antenna })}><option value="">{L('keine', 'none')}</option><option value="868">868 MHz</option><option value="2440">2.4 GHz</option></select></label>
             <p className="quiet">{L('Miss dein Rohr nach, alle Teile passen sich an. Ein gedrucktes Rohr ist rund doppelt so schwer wie Pappe.', 'Measure your tube, all parts follow. A printed tube is about twice as heavy as cardboard.')}</p>
-            <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button></div>
+            <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
+            {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</div>
         </div></section>
 
       <section><h2>{L('Einkaufsliste', 'Shopping list')}</h2>

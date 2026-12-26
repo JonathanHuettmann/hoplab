@@ -20,6 +20,8 @@ import (
 const launchKey = 4711
 
 // State is what the rocket itself reports.
+const rangeZ = .1 // m, height of the range sensor when standing
+
 type State struct {
 	Connected bool               `json:"connected"`
 	Age       float64            `json:"age"`  // s since the last message, -1 before the first
@@ -67,6 +69,8 @@ type Link struct {
 	sys, comp uint8
 	seq       uint8
 	counted   bool
+	drift     float64 // m, how far the height of the flight controller is off, seen by the range sensor when landing
+	ranged    bool
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
@@ -168,7 +172,11 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 		}
 		s.Time, s.Roll, s.Pitch, s.Yaw = float64(m.TimeBootMs)/1000, num(m.Roll), num(m.Pitch), num(m.Yaw)
 	case *ardupilotmega.MessageGlobalPositionInt:
-		s.Height, s.Climb = float64(m.RelativeAlt)/1000, -float64(m.Vz)/100
+		s.Height, s.Climb = float64(m.RelativeAlt)/1000-l.drift, -float64(m.Vz)/100
+	case *ardupilotmega.MessageDistanceSensor:
+		if m.Orientation == ardupilotmega.MAV_SENSOR_ROTATION_PITCH_270 {
+			l.ground(float64(m.CurrentDistance) / 100)
+		}
 	case *ardupilotmega.MessageLocalPositionNed:
 		s.North, s.East = num(m.X), num(m.Y)
 	case *ardupilotmega.MessageVfrHud:
@@ -197,6 +205,32 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 		return l.text(m)
 	}
 	return nil
+}
+
+// ground corrects the height near the ground. A long flight leaves it a metre or two off, the range sensor knows better.
+func (l *Link) ground(r float64) {
+	s := &l.st
+	up := math.Cos(s.Roll) * math.Cos(s.Pitch)
+	switch s.Phase {
+	case "BRAKE", "LAND", "DONE":
+	default:
+		if s.Phase != "" && s.Height < 1 { // on the pad again
+			l.drift, l.ranged = 0, false
+		}
+		return
+	}
+	h := r*up - rangeZ
+	if up < .85 || r > 7 {
+		return
+	}
+	if h > 1 && math.Abs(h-s.Height) < 4 {
+		l.ranged = true // a stuck sensor never shows this
+	}
+	if l.ranged {
+		step := (s.Height - h) * .3
+		l.drift += step
+		s.Height -= step
+	}
 }
 
 func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
@@ -232,7 +266,7 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
 
 // subscribe asks for the messages the control centre shows.
 func (l *Link) subscribe(ch *mav.Channel, sys uint8) {
-	for id, hz := range map[uint32]float32{30: 25, 33: 25, 32: 25, 74: 5, 1: 4, 24: 2} {
+	for id, hz := range map[uint32]float32{30: 25, 33: 25, 32: 25, 74: 5, 1: 4, 24: 2, 132: 10} {
 		l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 			Command: common.MAV_CMD(ardupilotmega.MAV_CMD_SET_MESSAGE_INTERVAL), Param1: float32(id), Param2: 1e6 / hz})
 	}

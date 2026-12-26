@@ -21,6 +21,10 @@ Nothing here has flown for real, and heights from 3 km on are not even simulated
 - Live data over USB and Wi-Fi, wind sensor, team access
 - Sensor board for 50 sensors, tested in a chip emulator
 - Tall payload bay for can satellites (CanSat)
+- One project for the whole team: design, launch pad, countdown and results are the same on every computer
+- [Ready-made rockets](docs/ready-made-rockets.md) by purpose and height
+- Two [cameras](docs/cameras.md) behind the nose, and the body as its own [antenna](docs/antenna.md)
+- A [launch tower](docs/launch-tower.md) of stage truss for the kilometre rocket
 - Three rockets to choose from in Build: the standard one, the [kilometre rocket](docs/kilometre-rocket.md) that releases a can satellite, and the throttled engine of the research below. Check compares them
 
 ## Next: from the screen to the workshop
@@ -31,6 +35,8 @@ Nothing here has flown for real, and heights from 3 km on are not even simulated
 | Measure one motor with propeller on a scale | motor, ESC, load cell |
 | Read real sensors with the sensor board | QT Py RP2040 and any sensor of the library |
 | Range of the Wi-Fi link in an open field | ESP32 with external antenna |
+| Measure the foil antenna on a printed or cardboard tube | antenna analyser for 868 MHz or 2.4 GHz |
+| Design the carriage of the [launch tower](docs/launch-tower.md): two rings that open at 25 m/s | mechanics, 3D printer, a rail |
 | Hover on a tether, then landings without a solid motor | experience with ArduPilot |
 | First launch with a solid motor | a club with a launch site, permits. Until then [real launches stay disabled](docs/launch.md) |
 

@@ -15,6 +15,10 @@
 
 From ignition on the rocket works on its own. It has to land safely without any radio link. The radio can only stop it.
 
+## From the pad or from a tower
+
+The small rocket launches from its legs, its propellers steer it from the first centimetre. The [kilometre rocket](kilometre-rocket.md) climbs without propellers and needs a [launch tower](launch-tower.md) that guides it for the first metres.
+
 ## Two pairs
 
 The second pair is ignited in the air by the rocket itself. That adds risks a single firing does not have:

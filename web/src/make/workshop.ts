@@ -28,6 +28,7 @@ const load = () => engine ??= fetch(wasmUrl).then(async r => { if (!r.ok) throw 
 export function order(project: Project, info: Info) {
   const rocket = rocketOf(project, kitOf(info.parts, project.rocket), project.payload.flatMap(p => info.parts.find(x => x.kind === 'payload' && x.id === p.module) ?? []))
   const settings: Settings = { ...defaults, ...project.make }
+  delete settings.antenna // changes no printed part
   return rocket && { rocket, settings, key: JSON.stringify([rocket, settings]) }
 }
 

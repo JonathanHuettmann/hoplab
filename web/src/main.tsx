@@ -10,9 +10,10 @@ import { Check } from './Check'
 import { Fly } from './Fly'
 import { LangContext, useLang, type Lang } from './lang'
 import { start, useLive } from './live'
-import { example, parse } from './project'
+import { parse } from './project'
 import { Login, nameOf, ProjectDialog, TeamDialog } from './Projects'
 import { useProject } from './space'
+import { StartDialog } from './Start'
 import { Make } from './make/Make'
 import { order, prepare } from './make/workshop'
 import { Measure } from './Measure'
@@ -31,7 +32,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
   const file = useRef<HTMLInputElement>(null)
   const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), space = useLive(l => l.space)
-  const [dialog, setDialog] = useState<'' | 'projects' | 'team'>(''), [note, setNote] = useState('')
+  const [dialog, setDialog] = useState<'' | 'projects' | 'start' | 'team'>(''), [note, setNote] = useState('')
   const reload = () => get<Info>('info').then(setInfo).catch(e => setError(e.message))
 
   useEffect(() => { start() }, [])
@@ -89,11 +90,12 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     {online && space?.real && <p className="onpad">{L(`Echte Rakete verbunden im Projekt „${space.real.name}“.`, `Real rocket connected in the project "${space.real.name}".`)} <button onClick={() => openId(space.real!.project)}>{L('Öffnen', 'Open it')}</button></p>}
     {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
-    {dialog === 'projects' && <ProjectDialog current={id} saves={saves} open={openId} start={() => begin(example(lang === 'de'))} restore={restore} fromFile={() => file.current?.click()} toFile={toFile} close={() => setDialog('')} />}
+    {dialog === 'projects' && <ProjectDialog current={id} saves={saves} open={openId} start={() => setDialog('start')} restore={restore} fromFile={() => file.current?.click()} toFile={toFile} close={() => setDialog('')} />}
+    {dialog === 'start' && <StartDialog begin={begin} close={() => setDialog('')} />}
     {dialog === 'team' && <TeamDialog people={people} lan={!!info?.lan} close={() => setDialog('')} />}
     <main>
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
-      {info && project && step === 'build' && <Build {...{ project, change, info, plan, reload }} />}
+      {info && project && step === 'build' && <Build {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
       {info && project && step === 'wire' && <Wire key={id} {...{ project, change, info, plan }} />}
       {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}

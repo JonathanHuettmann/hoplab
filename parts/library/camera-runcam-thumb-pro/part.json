@@ -2,14 +2,22 @@
   "format": "hoplab-part/0.1",
   "kind": "payload",
   "id": "camera-runcam-thumb-pro",
-  "version": "1",
+  "version": "2",
   "license": "CC0-1.0",
   "color": "#2b3a42",
   "name": "RunCam Thumb Pro",
-  "about": {"en": "4K action camera, 16 g. Start it by hand before launch.", "de": "4K-Actionkamera, 16 g. Vor dem Start von Hand einschalten."},
+  "about": {
+    "en": "4K action camera, 16 g. Start it by hand before launch.",
+    "de": "4K-Actionkamera, 16 g. Vor dem Start von Hand einschalten."
+  },
   "source": "https://oscarliang.com/runcam-thumb-pro-camera",
   "mass": 21,
   "height": 24,
   "connection": "none",
-  "category": "camera"
+  "category": "camera",
+  "camera": {
+    "width": 54,
+    "height": 21,
+    "depth": 25.5
+  }
 }

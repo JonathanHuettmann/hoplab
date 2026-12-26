@@ -27,6 +27,8 @@ The simulator is downloaded on Linux/amd64. On macOS build it once with `./build
 | `web/src` | interface, `web/src/make` makes STL files and plans |
 | `internal/hybrid`, `internal/rocket/engine.go`, `internal/sim/hybrid.go`, `web/src/engineModel.ts`, `engines` | experiment: throttled, steerable engine, its rocket, flight model and 3D model. `rocket.engine` in a project selects it. Change `engine.json`, then `UPDATE=1 go test ./internal/hybrid` and `python3 engines/hybrid-80n/drawings/draw.py` |
 | `parts` | parts library, format in `docs/part-format.md` |
+| `rockets` | ready-made rockets, `docs/ready-made-rockets.md` |
+| `web` | the interface, rules in `docs/interface.md` |
 | `firmware/sensor-board` | sensor board, tested in a chip emulator in `firmware/test` |
 | `site` | https://hoplab.space |
 

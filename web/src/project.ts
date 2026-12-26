@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { HopPart, Placed, Project, RocketConfig, Text } from './api'
+import type { HopPart, Info, Placed, Project, RocketConfig, Text } from './api'
 
 const HIGH_EVENTS = ['RELEASE', 'UNFOLD', 'FLIP']
 export const EVENTS = ['BOOST', 'BOOST2', 'COAST', 'RELEASE', 'UNFOLD', 'FALL', 'FLIP', 'BRAKE', 'LAND', 'DONE', 'EMERGENCY']
@@ -15,6 +15,13 @@ export const HIGH = 'high'
 export const highParts = { motor: 'motor-cesaroni-j453', battery: 'battery-tattu-r-line-6-0-sq-6s-1480', drive: 'drive-f60-pro-v-1950-5147', legs: 'legs-folding' }
 export const highScale = { radius: 1.7, mass: 2 }
 
+/** The camera ring makes the rocket this much longer, in mm. See internal/rocket/camera.go */
+export const CAMERA_RING = 34
+/** The two cameras in the ring as wiring and shopping see them: one more module, called cam */
+export const CAMERAS = 'cam'
+export const withCameras = (p: Project): Placed[] => (p.rocket.camera && !p.rocket.engine ? [...p.payload, { uid: CAMERAS, module: p.rocket.camera }] : p.payload)
+export const CAMERA = 'camera-xiao-sense'
+
 /** Which rocket it is: '' the standard one, HIGH or the id of a throttled engine */
 export const variant = (c: RocketConfig) => c.engine || c.airframe || ''
 export const eventsOf = (c: RocketConfig) => EVENTS.filter(e => variant(c) !== HIGH ? !HIGH_EVENTS.includes(e) && (!c.engine || e !== 'BOOST2') : e !== 'BOOST2')
@@ -24,10 +31,20 @@ export function kitOf(parts: HopPart[], c: RocketConfig) {
   const find = (kind: HopPart['kind'], id: string) => parts.find(p => p.kind === kind && p.id === id)
   return {
     motor: find('solid-motor', c.motor), battery: find('battery', c.battery || 'battery-4s-1500'),
-    drive: find('propeller-drive', c.drive || 'drive-2207-5in'), legs: find('legs', c.legs || 'legs-damped'),
+    drive: find('propeller-drive', c.drive || 'drive-2207-5in'), legs: find('legs', c.legs || 'legs-damped'), camera: c.camera && !c.engine ? find('payload', c.camera) : undefined,
   }
 }
 export type Kit = ReturnType<typeof kitOf>
+
+/** Length the launch tower guides the rocket, 0 without one, and the landing point beside it. Matches Config.Tower in internal/rocket. */
+export const AWAY = 10
+export const towerOf = (c: RocketConfig) => {
+  const rail = variant(c) === HIGH ? c.rail || 2.2 : 0, a = ((c.toward ?? 0) * Math.PI) / 180
+  return { rail, north: rail ? AWAY * Math.cos(a) : 0, east: rail ? AWAY * Math.sin(a) : 0 }
+}
+
+/** Failures that make sense for a rocket. Matches Fault.Fits in internal/sim. */
+export const faultsOf = (info: Info, c: RocketConfig, satellite: boolean, folds: boolean) => { const high = variant(c) === HIGH; return info.faults.filter(f => (high ? f.high ? !f.release || satellite : !f.engine && ['no-ignition', 'late-ignition', 'range-stuck', 'weak-battery'].includes(f.id) : !f.high && !!f.engine === !!c.engine) && (!f.folding || folds) && c.count >= (f.motors ?? 0) && (!f.pairs || c.stages === 2)) }
 
 /** Name of a module, numbered if several have the same. Matches wiring.Compile. */
 export function moduleName(payload: Placed[], i: number, part: HopPart, L: (t: Text) => string) {
@@ -39,18 +56,18 @@ export function moduleName(payload: Placed[], i: number, part: HopPart, L: (t: T
 // The example every new project starts with: film the way down, record everything, report a height.
 export const example = (de: boolean): Project => ({
   name: de ? 'Erste Rakete' : 'First rocket',
-  rocket: { motor: 'd9', count: 1, fins: true, assist: 1.3 },
-  payload: [{ uid: 'm1', module: 'camera' }, { uid: 'm2', module: 'air' }],
+  rocket: { motor: 'd9', count: 1, fins: true, assist: 1.3, camera: CAMERA },
+  payload: [{ uid: 'm1', module: 'air' }],
   wiring: {
     nodes: [
       { id: 'n1', type: 'phase', phase: 'BOOST', x: 40, y: 40 },
       { id: 'n2', type: 'record', mode: 'start', x: 400, y: 0 },
-      { id: 'n3', type: 'switch', output: 'm1.video', mode: 'on', x: 400, y: 130 },
+      { id: 'n3', type: 'switch', output: 'cam.video', mode: 'on', x: 400, y: 130 },
       { id: 'n4', type: 'value', signal: 'height', op: '>', value: 20, x: 40, y: 270 },
       { id: 'n5', type: 'once', x: 400, y: 290 },
       { id: 'n6', type: 'message', text: de ? '20 m erreicht' : '20 m reached', x: 700, y: 270 },
       { id: 'n7', type: 'phase', phase: 'FALL', x: 40, y: 460 },
-      { id: 'n8', type: 'switch', output: 'm1.shutter', mode: 'pulse', value: 0.5, x: 400, y: 440 },
+      { id: 'n8', type: 'switch', output: 'cam.shutter', mode: 'pulse', value: 0.5, x: 400, y: 440 },
     ],
     edges: [{ from: 'n1', to: 'n2' }, { from: 'n1', to: 'n3' }, { from: 'n4', to: 'n5' }, { from: 'n5', to: 'n6' }, { from: 'n7', to: 'n8' }],
   },

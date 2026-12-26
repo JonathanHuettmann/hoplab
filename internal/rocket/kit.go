@@ -17,6 +17,7 @@ type Kit struct {
 	Battery *Battery
 	Drive   *Drive
 	Legs    *Legs
+	Camera  *Camera // nil without cameras
 }
 
 // Battery is a lithium polymer pack.

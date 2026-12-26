@@ -34,6 +34,7 @@ export const phaseName = (id: string, variant?: string): Text => (variant && (va
 
 export const OUTCOMES: Record<string, Text> = {
   landed: { de: 'Weich gelandet', en: 'Soft landing' }, hard: { de: 'Hart aufgesetzt', en: 'Hard landing' }, far: { de: 'Zu weit entfernt gelandet', en: 'Landed too far away' },
+  tower: { de: 'Auf den Startturm gefallen', en: 'Came down on the launch tower' },
   struck: { de: 'Teile im Flug berührt', en: 'Parts touched in flight' },
   tipped: { de: 'Umgekippt', en: 'Tipped over' }, crash: { de: 'Abgestürzt', en: 'Crashed' }, parachute: { de: 'Am Fallschirm gelandet', en: 'Down by parachute' }, 'no-ignition': { de: 'Sicher am Boden geblieben', en: 'Stayed safely on the ground' },
   'no-start': { de: 'Nicht gestartet', en: 'Did not start' }, timeout: { de: 'Flug zu lang', en: 'Flight took too long' }, error: { de: 'Fehler im Simulator', en: 'Simulator error' },

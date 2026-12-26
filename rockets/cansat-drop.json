@@ -1,0 +1,119 @@
+{
+  "format": "hoplab-rocket/0.1",
+  "id": "cansat-drop",
+  "license": "CC0-1.0",
+  "name": {
+    "en": "CanSat drop",
+    "de": "CanSat-Abwurf"
+  },
+  "about": {
+    "en": "Lets a can satellite out at the top and flies back to the launch site.",
+    "de": "Setzt am Gipfel einen Dosensatelliten aus und fliegt zum Startplatz zurück."
+  },
+  "purpose": [
+    "satellite"
+  ],
+  "tested": {
+    "flights": 40,
+    "landed": 40,
+    "wind": 4,
+    "height": [
+      838,
+      956,
+      1141
+    ]
+  },
+  "project": {
+    "name": "CanSat drop",
+    "rocket": {
+      "motor": "motor-cesaroni-j453",
+      "count": 1,
+      "fins": true,
+      "assist": 1.3,
+      "airframe": "high",
+      "battery": "battery-tattu-r-line-6-0-sq-6s-1480",
+      "drive": "drive-f60-pro-v-1950-5147",
+      "legs": "legs-folding",
+      "camera": "camera-xiao-sense"
+    },
+    "payload": [
+      {
+        "uid": "m1",
+        "module": "cansat"
+      }
+    ],
+    "wiring": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "phase",
+          "phase": "BOOST",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "n2",
+          "type": "record",
+          "mode": "start",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "id": "n3",
+          "type": "phase",
+          "phase": "RELEASE",
+          "x": 40,
+          "y": 240
+        },
+        {
+          "id": "n4",
+          "type": "message",
+          "text": "Satellite out",
+          "x": 400,
+          "y": 220
+        },
+        {
+          "id": "c1",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "on",
+          "x": 400,
+          "y": 110
+        },
+        {
+          "id": "c2",
+          "type": "phase",
+          "phase": "DONE",
+          "x": 40,
+          "y": 440
+        },
+        {
+          "id": "c3",
+          "type": "switch",
+          "output": "cam.video",
+          "mode": "off",
+          "x": 400,
+          "y": 440
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n3",
+          "to": "n4"
+        },
+        {
+          "from": "n1",
+          "to": "c1"
+        },
+        {
+          "from": "c2",
+          "to": "c3"
+        }
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { RocketScene, type Look } from './scene'
 import { useLang } from './lang'
 
 /** 3D view. Without WebGL it shows a note and the rest of the app keeps working. */
-export function View({ look, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
+export function View({ look, guides, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; guides?: { cg: number } | null; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
   const { L } = useLang()
   const host = useRef<HTMLDivElement>(null), own = useRef<RocketScene>(null)
   const [broken, setBroken] = useState(false)
@@ -15,6 +15,7 @@ export function View({ look, flying = false, scene, selected = '', pick, legs, a
   }, [flying, scene])
   const key = JSON.stringify(look)
   useEffect(() => { own.current?.build(look) }, [key, flying]) // eslint-disable-line
+  useEffect(() => { own.current?.setGuides(guides?.cg) }, [guides?.cg, key, flying])
   useEffect(() => { if (own.current) own.current.pick = pick })
   useEffect(() => { if (legs !== undefined) own.current?.setLegs(legs) }, [legs, key, flying])
   useEffect(() => { if (arms !== undefined) own.current?.setArms(arms) }, [arms, key, flying])

@@ -4,9 +4,10 @@ import * as THREE from 'three'
 import { foldingLegs } from './engineModel'
 import type { Moving } from './engineModel'
 import type { Look } from './scene'
-import { highScale } from './project'
+import { cameraRing } from './cameraModel'
+import { CAMERA_RING, highScale } from './project'
 
-const ORANGE = 0xfe3a04, R = 0.049, FOOT = 0.17, NOSE = 1.62, BAY = 1.44, ARMS = 1.01, REACH = 0.22, HINGE = 0.33
+const ORANGE = 0xfe3a04, R = 0.049, FOOT = 0.17, NOSE0 = 1.62, BAY = 1.44, ARMS = 1.01, REACH = 0.22, HINGE = 0.33
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
 
 /** The satellite after its release, a parachute above it. Lives in the world, not on the rocket. */
@@ -23,7 +24,7 @@ export function makeSatellite() {
 }
 
 export function highRocket(body: THREE.Group, look: Look): Moving & { props: THREE.Object3D[] } {
-  const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor
+  const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor, K = kit.camera ? CAMERA_RING / 1000 : 0, NOSE = NOSE0 + K
   let part = 'body', into: THREE.Object3D = body
   const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; o.userData.part = part
@@ -34,7 +35,8 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
   const carbon = () => mat('#2a2f33', { roughness: 0.45 }), box = (w: number, a: number, b: number, d: number, c: string) => add(new THREE.BoxGeometry(w, b - a, d), mat(c), (a + b) / 2)
 
   // Body, bay, nose
-  cyl(R, FOOT, BAY, mat('#fbfbf8', glass), true); cyl(R, BAY + 0.16, NOSE, mat('#fbfbf8', glass), true)
+  cyl(R, FOOT, BAY, mat('#fbfbf8', glass), true); cyl(R, BAY + 0.16, NOSE0, mat('#fbfbf8', glass), true)
+  if (kit.camera) cameraRing(body, { radius: R, from: NOSE0, ring: K, camera: kit.camera, cutaway, hatch: true })
   cyl(R + 0.0008, FOOT, FOOT + 0.01, carbon(), true)
   part = 'bay'
   // The hatch lies between two arms, on the side the spring pushes the satellite out of
@@ -59,12 +61,12 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
     y += h
   })
   if (cutaway) {
-    part = 'body'; for (const h of [0.3, 0.62, 0.8, 1.05, 1.22, BAY - 0.004, NOSE - 0.02]) cyl(R - 0.002, h, h + 0.004, mat('#8d969c'))
+    part = 'body'; for (const h of [0.3, 0.62, 0.7, 0.9, 1.06, 1.22, BAY - 0.004, NOSE0 - 0.02]) cyl(R - 0.002, h, h + 0.004, mat('#8d969c'))
     part = 'parachute'; cyl(0.042, 1.25, 1.41, mat('#f2c84b'))
-    part = 'electronics'; box(0.045, 0.84, 0.85, 0.045, '#2f8f56'); box(0.045, 0.925, 0.935, 0.045, '#2f8f56'); box(0.03, 1.67, 1.678, 0.03, '#2f8f56')
+    part = 'electronics'; box(0.045, 1.125, 1.135, 0.045, '#2f8f56'); box(0.045, 1.085, 1.095, 0.045, '#2f8f56'); box(0.03, 1.67 + K, 1.678 + K, 0.03, '#2f8f56')
     part = 'battery'
     const p = kit.battery?.battery, tall = (kit.battery?.height ?? 80) / 2000
-    box((p?.width ?? 40) / 1000, 1.13 - tall, 1.13 + tall, (p?.depth ?? 38) / 1000, kit.battery?.color ?? '#3d6fb4')
+    box((p?.width ?? 40) / 1000, 0.8 - tall, 0.8 + tall, (p?.depth ?? 38) / 1000, kit.battery?.color ?? '#3d6fb4')
   }
   part = 'motor'
   const D = (motor?.diameter ?? 38) / 1000, len = (motor?.length ?? 400) / 1000
@@ -73,7 +75,7 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
 
   part = 'fins'
   if (config.fins) for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2, s = new THREE.Shape(); s.moveTo(0, 0.18); s.lineTo(0.055, 0.17); s.lineTo(0.055, 0.225); s.lineTo(0, 0.31)
+    const a = (i * Math.PI) / 2, s = new THREE.Shape(); s.moveTo(0, 0.18); s.lineTo(0.065, 0.17); s.lineTo(0.065, 0.23); s.lineTo(0, 0.32)
     add(new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false }), mat(ORANGE), 0, Math.sin(a) * R, -Math.cos(a) * R).rotation.y = Math.PI / 2 - a
   }
 

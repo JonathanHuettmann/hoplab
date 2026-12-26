@@ -4,7 +4,7 @@ import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, a
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { post, save, type Block, type Info, type Plan, type Project, type RocketConfig, type Text } from './api'
 import { phaseName, useLang } from './lang'
-import { eventsOf, freeId, moduleName, variant } from './project'
+import { CAMERAS, eventsOf, freeId, moduleName, variant, withCameras } from './project'
 import { same } from './merge'
 import { Issues } from './ui'
 
@@ -20,7 +20,7 @@ const TYPES: Record<string, { kind: Kind; name: Text; hint: Text; start: Partial
   record: { kind: 'action', name: { de: 'Messwerte aufzeichnen', en: 'Record values' }, hint: { de: 'als CSV-Datei', en: 'as a CSV file' }, start: { mode: 'start' } },
   message: { kind: 'action', name: { de: 'Meldung senden', en: 'Send message' }, hint: { de: 'erscheint in der Zentrale', en: 'appears in the control centre' }, start: { text: '' } },
 }
-const KINDS: [Kind, Text][] = [['trigger', { de: 'Wenn', en: 'When' }], ['logic', { de: 'Dann vielleicht', en: 'Then maybe' }], ['action', { de: 'Tu das', en: 'Do this' }]]
+const KINDS: [Kind, Text][] = [['trigger', { de: 'Auslöser', en: 'Trigger' }], ['logic', { de: 'Bedingung', en: 'Condition' }], ['action', { de: 'Aktion', en: 'Action' }]]
 
 type Option = { value: string; label: string; unit?: string }
 type BlockNode = Node<{ block: Block }, 'block'>
@@ -93,10 +93,11 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
     const signals: Option[] = [{ value: 'height', label: L('Höhe', 'Height'), unit: 'm' }, { value: 'speed', label: L('Steiggeschwindigkeit', 'Climb speed'), unit: 'm/s' },
       { value: 'load', label: L('Beschleunigung', 'Acceleration'), unit: 'g' }, { value: 'battery', label: L('Akkuspannung', 'Battery voltage'), unit: 'V' }]
     const outputs: Option[] = []
-    for (const [i, p] of project.payload.entries()) {
+    const placed = withCameras(project)
+    for (const [i, p] of placed.entries()) {
       const m = info.parts.find(x => x.id === p.module)
       if (!m) continue
-      const name = moduleName(project.payload, i, m, L)
+      const name = p.uid === CAMERAS ? L('Kameras', 'Cameras') : moduleName(placed, i, m, L)
       m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
       m.outputs?.forEach(o => outputs.push({ value: p.uid + '.' + o.id, label: name + ': ' + L(o.name) }))
     }
@@ -126,9 +127,9 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
         deleteKeyCode={['Backspace', 'Delete']} connectionRadius={36}>
         <Background gap={22} size={1.5} color="#c9cfc4" /><Controls showInteractive={false} />
       </ReactFlow>
-      {!nodes.length && <p className="blank">{L('Noch leer. Beginne links mit einem Baustein unter „Wenn“.', 'Still empty. Start with a block under “When” on the left.')}</p>}
+      {!nodes.length && <p className="blank">{L('Keine Regeln. Beginne links mit einem Auslöser.', 'No rules yet. Start with a trigger on the left.')}</p>}
     </div>
-    <footer className="wire-foot"><Issues list={issues} empty={L('Die Verschaltung passt.', 'The wiring is fine.')} />
+    <footer className="wire-foot"><Issues list={issues} empty={L('Verschaltung vollständig.', 'Wiring complete.')} />
       <div className="actions"><button onClick={() => setCode(!code)} aria-expanded={code}>{code ? L('Programm ausblenden', 'Hide program') : L('Programm ansehen', 'Show program')}</button>
         <button disabled={!plan?.program.lua} onClick={download}>{L('Programm für die Rakete speichern', 'Save program for the rocket')}</button></div>
       {code && <pre>{plan?.program.lua || L('Behebe zuerst die Fehler.', 'Fix the errors first.')}</pre>}</footer>

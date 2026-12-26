@@ -113,12 +113,12 @@ type Result struct {
 	Seed      uint64   `json:"seed"`
 	Wind      float64  `json:"wind"`
 	OK        bool     `json:"ok"`
-	Outcome   string   `json:"outcome"` // landed, struck, hard, far, tipped, parachute, crash, no-ignition, no-start, timeout, error
+	Outcome   string   `json:"outcome"` // landed, struck, tower, hard, far, tipped, parachute, crash, no-ignition, no-start, timeout, error
 	Apogee    float64  `json:"apogee"`
 	TopSpeed  float64  `json:"topSpeed"`
 	Touchdown float64  `json:"touchdown"` // m/s
 	Sideways  float64  `json:"sideways"`  // m/s
-	Distance  float64  `json:"distance"`  // m from the launch point
+	Distance  float64  `json:"distance"`  // m from the landing point
 	MaxTilt   float64  `json:"maxTilt"`   // deg
 	Time      float64  `json:"time"`      // s after ignition
 	Energy    float64  `json:"energy"`    // Wh
@@ -145,6 +145,7 @@ type Flight struct {
 
 	instance int // selects the network ports
 	conn     *net.UDPConn
+	probe    func(*body) // for tests
 }
 
 func (f *Flight) TelemetryPort() int { return 5762 + 10*f.instance }
@@ -220,6 +221,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		delete(values, "STAGES")
 		delete(values, "GAP")
 		delete(values, "ASSIST")
+		values["NORTH"], values["EAST"] = c.Land[0], c.Land[1]
 		full := rocket.PropCount * c.Drive.Thrust
 		share = h.Empty.Mass * rocket.G / full
 		values["WEIGHT"], values["HEAVY"] = share, h.Burnt.Mass*rocket.G/full
@@ -357,6 +359,9 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		}
 		before, was := b.v, b.contact
 		b.step(&pwm, dt)
+		if f.probe != nil {
+			f.probe(b)
+		}
 		if f.Case.Hybrid != nil {
 			f.trace(b, &pwm, res)
 		} else if b.high != nil {
@@ -385,12 +390,16 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		t := b.t - b.fired
 		tilt := b.tilt()
 		res.Apogee, res.TopSpeed = math.Max(res.Apogee, b.height()), math.Max(res.TopSpeed, -b.v[2])
+		if b.c.Rail > 0 && b.v[2] > 0 && t > 2 && b.height() < b.c.Rail+1 && math.Hypot(b.p[0], b.p[1]) < .8 && b.height() > .3 && !touched { // comes down on the tower
+			res.Outcome = "tower"
+			return
+		}
 		if !b.contact {
 			res.MaxTilt = math.Max(res.MaxTilt, tilt)
 		}
 		if !touched && b.contact && !was && t > 1.5 && res.Apogee > 1 {
 			touched, hit = true, math.Max(0, before[2])
-			res.Touchdown, res.Sideways, res.Distance, res.Time = hit, math.Hypot(before[0], before[1]), math.Hypot(b.p[0], b.p[1]), t
+			res.Touchdown, res.Sideways, res.Distance, res.Time = hit, math.Hypot(before[0], before[1]), math.Hypot(b.p[0]-b.c.Land[0], b.p[1]-b.c.Land[1]), t
 			res.Energy = b.wattSec / 3600
 		}
 		if b.contact && b.quiet(&pwm) {

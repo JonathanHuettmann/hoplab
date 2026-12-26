@@ -12,6 +12,8 @@ import (
 // High is what the kilometre rocket has on top of the standard one: a launch rail, arms and legs that unfold in flight,
 // a satellite, and air that hits it from all sides. Drag and centre of pressure are estimates.
 type High struct {
+	Top          float64        // m above ground, tip of the nose
+	Extra        float64        // m², drag area of the camera hoods
 	Burnt, Empty rocket.Balance // motor empty, satellite gone
 	BayZ         float64        // m above ground
 	Satellite    float64        // kg, 0: none
@@ -46,7 +48,6 @@ const (
 type high struct {
 	arms    float64 // 0 folded, 1 open
 	used    float64 // share of propellant
-	left    bool    // the rail
 	struck  bool    // propellers ran while folded
 	out     float64 // time of release, <0 before
 	sp, sv  vec     // satellite, world
@@ -56,9 +57,10 @@ type high struct {
 
 func highCase(c rocket.Config, r rocket.Report) Case {
 	h, s := r.High, r.High.Start
-	k := Case{Mass: s.Mass, CG: s.CG, Pitch: s.Pitch, Roll: s.Roll, Motor: r.Motor, Count: 1, Firings: 1, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
+	rail, land := c.Tower()
+	k := Case{Rail: rail, Land: land, Mass: s.Mass, CG: s.CG, Pitch: s.Pitch, Roll: s.Roll, Motor: r.Motor, Count: 1, Firings: 1, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
-	k.High = &High{Burnt: h.Burnt, Empty: h.Empty, BayZ: h.BayZ, Satellite: h.Satellite / 1000, Eject: 2.2, Folding: h.Folding, Drag: 1,
+	k.High = &High{Top: h.Top, Extra: h.Extra, Burnt: h.Burnt, Empty: h.Empty, BayZ: h.BayZ, Satellite: h.Satellite / 1000, Eject: 2.2, Folding: h.Folding, Drag: 1,
 		Canopy: 2 * h.Burnt.Mass * rocket.G / (rocket.Rho * 7 * 7), SatCanopy: 2 * h.Satellite / 1000 * rocket.G / (rocket.Rho * 8 * 8)}
 	return k
 }
@@ -137,7 +139,7 @@ func (b *body) runHigh(pwm *[16]uint16, dt float64, add func(at, f vec)) {
 		}
 		plane := b.c.CG - rocket.HighArms/1000
 		wide := math.Hypot(in[0], in[1])
-		if b.t-s.out > .15 && in[2] < b.c.CG-.15 && in[2] > b.c.CG-rocket.HighTop/1000 && wide < rocket.HighDiameter/2000+satR {
+		if b.t-s.out > .15 && in[2] < b.c.CG-.15 && in[2] > b.c.CG-b.c.High.Top && wide < rocket.HighDiameter/2000+satR {
 			s.res.Struck = true
 		}
 		if math.Abs(in[2]-plane) < .07 {
@@ -201,7 +203,7 @@ func (b *body) airHigh(va vec, add func(at, f vec)) {
 		add(vec{0, 0, z}, vec{-f * x, -f * y, 0})
 	}
 	const n = 8
-	low, high := rocket.NozzleHeight, rocket.HighTop/1000-.12
+	low, high := rocket.NozzleHeight, b.c.High.Top-.12
 	for i := range n {
 		at := low + (high-low)*(float64(i)+.5)/n
 		across(at+h.Shift, rocket.HighAcross*(high-low)/n, 0)
@@ -214,7 +216,7 @@ func (b *body) airHigh(va vec, add func(at, f vec)) {
 	across(.25, .02*legs, 0)
 	across((rocket.HighHinge+230)/1000, .012*(1-legs), 0)
 	// Slender body: lift at the end that meets the air first
-	lead := rocket.HighTop/1000 - .14
+	lead := b.c.High.Top - .14
 	if va[2] > 0 {
 		lead = .2
 	}
@@ -222,7 +224,7 @@ func (b *body) airHigh(va vec, add func(at, f vec)) {
 	if c.Fins {
 		across(.245, rocket.HighFinArea*1.3, 3.5*rocket.HighFinArea)
 	}
-	add(vec{}, vec{0, 0, -q * rocket.HighDrag(s.arms, legs) * math.Abs(va[2]) * va[2]})
+	add(vec{}, vec{0, 0, -q * (rocket.HighDrag(s.arms, legs) + b.c.High.Extra) * math.Abs(va[2]) * va[2]})
 }
 
 // locked is how many arms and legs report that they are open. Fixed legs always do.

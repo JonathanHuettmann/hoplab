@@ -14,7 +14,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resol
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
 const { design, defaults, offsets } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
 const wasm = await Module(); wasm.setup()
-const { parts, armRadius } = design(wasm, { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], offsets: offsets(1, 18, 1) }, defaults)
+const { parts, armRadius } = design(wasm, { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], camera: { width: 17.8, height: 21, depth: 15 }, offsets: offsets(1, 18, 1) }, defaults)
 
 // Positions in 1/50 mm as 16 bit, normals split at edges sharper than 35 degrees
 const list = [], blocks = []

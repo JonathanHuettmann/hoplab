@@ -15,6 +15,7 @@ export type HopPart = {
   color: string; mass: number; height: number; model?: string; connection?: string; driver?: string; own: boolean; motor?: Motor
   battery?: { cells: number; capacity: number; maxCurrent: number; width: number; depth: number }
   drive?: { diameter: number; pitch: number; kv: number; estimate: boolean; tests: { cells: number; rows: number[][] }[] }
+  camera?: { width: number; height: number; depth: number }
   legs?: { radius: number; clearance: number; stiffness: number; damping: number; folds?: number }
   outputs: { id: string; name: Text }[]; signals: { id: string; name: Text; unit: string }[]; settings: Setting[]
 }
@@ -29,7 +30,7 @@ export type Info = {
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number }
+export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; camera?: string; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number; rail?: number; toward?: number }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>
@@ -39,7 +40,7 @@ export type Block = {
   phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string
 }
 export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] }; make?: Partial<MakeSettings> }
-export type MakeSettings = { tube: number; wall: number; gap: number; printTube: boolean }
+export type MakeSettings = { tube: number; wall: number; gap: number; printTube: boolean; antenna?: '868' | '2440' }
 export type FlightResult = {
   ok: boolean; outcome: string; wind: number; apogee: number; topSpeed: number; touchdown: number; sideways: number; distance: number
   maxTilt: number; time: number; energy: number; error?: string; payload?: string
@@ -52,6 +53,11 @@ export type State = {
 export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
   result: FlightResult | null; error: string; count: number; wind: number; fault: string
+}
+/** A ready-made rocket to start from, see rockets/ */
+export type ReadyMade = {
+  id: string; name: Text; about: Text; purpose: string[]; project: Project; apogee: number; mass: number; motor: string; issues: number
+  tested: { flights: number; landed: number; wind: number; height: [number, number, number] } | null
 }
 export type Room = { saves: number; recording: boolean }
 /** Who has the project open. Launch control: may launch and clear the pad */

@@ -155,6 +155,27 @@ type Config struct {
 	Battery string `json:"battery"`
 	Drive   string `json:"drive"`
 	Legs    string `json:"legs"`
+	Camera  string `json:"camera,omitempty"` // for the camera ring, empty for none, see camera.go
+
+	// Only for the kilometre rocket: how far the launch tower guides it, in m, 0 for the usual length. It cannot land where
+	// the tower stands, so it lands LandAway m from it, Toward degrees from north. The others lift off from their own legs.
+	Rail   float64 `json:"rail,omitempty"`
+	Toward float64 `json:"toward,omitempty"`
+}
+
+// LandAway is the distance between a launch tower and the landing point in m. Guy wires need some of it.
+const LandAway = 10
+
+// Tower returns the guided length in m, 0 without a tower, and the landing point north and east of the launch point.
+func (c Config) Tower() (rail float64, land [2]float64) {
+	if c.Airframe != High {
+		return 0, land
+	}
+	if rail = HighRail; c.Rail > 0 {
+		rail = math.Max(1, math.Min(8, c.Rail))
+	}
+	a := c.Toward * math.Pi / 180
+	return rail, [2]float64{LandAway * math.Cos(a), LandAway * math.Sin(a)}
 }
 
 // Bay returns the usable height in mm and the largest payload in g.
@@ -272,6 +293,11 @@ func Compute(c Config, k Kit, loads []Load) Report {
 			}
 		}
 	}
+	bayTop := BayFloor + 91
+	if c.Tall {
+		bayTop += TallBay
+	}
+	r.addCameras(c, k.Camera, bayTop-8, bodyRadius*1000-2, CameraRingMass) // the GPS plate sits inside the top of the bay
 	if c.Fins {
 		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 17, 185, .06, "fins"})
 	}
@@ -412,6 +438,9 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 // climb integrates a vertical flight without wind until apogee. A gap above 0 fires a second pair that long after the first.
 func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, vsecond float64) {
 	area := math.Pi * .13 * .13 / 4
+	if c.Camera != "" {
+		area += CameraDrag / .9
+	}
 	const dt = .002
 	v, t := 0., 0.
 	first := m.BurnTime()

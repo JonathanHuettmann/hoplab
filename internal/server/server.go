@@ -122,7 +122,11 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	}
 	rep := rocket.Compute(p.Rocket, parts.Kit(list, p.Rocket), loads)
 	rep.Issues = append(rep.Issues, missing...)
-	return rep, wiring.Compile(p.Wiring, p.Payload, list, simulated)
+	placed := p.Payload
+	if c := parts.Find(list, parts.Payload, p.Rocket.Camera); c != nil && p.Rocket.Camera != "" && rep.Engine == nil {
+		placed = append(slices.Clone(placed), wiring.Placed{UID: wiring.Cameras, Module: c.ID})
+	}
+	return rep, wiring.Compile(p.Wiring, placed, list, simulated)
 }
 
 func (p *Project) flight() (*sim.Flight, wiring.Program, rocket.Report, []rocket.Issue) {
