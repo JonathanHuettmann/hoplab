@@ -6,7 +6,8 @@ import { post, save, type Block, type Info, type Plan, type Project, type Rocket
 import { phaseName, useLang } from './lang'
 import { CAMERAS, eventsOf, freeId, moduleName, variant, withCameras } from './project'
 import { same } from './merge'
-import { Issues } from './ui'
+import { eventOrigin, moduleRule, VALUES } from './sources'
+import { From, Issues } from './ui'
 
 type Kind = 'trigger' | 'logic' | 'action'
 const TYPES: Record<string, { kind: Kind; name: Text; hint: Text; start: Partial<Block> }> = {
@@ -22,7 +23,7 @@ const TYPES: Record<string, { kind: Kind; name: Text; hint: Text; start: Partial
 }
 const KINDS: [Kind, Text][] = [['trigger', { de: 'Auslöser', en: 'Trigger' }], ['logic', { de: 'Bedingung', en: 'Condition' }], ['action', { de: 'Aktion', en: 'Action' }]]
 
-type Option = { value: string; label: string; unit?: string }
+type Option = { value: string; label: string; unit?: string; rule?: string }
 type BlockNode = Node<{ block: Block }, 'block'>
 const Ctx = createContext<{ rocket: RocketConfig; signals: Option[]; outputs: Option[]; edit: (id: string, p: Partial<Block>) => void; remove: (id: string) => void }>(null!)
 
@@ -42,15 +43,16 @@ function BlockView({ data: { block: b }, selected }: NodeProps<BlockNode>) {
   const { L } = useLang(), c = useContext(Ctx), t = TYPES[b.type]
   if (!t) return null
   const set = (p: Partial<Block>) => c.edit(b.id, p), gone = L('fehlt, bitte wählen', 'missing, please choose')
-  const unit = c.signals.find(s => s.value === b.signal)?.unit
+  const signal = c.signals.find(s => s.value === b.signal), unit = signal?.unit
   const compare = <><Pick label={L('Messwert', 'Value')} gone={gone} value={b.signal} options={c.signals} onChange={signal => set({ signal })} />
     <div className="line"><select className="nodrag" aria-label={L('Vergleich', 'Comparison')} value={b.op} onChange={e => set({ op: e.target.value })}><option value=">">{L('über', 'above')}</option><option value="<">{L('unter', 'below')}</option></select>
-      <Num label={L('Grenze', 'Limit')} value={b.value} onChange={value => set({ value })} /><span>{unit}</span></div></>
+      <Num label={L('Grenze', 'Limit')} value={b.value} onChange={value => set({ value })} /><span>{unit}</span></div>{VALUES[b.signal ?? ''] ? <From origin={VALUES[b.signal!]} /> : signal?.rule && <div className="from"><small>{signal.rule}</small></div>}</>
   return <div className={`block ${t.kind}${selected ? ' selected' : ''}`}>
     {t.kind !== 'trigger' && <Handle type="target" position={Position.Left} />}
     <header><b>{L(t.name)}</b><button className="nodrag" onClick={() => c.remove(b.id)} aria-label={L('Baustein löschen', 'Delete block')}>×</button></header>
     <div className="fields">
       {b.type === 'phase' && <Pick label={L('Ereignis', 'Event')} gone={gone} value={b.phase} options={eventsOf(c.rocket).map(p => ({ value: p, label: L(phaseName(p, variant(c.rocket))) }))} onChange={phase => set({ phase })} />}
+      {b.type === 'phase' && <From origin={eventOrigin(b.phase, c.rocket)} />}
       {(b.type === 'value' || b.type === 'if') && compare}
       {b.type === 'timer' && <div className="line"><span>{L('alle', 'every')}</span><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>s</span></div>}
       {b.type === 'delay' && <div className="line"><Num label={L('Sekunden', 'Seconds')} step={0.5} value={b.value} onChange={value => set({ value })} /><span>{L('Sekunden', 'seconds')}</span></div>}
@@ -98,7 +100,7 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
       const m = info.parts.find(x => x.id === p.module)
       if (!m) continue
       const name = p.uid === CAMERAS ? L('Kameras', 'Cameras') : moduleName(placed, i, m, L)
-      m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit }))
+      m.signals?.filter(s => !p.signals?.[s.id]?.off).forEach(s => signals.push({ value: p.uid + '.' + s.id, label: name + ': ' + L(s.name), unit: s.unit, rule: L(moduleRule(m)) }))
       m.outputs?.forEach(o => outputs.push({ value: p.uid + '.' + o.id, label: name + ': ' + L(o.name) }))
     }
     return { rocket: project.rocket, signals, outputs,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Issue } from './api'
+import { SENSORS, type Origin } from './sources'
 import { useLang } from './lang'
 
 export function Issues({ list, empty }: { list: Issue[]; empty?: string }) {
@@ -37,6 +38,12 @@ export function Panel({ title, children, className = '' }: { title: string; chil
 }
 
 type Pt = { t: number; v: number }
+/** Which sensors an event or value comes from, and by which rule */
+export function From({ origin }: { origin?: Origin }) {
+  const { L } = useLang()
+  return origin ? <div className="from"><p>{origin.from.map(s => <span key={s} className={s === 'program' ? 'order' : ''} title={L(SENSORS[s].where)}>{L(SENSORS[s].name)}</span>)}</p><small>{L(origin.rule)}</small></div> : null
+}
+
 /** One measured value over time, with flight phases and a crosshair. */
 export function Chart({ from = 0, title, unit, data, marks, cursor, onCursor, digits = 1 }: {
   from?: number; title: string; unit: string; data: Pt[]; marks: { t: number; label: string }[]; cursor: number | null; onCursor?: (t: number | null) => void; digits?: number

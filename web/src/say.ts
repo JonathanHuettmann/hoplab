@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Messages of the rocket in words.
-import type { FlightEvent, Info, Project, Text } from './api'
+import type { FlightEvent, Info, Project, RocketConfig, Text } from './api'
 import { phaseName } from './lang'
+import { eventOrigin, SENSORS } from './sources'
 import { CAMERAS, moduleName, withCameras } from './project'
 
 /** ArduPilot takes a throttled engine for a propeller at its limit */
@@ -27,4 +28,10 @@ export function sayEvent(e: FlightEvent, project: Project, info: Info, kind: str
   if (e.text === 'emergency: too much thrust') return L('Notfall: Zu viel Schub', 'Emergency: too much thrust')
   if (e.text === 'emergency: spin') return L('Notfall: Rakete dreht sich zu schnell', 'Emergency: rocket spinning too fast')
   return e.text
+}
+
+/** Sensors and rule behind a flight phase */
+export function sayWhy(e: FlightEvent, c: RocketConfig, L: (de: string | Text, en?: string) => string) {
+  const o = e.kind === 'phase' ? eventOrigin(e.text, c) : undefined
+  return o && o.from.map(s => L(SENSORS[s].name)).join(', ') + ': ' + L(o.rule)
 }

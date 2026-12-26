@@ -6,7 +6,7 @@ import { advance, now, useLive } from './live'
 import { sampleAt } from './playhead'
 import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
 import { nameOf } from './Projects'
-import { sayEvent, worthSaying } from './say'
+import { sayEvent, sayWhy, worthSaying } from './say'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
@@ -93,7 +93,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
 
   const count = status && stage === 'ready' && status.count > 0 ? Math.ceil(status.count) : null
   const prepare = async () => { setBusy(true); await run(async () => { await send(); await post('sim/start', { conditions: { ...cond, seed: 1 + Math.floor(Math.random() * 9999) } }) }); setBusy(false) }
-  const say = (e: FlightEvent) => sayEvent(e, project, info, kind, L)
+  const say = (e: FlightEvent) => sayEvent(e, project, info, kind, L), why = (e: FlightEvent) => sayWhy(e, project.rocket, L)
   const fault = status?.fault && L(info.faults.find(f => f.id === status.fault)?.name ?? { de: status.fault, en: status.fault })
   const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: name(e.text) }))
   const shown = replay !== null || moving ? sampleAt(track, until) : null
@@ -165,7 +165,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
           <div><dt>{L('Ventil', 'Valve')}</dt><dd>{N(shown?.engine?.valve ?? 0)}<small>%</small></dd></div><div><dt>{L('Düse', 'Nozzle')}</dt><dd>{N(shown?.engine?.swing ?? 0, 1)}<small>°</small></dd></div></>
           : <>{high && <><div><dt>{L('Neigung', 'Tilt')}</dt><dd>{N(shown?.engine?.tilt ?? 0)}<small>°</small></dd></div><div><dt>{L('Zum Landepunkt', 'To the landing point')}</dt><dd>{N(Math.hypot(v.north - towerOf(project.rocket).north, v.east - towerOf(project.rocket).east))}<small>m</small></dd></div></>}<div><dt>{L('Akku', 'Battery')}</dt><dd>{N(v.volts, 1)}<small>V</small></dd></div><div><dt>{L('Strom', 'Current')}</dt><dd>{N(v.amps)}<small>A</small></dd></div></>}
         {status.channels.map(c => <div key={c.name}><dt>{L(c.label)}</dt><dd>{v.values && c.name in v.values ? N(v.values[c.name], 1) : '-'}<small>{c.unit}</small></dd></div>)}</dl>
-      <section className="log"><h2>{L('Ereignisse', 'Events')}</h2><ol ref={box}>{list.map((e, i) => <li key={i} className={e.kind + (replay !== null && e.time > replay ? ' later' : '')}><time>{N(Math.max(0, e.time), 1)} s</time><span>{say(e)}</span></li>)}{!list.length && <li className="quiet">{L('Noch keine.', 'None yet.')}</li>}</ol></section>
+      <section className="log"><h2>{L('Ereignisse', 'Events')}</h2><ol ref={box}>{list.map((e, i) => <li key={i} className={e.kind + (replay !== null && e.time > replay ? ' later' : '')} title={why(e)}><time>{N(Math.max(0, e.time), 1)} s</time><span>{say(e)}</span></li>)}{!list.length && <li className="quiet">{L('Noch keine.', 'None yet.')}</li>}</ol></section>
       <section className={'charts' + (engine ? ' three' : '')}><Chart title={L('Höhe', 'Height')} unit="m" from={from} data={shownTrack.map(p => ({ t: p.t, v: Math.max(0, p.height) }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />
         <Chart title={L('Steiggeschwindigkeit', 'Climb speed')} unit="m/s" from={from} data={shownTrack.map(p => ({ t: p.t, v: p.climb }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />
         {engine && <Chart title={L('Schub', 'Thrust')} unit="N" from={from} data={shownTrack.map(p => ({ t: p.t, v: p.engine?.thrust ?? 0 }))} marks={marks} cursor={cursor ?? (over ? replay : null)} onCursor={setCursor} />}</section>

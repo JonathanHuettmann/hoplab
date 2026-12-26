@@ -6,7 +6,7 @@ import { phaseName, useLang } from '../lang'
 import { advance, now as live } from '../live'
 import { sampleAt } from '../playhead'
 import { HIGH, kitOf, variant } from '../project'
-import { sayEvent, worthSaying } from '../say'
+import { sayEvent, sayWhy, worthSaying } from '../say'
 import type { RocketScene } from '../scene'
 import { clock } from '../TimeChart'
 import { View } from '../View'
@@ -94,7 +94,7 @@ export function Events() {
   const s = useStation(), { L, N } = useLang(), say = useSay(), box = useRef<HTMLOListElement>(null), list = s.events.filter(e => worthSaying(e, !!s.project.rocket.engine)).slice(-400), seconds = s.seconds || s.now
   const t = (e: FlightEvent) => e.at ?? e.time
   useEffect(() => { if (s.live) box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length, s.live])
-  return <ol className="log events-pane" ref={box}>{list.map((e, i) => <li key={i} className={e.kind + (s.at !== null && t(e) > s.at ? ' later' : '')}>
+  return <ol className="log events-pane" ref={box}>{list.map((e, i) => <li key={i} className={e.kind + (s.at !== null && t(e) > s.at ? ' later' : '')} title={sayWhy(e, s.project.rocket, L)}>
     {s.live ? <time>{clock(t(e), seconds)}</time> : <button className="time" onClick={() => s.setAt(t(e))}>{clock(t(e), seconds)}</button>}<span>{say(e)}{e.kind === 'phase' && e.height > 1 && <small> {N(e.height)} m</small>}</span></li>)}
     {!list.length && <li className="quiet">{L('Noch keine.', 'None yet.')}</li>}</ol>
 }

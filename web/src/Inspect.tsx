@@ -6,7 +6,8 @@ import { phaseName, useLang } from './lang'
 import { About, PartPicker } from './PartPicker'
 import { CAMERA, CAMERAS, eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, moduleName, variant, AWAY, towerOf } from './project'
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
-import { Choice, Panel, Slider } from './ui'
+import { eventOrigin } from './sources'
+import { From, Choice, Panel, Slider } from './ui'
 
 /** What is selected: 'bay', 'motor' and so on, or 'm:' with the uid of a module. */
 export type Selection = string
@@ -40,6 +41,7 @@ function Rules({ project, change, part, uid }: { project: Project; change: (p: P
           <select aria-label={L('Schalten', 'Switch')} value={r.mode} onChange={e => wire(changeRule(project.wiring, r, { mode: e.target.value }))}><option value="on">{L('an', 'on')}</option><option value="off">{L('aus', 'off')}</option><option value="pulse">{L('kurz an', 'on for')}</option></select>
           <button className="icon" onClick={() => wire(removeRule(project.wiring, r))} aria-label={L('Regel löschen', 'Delete rule')}>×</button>
           {r.mode === 'pulse' && <Num id={'pulse-' + r.id} label={L('Dauer', 'Duration')} unit="s" min={0.05} max={60} step={0.1} value={r.value} onChange={value => wire(changeRule(project.wiring, r, { value }))} />}
+          <From origin={eventOrigin(r.phase, project.rocket)} />
         </div>)}
         {!rules.length && !other && <p className="quiet">{L('Wird noch nicht geschaltet.', 'Not switched yet.')}</p>}
         {other > 0 && <p className="quiet">{L('Weitere Regeln unter ', 'More rules in ')}<a href="#wire">{L('Verschalten', 'Wire')}</a>: {other}</p>}
