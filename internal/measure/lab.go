@@ -11,11 +11,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"go.bug.st/serial"
@@ -96,6 +98,7 @@ type Lab struct {
 	cancel   context.CancelFunc
 	done     chan struct{} // closed when the port is free again
 	rec      *recorder
+	pull     atomic.Uint64
 	reading  sync.Mutex // one evaluation of a file at a time
 	repaired bool
 }
@@ -125,7 +128,7 @@ func (l *Lab) Serial(port string) error {
 
 // Pretend connects a simulated board, to try everything without hardware.
 func (l *Lab) Pretend() error {
-	return l.connect("pretend", true, func() (io.ReadWriteCloser, error) { return newPretender(), nil })
+	return l.connect("pretend", true, func() (io.ReadWriteCloser, error) { return newPretender(&l.pull), nil })
 }
 
 func (l *Lab) connect(at string, pretend bool, open func() (io.ReadWriteCloser, error)) error {
@@ -435,6 +438,24 @@ func (l *Lab) Sensors(list []string) error {
 		l.rec.mark(time.Now(), line, true)
 	}
 	return nil
+}
+
+// Pull puts a force in N on the load cell of a simulated board. It changes nothing on a real one.
+func (l *Lab) Pull(n float64) { l.pull.Store(math.Float64bits(n)) }
+
+// Force is the latest value of a calibrated load cell in N and its age in s. pretend tells that the board is simulated.
+func (l *Lab) Force() (n, age float64, pretend, ok bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, c := range l.st.Channels {
+		if c.Unit != "N" || !l.st.Open {
+			continue
+		}
+		if a := time.Since(l.base).Seconds() - c.at; !ok || a < age {
+			n, age, ok = c.Last, a, true
+		}
+	}
+	return n, age, l.st.Pretend, ok
 }
 
 // Look returns the state and the samples from number after on, if they belong to the same session.

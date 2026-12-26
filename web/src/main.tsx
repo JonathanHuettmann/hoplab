@@ -102,7 +102,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}
       {info && project && step === 'station' && <Station key={id} {...{ project, id, change, info, plan }} />}
-      {info && step === 'measure' && <Measure info={info} />}
+      {info && project && step === 'measure' && <Measure {...{ info, project, change, reload }} />}
       {info && project && step === 'fly' && <Fly {...{ project, info, plan, send }} checked={passed} />}
     </main>
   </>

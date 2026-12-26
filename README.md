@@ -13,7 +13,7 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 Three ways to use it:
 
-- **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed. With a load cell it becomes a [thrust stand](docs/thrust-stand.md).
+- **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed. With a load cell it becomes a [thrust stand](docs/thrust-stand.md) that measures a propeller and feeds the result into the simulation.
 - **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list, a step-by-step building guide in 3D and a wiring plan.
 - **[Ground station](docs/ground-station.md):** live values, map, curves, recordings and the settings of an ArduPilot flight controller, in windows that everybody arranges for themselves.
 

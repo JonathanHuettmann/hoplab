@@ -61,6 +61,6 @@ HopLab only shows them. It does not switch valves.
 
 ## Not there yet
 
-Motor test, missions and joystick control are left out on purpose. Signal strength of the radio and notifications by sound are open. [Tell us](https://github.com/JonathanHuettmann/hoplab/issues/new/choose) what your team misses.
+Missions and joystick control are left out on purpose. A single motor can be turned on the [thrust stand](thrust-stand.md), nowhere else. Signal strength of the radio and notifications by sound are open. [Tell us](https://github.com/JonathanHuettmann/hoplab/issues/new/choose) what your team misses.
 
 The ideas for this page came from ground stations such as Mission Planner, QGroundControl and [nadir](https://github.com/tudsat-rocket/nadir). The code is our own.

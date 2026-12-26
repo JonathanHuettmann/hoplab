@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Measure: the sensor board on the desk, without a rocket. Live curves, recordings and their evaluation.
 import { useEffect, useRef, useState } from 'react'
-import { get, post, type Board, type Curve, type HopPart, type Info, type Measurement, type Remark, type Setting } from './api'
+import { get, post, type Board, type Curve, type HopPart, type Info, type Measurement, type Project, type Remark, type Setting } from './api'
 import { Num } from './Inspect'
 import { useLang } from './lang'
 import { Dialog, setWho, who } from './Projects'
+import { Stand } from './Stand'
 import { clock, thin, TimeChart, type Point } from './TimeChart'
 import { Mark } from './ui'
 
@@ -46,9 +47,9 @@ function useRemark() {
   return (s: string) => L(REMARKS[s] ?? s.replace(/^sensor lost: /, 'Sensor verloren: '), s)
 }
 
-export function Measure({ info }: { info: Info }) {
+export function Measure({ info, project, change, reload: again }: { info: Info; project: Project; change: (p: Partial<Project>) => void; reload: () => Promise<unknown> | void }) {
   const { L } = useLang(), { board, points, refresh } = useBoard()
-  const [error, setError] = useState(''), [open, setOpen] = useState(''), [list, setList] = useState<Measurement[] | null>(null)
+  const [error, setError] = useState(''), [open, setOpen] = useState(''), [stand, setStand] = useState(false), [list, setList] = useState<Measurement[] | null>(null)
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } refresh() }
   const recording = board?.recording?.id ?? ''
   const reload = () => get<Measurement[]>('measurements').then(setList).catch(() => {})
@@ -59,13 +60,14 @@ export function Measure({ info }: { info: Info }) {
       {board.at ? <BoardPanel {...{ info, board, points, run }} /> : <Connect lan={info.lan} run={run} />}
       {error && <p className="problem" role="alert">{error}</p>}
       {board.at && <Record board={board} run={run} stopped={setOpen} />}
+      <section><button id="stand" className="big" aria-pressed={stand && !open} onClick={() => { setOpen(''); setStand(s => !s || !!open) }}>{L('Schubprüfstand', 'Thrust stand')}</button></section>
       <section><h2>{L('Aufzeichnungen', 'Recordings')}</h2>
         {list && !list.length && <p className="quiet">{L('Noch keine. Sie liegen später hier, für das ganze Team.', 'None yet. They will be listed here, for the whole team.')}</p>}
         <ul className="recordings">{list?.map(m => <li key={m.id}><RecordingButton m={m} running={m.id === recording} current={m.id === open} pick={() => setOpen(m.id === open ? '' : m.id)} /></li>)}</ul></section>
     </aside>
     <div className="measure-main">
-      {open ? <Recording key={open} id={open} running={open === recording} close={() => setOpen('')} changed={reload} removed={() => { setOpen(''); reload() }} />
-        : board.at ? <LiveCharts board={board} points={points} /> : <Intro />}
+      {stand && !open ? <Stand {...{ project, change, reload: again }} /> : open ? <Recording key={open} id={open} running={open === recording} close={() => setOpen('')} changed={reload} removed={() => { setOpen(''); reload() }} />
+        : board.at ? <LiveCharts board={board} points={points} /> : <Intro stand={() => setStand(true)} />}
     </div>
   </div>
 }
@@ -75,7 +77,7 @@ function RecordingButton({ m, running, current, pick }: { m: Measurement; runnin
   return <button aria-pressed={current} onClick={pick}><b>{m.name}</b><small>{running ? L('läuft gerade', 'running now') : new Date(m.started).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + clock(m.seconds, Math.max(m.seconds, 1))}{m.by && ' · ' + m.by}{m.simulated && ' · ' + L('simuliert', 'simulated')}</small></button>
 }
 
-function Intro() {
+function Intro({ stand }: { stand: () => void }) {
   const { L } = useLang()
   return <div className="measure-intro">
     <h1>{L('Messen ohne Rakete', 'Measure without a rocket')}</h1>
@@ -88,8 +90,8 @@ function Intro() {
     </ol>
     <p className="quiet">{L('Eigene Arduino-Programme gehen auch: Jede Zeile wie „temp=21.5“ mit 115200 Baud wird zur Kurve.', 'Your own Arduino programs work too: every line such as "temp=21.5" at 115200 baud becomes a curve.')}</p>
     <h3>{L('Schubprüfstand', 'Thrust stand')}</h3>
-    <p>{L('Misst mit einer Wägezelle, was ein Propeller wirklich zieht. Zwei Druckteile, dazu Ausleger und Motorplatte der Rakete.', 'Measures with a load cell what one propeller really pulls. Two printed parts, plus an arm and a motor plate of the rocket.')}</p>
-    <p className="files"><a href="/thrust-stand.zip" download>thrust-stand.zip</a><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/thrust-stand.md" target="_blank" rel="noreferrer">{L('Anleitung (Englisch)', 'Guide')}</a></p>
+    <p>{L('Misst mit einer Wägezelle, was ein Propeller wirklich zieht, und übernimmt das Ergebnis in die Simulation.', 'Measures with a load cell what one propeller really pulls, and puts the result into the simulation.')}</p>
+    <p><button onClick={stand}>{L('Prüfstand öffnen', 'Open the thrust stand')}</button></p>
   </div>
 }
 

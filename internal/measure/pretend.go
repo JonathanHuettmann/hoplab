@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/JonathanHuettmann/hoplab/parts"
@@ -28,13 +29,14 @@ type pretender struct {
 	lib   map[string]parts.Part
 	stop  chan struct{}
 	once  sync.Once
+	pull  *atomic.Uint64 // N on a load cell, set by a simulated thrust test
 }
 
 var pretended = []string{"bmp3xx", "lis3dh", "scd4x", "sht4x"}
 
-func newPretender() *pretender {
+func newPretender(pull *atomic.Uint64) *pretender {
 	r, w := io.Pipe()
-	p := &pretender{out: r, in: w, list: pretended, set: map[string]float64{}, last: map[string]time.Time{}, start: time.Now(), lib: map[string]parts.Part{}, stop: make(chan struct{})}
+	p := &pretender{pull: pull, out: r, in: w, list: pretended, set: map[string]float64{}, last: map[string]time.Time{}, start: time.Now(), lib: map[string]parts.Part{}, stop: make(chan struct{})}
 	list, _ := parts.Load(parts.Dir())
 	for _, one := range list {
 		if _, ok := p.lib[one.Driver]; !ok && one.Driver != "" && one.Library {
@@ -113,6 +115,7 @@ func (p *pretender) values(now time.Time) string {
 		for i, s := range p.lib[d].Signals {
 			v := s.Sim.Base + s.Sim.Noise*(rand.NormFloat64()+6*math.Sin(t/23+float64(i))+3*math.Sin(t/5))
 			if s.ID == "force" {
+				v += math.Float64frombits(p.pull.Load())
 				if scale := p.set[d+".scale"]; scale != 0 {
 					v = v * 21500 / scale
 				} else {

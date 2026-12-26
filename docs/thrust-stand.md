@@ -2,7 +2,7 @@
 
 Measures what one propeller really pulls. HopLab assumes 1100 g for the standard drive, and every simulated landing rests on that number.
 
-**Status:** designed and checked on the computer only. Nobody has printed or used it yet. **HopLab cannot turn the motor yet**, so for now you can build the stand and calibrate it.
+**Status:** designed and checked on the computer only. Nobody has printed or used it yet. The page in HopLab that turns the motor is tested with the original ArduPilot program on a computer, **not with a real flight controller or motor**. Do the first run without a propeller. The load cell shows almost nothing then, but you see that the right motor turns and that it stops.
 
 ![The stand from both sides: printed parts orange, load cell grey, arm black, the area of the propeller blue](images/thrust-stand.png)
 
@@ -62,16 +62,35 @@ A 5 inch propeller at full power cuts deep and throws splinters far.
 - **The battery is the last thing you connect and the first you disconnect.** Hands on the propeller only without battery.
 - Check first without propeller that the motor turns the right way. The air has to blow over the arm to the back.
 
-## What will be measured
+## Measure
 
-Seven steps of 4 seconds: 30, 40, 50, 60, 70, 85 and 100 % throttle, with 5 seconds of pause after each. For every step: thrust, battery voltage and current. Three runs with a full battery each. The motor gets hot, touch it after each run: if you cannot keep a finger on it, wait.
+Open **Measure > Thrust stand**. Connect the sensor board there and the flight controller under **Fly** as a real rocket, by USB or Wi-Fi. The HopLab settings have to be on the flight controller, the page tells you if they are not.
+
+1. Choose the motor output and tick off the list for safety.
+2. Connect the battery. The page shows its voltage and whether it fits the project.
+3. **Hold the button.** The motor turns only while you hold it.
+
+One run takes 33 seconds: zero, then 30, 40, 50, 60, 70, 85 and 100 % throttle without a break, then zero again. Each step has 1.5 seconds to settle and 2.5 seconds of measuring. HopLab notes thrust, its spread, battery voltage and current. Do three runs with a full battery each. The motor gets hot, touch it after each run with the battery disconnected: if you cannot keep a finger on it, wait.
 
 | Result at 100 % | Meaning |
 |---|---|
 | 900 g or more under load | enough for the standard rocket |
 | less than 900 g | do not fly. Other propeller, other motor or a lighter rocket |
 
-The steps become the table `tests` of a [propeller drive](part-format.md#propeller-drive) with `"estimate": false`. HopLab then calculates and simulates with measured thrust.
+Choose the complete runs and press **Use for the rocket**. HopLab makes a [propeller drive](part-format.md#propeller-drive) with `"estimate": false` from their mean and puts it into the project. From then on it calculates and simulates with measured thrust, so do the test flights again. Every run stays on the computer as a JSON file with raw data.
+
+### What stops the motor
+
+| What happens | Motor stops |
+|---|---|
+| button released, page hidden or closed | at once, after 0.6 s if the browser says nothing |
+| anybody in the team presses "Stop the motor" | at once |
+| HopLab crashes, USB or Wi-Fi fails | within about 1 s, the flight controller does it by itself |
+| load cell or flight controller silent | after 1 s |
+| battery below 3 V per cell | at once |
+| more than 40 N, or force in the wrong direction | at once, the direction is checked in the first step |
+
+Only the computer that connected the flight controller can start. **None of this replaces the person at the battery plug.** A motor controller can fail too.
 
 What the stand does not show: the loss of thrust when the rocket falls through its own air stream, and how fast the thrust follows the throttle. The load cell delivers about 10 values per second, too slow for that.
 

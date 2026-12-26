@@ -387,3 +387,17 @@ a:not(.button):not(nav a) { color: inherit }
 .picker { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-items: start }.picker > input, .picker > p, .picker > .wide { grid-column: 1 / -1 }.picker fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 5px }.picker legend { font-weight: 700; padding: 0 0 4px }.picker label { display: flex; gap: 7px; align-items: flex-start; overflow-wrap: anywhere }.picker .missing { color: var(--soft) }
 span.pick { display: grid; flex: 1 }
 .card-list { background: var(--ground); padding: 12px; display: grid; gap: 8px }
+
+/* Thrust stand */
+.stand { display: grid; gap: 20px; max-width: 1060px }.stand > section, .stand-run > section { display: grid; gap: 12px; align-content: start; min-width: 0 }
+.stand > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px }
+.stand-now { background: var(--paper); border: 1px solid var(--line); padding: 14px 18px }.stand-now .figure { min-width: 92px }
+.stand-run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 36px }
+.tick { display: flex; gap: 10px; align-items: flex-start; line-height: 1.4; cursor: pointer }.tick input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent) }
+.note-line { display: flex; gap: 8px; align-items: flex-start }.note-line > :first-child { flex: none; margin-top: 2px }
+.hold { min-height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }.hold.on, .hold.on:hover:not(:disabled) { background: var(--ink); color: #fff; border-color: var(--ink) }
+.stand table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }.stand th, .stand td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap }.stand th { font-weight: 600; color: var(--soft); font-size: 12px }.stand th:first-child, .stand td:first-child { text-align: left }.stand tr[aria-current] { background: var(--paper); font-weight: 700 }
+.stand .scroll { overflow-x: auto }
+.stand-plot { width: 100%; height: auto; font-size: 11px }.stand-plot text { fill: var(--soft) }.stand-plot .grid { stroke: var(--line) }.stand-plot .axis { stroke: var(--edge) }.stand-plot .need { stroke: var(--ink); stroke-dasharray: 4 4 }.stand-plot .line { fill: none; stroke: var(--accent); stroke-width: 2 }.stand-plot .dot { fill: var(--accent); stroke: #fff; stroke-width: 1.5 }.stand-plot .now { fill: none; stroke: var(--ink); stroke-width: 2 }
+.runs { display: grid; gap: 1px }.runs li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line) }.runs .tick { flex: 1 1 300px }
+@media (max-width: 1100px) { .stand-run { grid-template-columns: minmax(0, 1fr) } }
