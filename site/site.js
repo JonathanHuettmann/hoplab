@@ -3,12 +3,20 @@
 const $ = (s, o = document) => o.querySelector(s), all = (s, o = document) => [...o.querySelectorAll(s)]
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Background video: can be paused and stays still for people who prefer less motion.
+// The film at the top plays once and stops at the lamp. The words follow it. Whoever scrolls, clicks or types gets them at once, and it stays still for people who prefer less motion.
 const loop = $('#loop'), pause = $('#pause')
 const holds = (video, button, what) => { const show = () => { button.classList.toggle('stopped', video.paused); button.setAttribute('aria-label', (video.paused ? 'Play ' : 'Pause ') + what) }; video.addEventListener('play', show); video.addEventListener('pause', show); show() }
 holds(loop, pause, 'the video')
 pause.addEventListener('click', () => loop.paused ? loop.play() : loop.pause())
-if (still) { loop.autoplay = false; loop.pause() }
+const words = all('.hero [data-at]'), say = t => words.forEach(w => +w.dataset.at <= t && w.classList.add('on')), sayAll = () => say(1e9)
+if (still) { loop.autoplay = false; loop.pause(); sayAll() }
+else {
+  const follow = () => { say(loop.currentTime); if (words.some(w => !w.classList.contains('on'))) requestAnimationFrame(follow) }
+  follow()
+  for (const e of ['ended', 'error']) loop.addEventListener(e, sayAll)
+  for (const e of ['keydown', 'pointerdown', 'wheel', 'touchmove']) addEventListener(e, sayAll, { once: true, passive: true })
+  loop.play().catch(sayAll) // the browser does not allow it, for example to save power
+}
 
 // Copy buttons
 for (const b of all('[data-copy]')) {
