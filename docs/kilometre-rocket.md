@@ -19,7 +19,7 @@ A design that takes a can satellite to about 1 km, lets it out there and comes b
 
 **Does the nose come off?** No. It stays on the rocket, and so does the hatch, on its hinge. The satellite lands separately under its own parachute, often several hundred metres away, wherever the wind takes it. If the hatch jams, the rocket comes down under its emergency parachute with the satellite on board.
 
-The emergency parachute sits between arms and bay. It opens by itself if an arm or a leg does not open, if the rocket spins, falls too fast or loses its position.
+The emergency parachute sits between arms and bay. It opens by itself if an arm or a leg does not open, if the rocket spins, falls too fast or loses its position. Nobody steers under the parachute: the wind decides where the rocket lands, and in still air it can come down on the tower.
 
 ## The design
 
