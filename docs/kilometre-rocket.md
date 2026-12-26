@@ -53,13 +53,13 @@ The only part of this rocket you can build today. **Make** has the files to prin
 
 | | Median | Range |
 |---|---|---|
-| **Landed by itself** | **60 of 60** | |
-| Peak height | 1006 m | 869 to 1212 m |
+| **Landed by itself** | **59 of 60** | one came down on its launch tower |
+| Peak height | 1003 m | 867 to 1210 m |
 | Touchdown | 0.53 m/s | 0.49 to 0.56 m/s |
-| Distance to the landing point | 0.3 m | up to 1.4 m |
-| Energy | 19 Wh | 12 to 26 Wh |
-| Satellite touches down | 7.7 m/s, 470 m away | 32 to 973 m away |
-| Closest distance between satellite and rocket | 8 m | from 6 m |
+| Distance to the landing point | 0.2 m | up to 1.3 m |
+| Energy | 19 Wh | up to 26 Wh |
+| Satellite touches down | 7.7 m/s, 460 m away | 32 to 957 m away |
+| Closest distance between satellite and rocket | 6.8 m | from 4.7 m |
 
 The three [ready-made kilometre rockets](ready-made-rockets.md) carry cameras too. With wind up to 4 m/s, 118 of their 120 flights landed, 2 ended under the parachute.
 
@@ -72,7 +72,7 @@ Failures, 8 flights each:
 | Solid motor does not ignite | stays on the rail, 8 of 8 |
 | Motor ignites 3 s late | landed 8 of 8 |
 | Range sensor stuck | landed 8 of 8 |
-| Battery with 25 % less thrust | landed 7 of 8, 1 under the parachute |
+| Battery with 25 % less thrust | landed 6 of 8, 2 under the parachute |
 | Hatch jams, the satellite stays on board | parachute 8 of 8 |
 | An arm or a leg does not unfold, a propeller fails, GPS is lost during the fall | parachute 8 of 8 each |
 
