@@ -50,6 +50,7 @@ type Server struct {
 	Store   *Store // projects of the team
 	Flights *flightlog.Store
 	Port    int
+	Verbose *Verbose // nil keeps quiet
 	ctx     context.Context
 	files   sync.Mutex // imported parts
 
@@ -273,7 +274,10 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		problem(w, 404, errors.New("no recording"))
 	})
 	mux.HandleFunc("GET /api/stream", s.stream)
-	return s.guard(mux)
+	if s.Verbose != nil {
+		go s.watch(s.ctx)
+	}
+	return s.watched(s.guard(mux))
 }
 
 // guard keeps strangers and other websites away from the control centre: only local addresses, and changes only with our own header,

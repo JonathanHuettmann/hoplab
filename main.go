@@ -67,6 +67,7 @@ func main() {
 	lan := flag.Bool("lan", false, "let other computers in the local network use this HopLab, with a team code")
 	code := flag.String("code", "", "use this team code from now on, \"none\" lets everybody in")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
+	verbose := flag.Bool("verbose", false, "write down what happens: pages, requests, events and what the rockets send")
 	show := flag.Bool("version", false, "print the version")
 	terms := flag.Bool("licence", false, "print the licences of HopLab and of everything inside it")
 	flag.Usage = func() {
@@ -82,13 +83,13 @@ func main() {
 		fmt.Println(licence + "\n" + thirdParty)
 		return
 	}
-	if err := serve(ctx, *port, *lan, *code, !*quiet); err != nil {
+	if err := serve(ctx, *port, *lan, *code, !*quiet, *verbose); err != nil {
 		fmt.Fprintln(os.Stderr, "hoplab:", err)
 		os.Exit(1)
 	}
 }
 
-func serve(ctx context.Context, port int, lan bool, code string, browser bool) error {
+func serve(ctx context.Context, port int, lan bool, code string, browser, verbose bool) error {
 	ui, err := fs.Sub(web.Dist, "dist")
 	if err != nil {
 		return err
@@ -104,6 +105,9 @@ func serve(ctx context.Context, port int, lan bool, code string, browser bool) e
 	url := "http://localhost:" + fmt.Sprint(port)
 	fmt.Println("HopLab", version, "-", url, "- Ctrl+C to quit")
 	s := server.New(ctx, version)
+	if verbose {
+		s.Verbose = &server.Verbose{Out: os.Stdout}
+	}
 	if s.LAN, s.Port = lan, port; lan {
 		if code != "none" {
 			if s.Team, err = server.LoadTeam(server.Settings(), code); err != nil {

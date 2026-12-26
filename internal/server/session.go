@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bluenviron/gomavlib/v4/pkg/frame"
@@ -60,7 +61,9 @@ type session struct {
 	first    int // how many old samples have been dropped, real rockets can stay connected for hours
 	pace     pace
 	rec      *flightlog.Recorder
-	noted    float64 // when the values of the simulated engine were recorded last
+	verbose  func(link.Event)
+	frames   atomic.Int64 // messages of the rocket so far
+	noted    float64      // when the values of the simulated engine were recorded last
 	events   []link.Event
 	result   *sim.Result
 	err      string
@@ -155,6 +158,9 @@ func (p *pace) next(clock float64, now time.Time) float64 {
 // hooks connects a link with this session.
 func (s *session) hooks() link.Hooks {
 	return link.Hooks{Event: s.onEvent, Sample: s.onSample, Frame: func(f frame.Frame, ours bool) {
+		if ours {
+			s.frames.Add(1)
+		}
 		if s.rec != nil {
 			s.rec.Frame(f, ours)
 		}
@@ -203,6 +209,9 @@ func (s *session) onSample(st link.State) {
 }
 
 func (s *session) onEvent(e link.Event) {
+	if s.verbose != nil {
+		s.verbose(e)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.rec != nil {

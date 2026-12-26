@@ -50,6 +50,7 @@ cd web && npm ci && npm run build && cd .. && go build -o hoplab .
 ```bash
 hoplab                     # opens http://localhost:8711
 hoplab -lan                # also for other computers in the local network, see docs/team.md
+hoplab -verbose            # write down what happens: pages, requests, events, what the rockets send
 hoplab sensors             # show and record the values of a sensor board on USB
 hoplab sim -n 100          # 100 test flights with random wind, sensor errors and manufacturing spread
 hoplab sim -n 20 -faults   # 20 flights for every failure case

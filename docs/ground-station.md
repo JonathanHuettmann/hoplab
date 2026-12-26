@@ -4,7 +4,7 @@ Everything a team wants to see and set around a flight, in one page of windows. 
 
 ![Ground station with numbers, 3D view, map, events and curves of a recorded flight](images/station.png)
 
-**Tested so far:** with simulated flights, with the original ArduPilot 4.7.3 program running on a computer (also with 10 % lost packets) and with its recordings. **No real flight controller has been connected yet.**
+**Tested so far:** with simulated flights, with the original ArduPilot 4.7.3 program running on a computer (also with 10 % lost packets) and with its recordings. Over the Wi-Fi of a real ESP32-S2 with DroneBridge, on a desk, all 1369 settings took 6 s to read, changing one less than 0.1 s, and recordings came from the memory card at about 8 kB/s while the live values went on. **No real flight controller has been connected yet.**
 
 ## Windows
 

@@ -347,6 +347,9 @@ func cut(s string, n int) string {
 // record starts the recording of a session. The project comes along, so that the rocket still looks right later.
 func (s *Server) record(n *session, x *space, by string) {
 	p := parse(n.project)
+	if s.Verbose != nil {
+		n.verbose = func(e link.Event) { s.Verbose.event(p.Name, e) }
+	}
 	n.rec = s.Flights.Record(flightlog.Meta{Name: clean(p.Name, 80), Project: x.id, Kind: n.kind, By: by})
 	os.WriteFile(filepath.Join(s.Flights.Dir, n.rec.ID, "project.json"), n.project, 0o644)
 }
