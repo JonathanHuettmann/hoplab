@@ -15,6 +15,9 @@ import (
 type Origin struct {
 	From []string    `json:"from"` // ids of Sensors
 	Rule rocket.Text `json:"rule"`
+	// Only for events: the values the rule compares, and the same rule as a condition of one's own, if there is one
+	Reads []string `json:"reads,omitempty"`
+	Own   string   `json:"own,omitempty"`
 }
 
 type Sensor struct {
@@ -27,6 +30,7 @@ var Sensors = []Sensor{
 	{"accelerometer", tx("Beschleunigungssensor", "Accelerometer"), tx("im Flugregler", "in the flight controller")},
 	{"gyro", tx("Drehratensensor", "Gyro"), tx("im Flugregler", "in the flight controller")},
 	{"barometer", tx("Barometer", "Barometer"), tx("im Flugregler", "in the flight controller")},
+	{"compass", tx("Kompass", "Compass"), tx("im GPS-Modul", "in the GPS module")},
 	{"gps", tx("GPS", "GPS"), tx("eigenes Modul am Flugregler", "module of its own on the flight controller")},
 	{"range", tx("Abstandssensor", "Range sensor"), tx("unten an der Rakete, schaut zum Boden", "at the bottom of the rocket, looks at the ground")},
 	{"switches", tx("Endschalter", "Limit switches"), tx("an Auslegern und Beinen", "on arms and legs")},
@@ -39,45 +43,47 @@ var move = []string{"accelerometer", "barometer", "gps"} // the flight controlle
 // Origins by kind of rocket: "" the standard one, "high" the kilometre rocket, "engine" with a throttled engine.
 var Origins = map[string]map[string]Origin{
 	"": {
-		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 2,5 s nachdem die Propeller anlaufen. Ob der Motor brennt, ist noch nicht gemessen.", "Order to ignite, 2.5 s after the propellers start. Whether the motor burns is not measured yet.")},
-		"BOOST2":    {[]string{"program", "gyro", "accelerometer", "barometer", "gps"}, tx("Zündbefehl nach dem ersten Brennschluss, nur wenn die Rakete aufrecht ist, über 8 m und noch steigt.", "Order to ignite after the first burnout, only if the rocket is upright, above 8 m and still climbing.")},
-		"COAST":     {[]string{"accelerometer"}, tx("Der Schub fällt für 0,1 s auf den der Propeller, spätestens 4 s nach der Zündung.", "Thrust drops to that of the propellers for 0.1 s, at the latest 4 s after ignition.")},
-		"FALL":      {move, tx("Die Steiggeschwindigkeit fällt unter 0: Ab jetzt sinkt die Rakete.", "Climb speed drops below 0: from now on the rocket descends.")},
-		"BRAKE":     {move, tx("Höhe und Sinkgeschwindigkeit: Der Rest reicht gerade noch zum Bremsen.", "Height and descent speed: what is left is just enough to brake.")},
-		"LAND":      {move, tx("Unter 1,2 m Höhe und langsamer als 1,2 m/s.", "Below 1.2 m and slower than 1.2 m/s.")},
-		"DONE":      {[]string{"accelerometer", "barometer", "gps", "range"}, tx("Der Flugregler erkennt Stillstand und schaltet die Motoren ab. Kommt auch nach einem abgebrochenen Start.", "The flight controller finds that nothing moves and switches the motors off. Also comes after an aborted launch.")},
-		"EMERGENCY": {[]string{"gyro", "accelerometer"}, tx("Mehr als 50° geneigt oder zu schnelle Drehung. Auch wenn GPS hoch oben ausfällt.", "Tilted by more than 50° or spinning too fast. Also if GPS fails high up.")},
+		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 2,5 s nachdem die Propeller anlaufen. Ob der Motor brennt, ist noch nicht gemessen.", "Order to ignite, 2.5 s after the propellers start. Whether the motor burns is not measured yet."), nil, ""},
+		"BOOST2":    {[]string{"program", "gyro", "accelerometer", "barometer", "gps"}, tx("Zündbefehl nach dem ersten Brennschluss, nur wenn die Rakete aufrecht ist, über 8 m und noch steigt.", "Order to ignite after the first burnout, only if the rocket is upright, above 8 m and still climbing."), []string{"tilt", "height", "speed"}, ""},
+		"COAST":     {[]string{"accelerometer"}, tx("Der Schub fällt für 0,1 s auf den der Propeller, spätestens 4 s nach der Zündung.", "Thrust drops to that of the propellers for 0.1 s, at the latest 4 s after ignition."), []string{"along"}, ""},
+		"FALL":      {move, tx("Die Steiggeschwindigkeit fällt unter 0: Ab jetzt sinkt die Rakete.", "Climb speed drops below 0: from now on the rocket descends."), []string{"speed"}, "time > 1 and speed < 0"},
+		"BRAKE":     {move, tx("Höhe und Sinkgeschwindigkeit: Der Rest reicht gerade noch zum Bremsen.", "Height and descent speed: what is left is just enough to brake."), []string{"height", "speed"}, ""},
+		"LAND":      {move, tx("Unter 1,2 m Höhe und langsamer als 1,2 m/s.", "Below 1.2 m and slower than 1.2 m/s."), []string{"height", "speed"}, "time > 3 and height < 1.2 and speed > -1.2"},
+		"DONE":      {[]string{"accelerometer", "barometer", "gps", "range"}, tx("Der Flugregler erkennt Stillstand und schaltet die Motoren ab. Kommt auch nach einem abgebrochenen Start.", "The flight controller finds that nothing moves and switches the motors off. Also comes after an aborted launch."), []string{"height", "speed"}, ""},
+		"EMERGENCY": {[]string{"gyro", "accelerometer"}, tx("Mehr als 50° geneigt oder zu schnelle Drehung. Auch wenn GPS hoch oben ausfällt.", "Tilted by more than 50° or spinning too fast. Also if GPS fails high up."), []string{"tilt", "spin"}, "tilt > 50 or abs(spin) > 286"},
 	},
 	"high": {
-		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 1 s nach der letzten Prüfung. Ob der Motor brennt, ist noch nicht gemessen.", "Order to ignite, 1 s after the final check. Whether the motor burns is not measured yet.")},
-		"COAST":     {[]string{"accelerometer"}, tx("Nach dem Abheben fällt der Schub unter 0,3 g.", "After lift-off thrust drops below 0.3 g.")},
-		"RELEASE":   {move, tx("Die Rakete steigt langsamer als 14 m/s, kurz vor dem Gipfel. Nur mit Satellit an Bord.", "The rocket climbs slower than 14 m/s, shortly before the top. Only with a satellite on board.")},
-		"UNFOLD":    {[]string{"program", "accelerometer", "barometer", "gps"}, tx("0,5 s nach dem Aussetzen. Ohne Satellit, sobald sie langsamer als 14 m/s steigt.", "0.5 s after the release. Without a satellite as soon as it climbs slower than 14 m/s.")},
-		"FALL":      {[]string{"gyro", "accelerometer", "barometer", "gps"}, tx("Die Ausleger sind offen und die Rakete steht ruhig. Das ist nicht genau der Gipfel.", "The arms are open and the rocket stands steadily. This is not exactly the top.")},
-		"FLIP":      {move, tx("Unter 130 m Höhe.", "Below 130 m.")},
-		"BRAKE":     {[]string{"gyro", "accelerometer", "switches"}, tx("Die Rakete steht aufrecht und alle Beine melden: offen.", "The rocket stands upright and all legs report: open.")},
-		"LAND":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Unter 1,2 m Höhe und langsamer als 1,2 m/s. Unter 7 m zählt der Abstandssensor.", "Below 1.2 m and slower than 1.2 m/s. Below 7 m the range sensor counts.")},
-		"DONE":      {[]string{"accelerometer", "barometer", "gps", "range"}, tx("Der Flugregler erkennt Stillstand und schaltet die Motoren ab. Kommt auch nach einem abgebrochenen Start.", "The flight controller finds that nothing moves and switches the motors off. Also comes after an aborted launch.")},
-		"EMERGENCY": {[]string{"gyro", "accelerometer", "switches", "barometer", "gps"}, tx("Dreht oder fällt zu schnell, liegt falsch, oder ein Ausleger oder Bein bleibt zu.", "Spins or falls too fast, lies the wrong way, or an arm or leg stays shut.")},
+		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 1 s nach der letzten Prüfung. Ob der Motor brennt, ist noch nicht gemessen.", "Order to ignite, 1 s after the final check. Whether the motor burns is not measured yet."), nil, ""},
+		"COAST":     {[]string{"accelerometer"}, tx("Nach dem Abheben fällt der Schub unter 0,3 g.", "After lift-off thrust drops below 0.3 g."), []string{"along"}, "time > 0.5 and along < 0.3"},
+		"RELEASE":   {move, tx("Die Rakete steigt langsamer als 14 m/s, kurz vor dem Gipfel. Nur mit Satellit an Bord.", "The rocket climbs slower than 14 m/s, shortly before the top. Only with a satellite on board."), []string{"speed"}, "time > 2 and speed < 14"},
+		"UNFOLD":    {[]string{"program", "accelerometer", "barometer", "gps"}, tx("0,5 s nach dem Aussetzen. Ohne Satellit, sobald sie langsamer als 14 m/s steigt.", "0.5 s after the release. Without a satellite as soon as it climbs slower than 14 m/s."), []string{"speed"}, ""},
+		"FALL":      {[]string{"gyro", "accelerometer", "barometer", "gps"}, tx("Die Ausleger sind offen und die Rakete steht ruhig. Das ist nicht genau der Gipfel.", "The arms are open and the rocket stands steadily. This is not exactly the top."), []string{"tilt", "speed"}, ""},
+		"FLIP":      {move, tx("Unter 130 m Höhe.", "Below 130 m."), []string{"height"}, "speed < 0 and height < 130"},
+		"BRAKE":     {[]string{"gyro", "accelerometer", "switches"}, tx("Die Rakete steht aufrecht und alle Beine melden: offen.", "The rocket stands upright and all legs report: open."), []string{"tilt", "speed"}, ""},
+		"LAND":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Unter 1,2 m Höhe und langsamer als 1,2 m/s. Unter 7 m zählt der Abstandssensor.", "Below 1.2 m and slower than 1.2 m/s. Below 7 m the range sensor counts."), []string{"height", "range", "speed"}, ""},
+		"DONE":      {[]string{"accelerometer", "barometer", "gps", "range"}, tx("Der Flugregler erkennt Stillstand und schaltet die Motoren ab. Kommt auch nach einem abgebrochenen Start.", "The flight controller finds that nothing moves and switches the motors off. Also comes after an aborted launch."), []string{"height", "speed"}, ""},
+		"EMERGENCY": {[]string{"gyro", "accelerometer", "switches", "barometer", "gps"}, tx("Dreht oder fällt zu schnell, liegt falsch, oder ein Ausleger oder Bein bleibt zu.", "Spins or falls too fast, lies the wrong way, or an arm or leg stays shut."), []string{"tilt", "spin", "speed"}, ""},
 	},
 	"engine": {
-		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 1,5 s nach der letzten Prüfung. Ob das Triebwerk brennt, ist noch nicht gemessen.", "Order to ignite, 1.5 s after the final check. Whether the engine burns is not measured yet.")},
-		"COAST":     {move, tx("Der Schub trägt die Rakete oder sie hat 5 cm Höhe.", "Thrust carries the rocket, or it is 5 cm up.")},
-		"FALL":      {move, tx("Die Zielhöhe ist bis auf 0,6 m erreicht, spätestens nach 30 s.", "Within 0.6 m of the target height, at the latest after 30 s.")},
-		"BRAKE":     {move, tx("Höhe und Sinkgeschwindigkeit: Der Rest reicht gerade noch zum Bremsen.", "Height and descent speed: what is left is just enough to brake.")},
-		"LAND":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Unter 1,5 m Höhe. Unter 7 m zählt der Abstandssensor.", "Below 1.5 m. Below 7 m the range sensor counts.")},
-		"DONE":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Die Rakete steht am Boden, das Ventil ist zu, die Steuerung ist aus. Kommt auch nach einem abgebrochenen Start.", "The rocket stands on the ground, valve shut, control off. Also comes after an aborted launch.")},
-		"EMERGENCY": {[]string{"gyro", "accelerometer", "barometer", "gps"}, tx("Mehr als 45° geneigt, zu schnelle Drehung, Position verloren oder der Schub passt nicht.", "Tilted by more than 45°, spinning too fast, position lost, or the thrust is wrong.")},
+		"BOOST":     {[]string{"program"}, tx("Zündbefehl, 1,5 s nach der letzten Prüfung. Ob das Triebwerk brennt, ist noch nicht gemessen.", "Order to ignite, 1.5 s after the final check. Whether the engine burns is not measured yet."), nil, ""},
+		"COAST":     {move, tx("Der Schub trägt die Rakete oder sie hat 5 cm Höhe.", "Thrust carries the rocket, or it is 5 cm up."), []string{"along", "height"}, ""},
+		"FALL":      {move, tx("Die Zielhöhe ist bis auf 0,6 m erreicht, spätestens nach 30 s.", "Within 0.6 m of the target height, at the latest after 30 s."), []string{"height"}, ""},
+		"BRAKE":     {move, tx("Höhe und Sinkgeschwindigkeit: Der Rest reicht gerade noch zum Bremsen.", "Height and descent speed: what is left is just enough to brake."), []string{"height", "speed"}, ""},
+		"LAND":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Unter 1,5 m Höhe. Unter 7 m zählt der Abstandssensor.", "Below 1.5 m. Below 7 m the range sensor counts."), []string{"height", "range"}, "time > 3 and speed < 0 and height < 1.5"},
+		"DONE":      {[]string{"range", "accelerometer", "barometer", "gps"}, tx("Die Rakete steht am Boden, das Ventil ist zu, die Steuerung ist aus. Kommt auch nach einem abgebrochenen Start.", "The rocket stands on the ground, valve shut, control off. Also comes after an aborted launch."), []string{"height", "speed"}, ""},
+		"EMERGENCY": {[]string{"gyro", "accelerometer", "barometer", "gps"}, tx("Mehr als 45° geneigt, zu schnelle Drehung, Position verloren oder der Schub passt nicht.", "Tilted by more than 45°, spinning too fast, position lost, or the thrust is wrong."), []string{"tilt", "spin"}, "tilt > 45"},
 	},
 }
 
 // IsEvent reports whether there is such an event on any rocket.
 func IsEvent(s string) bool { return slices.Contains(phases, s) }
 
+var flightOrder = []string{"BOOST", "BOOST2", "COAST", "RELEASE", "UNFOLD", "FALL", "FLIP", "BRAKE", "LAND", "DONE", "EMERGENCY"}
+
 // Events of a kind of rocket, in the order of the flight.
 func Events(rocket string) []string {
 	var out []string
-	for _, e := range []string{"BOOST", "BOOST2", "COAST", "RELEASE", "UNFOLD", "FALL", "FLIP", "BRAKE", "LAND", "DONE", "EMERGENCY"} {
+	for _, e := range flightOrder {
 		if _, ok := Origins[rocket][e]; ok {
 			out = append(out, e)
 		}

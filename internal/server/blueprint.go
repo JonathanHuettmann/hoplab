@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JonathanHuettmann/hoplab/internal/onboard"
 	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 	"github.com/JonathanHuettmann/hoplab/internal/sim"
 	"github.com/JonathanHuettmann/hoplab/internal/wiring"
@@ -24,17 +25,36 @@ import (
 type Ran struct {
 	Time   float64 `json:"time"` // s after ignition, -1 before
 	Height float64 `json:"height"`
+	Run    int     `json:"run"` // everything one trigger has set off, delayed steps included, has the same number
 	Step   string  `json:"step,omitempty"`
 	Value  string  `json:"value,omitempty"` // what a step calculated or sent
 	From   string  `json:"from,omitempty"`
 	To     string  `json:"to,omitempty"`
 	Passed bool    `json:"passed"`
+	Seen   []Seen  `json:"seen,omitempty"` // the values it looked at, in this moment
+}
+
+// Seen is a value a step or filter has used.
+type Seen struct {
+	ID    string `json:"id"`
+	Value string `json:"value"`
+}
+
+// Moment is a point of the flight.
+type Moment struct {
+	Time   float64 `json:"time"`
+	Height float64 `json:"height"`
+	Speed  float64 `json:"speed"`
+	Load   float64 `json:"load"`
+	Phase  string  `json:"phase"`
 }
 
 // Trial is a simulated flight that shows what a blueprint does.
 type Trial struct {
 	Result sim.Result     `json:"result"`
 	Ran    []Ran          `json:"ran"`
+	Curve  []Moment       `json:"curve"`
+	Cut    bool           `json:"cut,omitempty"` // the end is missing, there was too much to write down
 	Issues []rocket.Issue `json:"issues"`
 }
 
@@ -49,7 +69,7 @@ func (p *Project) placed(list []parts.Part) []wiring.Placed {
 // Try flies once, as fast as the computer can.
 func (p *Project) Try(ctx context.Context, fault string) (Trial, error) {
 	f, prog, rep, issues := p.flight()
-	t := Trial{Issues: prog.Issues, Ran: []Ran{}}
+	t := Trial{Issues: prog.Issues, Ran: []Ran{}, Curve: []Moment{}}
 	if blocked(issues) {
 		t.Issues = issues
 		return t, errors.New("the project has errors")
@@ -76,29 +96,44 @@ func (p *Project) Try(ctx context.Context, fault string) (Trial, error) {
 	f.Auto = true
 	t.Result = f.Run(ctx)
 	for _, l := range strings.Split(t.Result.Steps, "\n") {
-		c := strings.SplitN(l, "\t", 5)
-		if len(c) != 5 {
+		c := strings.Split(l, "\t")
+		if len(c) < 6 {
 			continue
 		}
-		k, err := strconv.Atoi(c[3])
+		k, err := strconv.Atoi(c[4])
 		r := Ran{Passed: true}
 		r.Time, _ = strconv.ParseFloat(c[0], 64)
 		r.Height, _ = strconv.ParseFloat(c[1], 64)
+		r.Run, _ = strconv.Atoi(c[2])
+		for _, x := range c[6:] {
+			if id, v, ok := strings.Cut(x, "="); ok {
+				r.Seen = append(r.Seen, Seen{id, v})
+			}
+		}
 		switch {
 		case err != nil || k < 1:
 			continue
-		case c[2] == "step" && k <= len(p.Wiring.Nodes):
-			if r.Step = p.Wiring.Nodes[k-1].ID; c[4] != "nil" {
-				r.Value = c[4]
+		case c[3] == "step" && k <= len(p.Wiring.Nodes):
+			if r.Step = p.Wiring.Nodes[k-1].ID; c[5] != "nil" {
+				r.Value = c[5]
 			}
-		case c[2] == "route" && k <= len(p.Wiring.Edges):
+		case c[3] == "route" && k <= len(p.Wiring.Edges):
 			e := p.Wiring.Edges[k-1]
-			r.From, r.To, r.Passed = e.From, e.To, c[4] == "true"
+			r.From, r.To, r.Passed = e.From, e.To, c[5] == "true"
 		default:
 			continue
 		}
 		t.Ran = append(t.Ran, r)
 	}
+	for _, l := range strings.Split(t.Result.Curve, "\n") {
+		var m Moment
+		var k int
+		if n, _ := fmt.Sscan(l, &m.Time, &m.Height, &m.Speed, &m.Load, &k); n == 5 && k >= 0 && k < len(onboard.Phases) {
+			m.Phase = onboard.Phases[k]
+			t.Curve = append(t.Curve, m)
+		}
+	}
+	t.Cut = len(t.Ran) >= 20000
 	if t.Result.Outcome == "error" {
 		return t, errors.New(t.Result.Error)
 	}
@@ -172,9 +207,12 @@ func (s *Server) blueprintRoutes(mux *http.ServeMux) {
 		reply(w, out)
 	})
 	mux.HandleFunc("POST /api/blueprint/arrange", func(w http.ResponseWriter, r *http.Request) {
-		var g wiring.Graph
+		var g struct {
+			wiring.Graph
+			Order []string `json:"order"` // one step of every flow, optional
+		}
 		if read(w, r, &g) {
-			reply(w, wiring.Arrange(g))
+			reply(w, wiring.Arrange(g.Graph, g.Order...))
 		}
 	})
 	mux.HandleFunc("POST /api/blueprint/guide", func(w http.ResponseWriter, r *http.Request) {

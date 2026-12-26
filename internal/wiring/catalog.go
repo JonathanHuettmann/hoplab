@@ -73,19 +73,26 @@ var Modules = []Module{
 
 // Values every rocket has. Those of the modules in the payload bay come on top.
 var Values = []Value{
-	{"height", "motion", tx("Höhe", "Height"), "m", Origin{move, tx("Höhe über dem Startplatz, vom Flugregler aus allen dreien berechnet.", "Height above the launch point, calculated by the flight controller from all three.")}, "height"},
-	{"speed", "motion", tx("Steiggeschwindigkeit", "Climb speed"), "m/s", Origin{move, tx("Vom Flugregler aus allen dreien berechnet. Im Sinkflug negativ.", "Calculated by the flight controller from all three. Negative while descending.")}, "speed"},
-	{"distance", "motion", tx("Entfernung vom Startpunkt, waagerecht", "Distance from the launch point, level"), "m", Origin{move, tx("Aus der Position des Flugreglers berechnet.", "Calculated from the position of the flight controller.")}, "distance"},
-	{"load", "accelerometer", tx("Beschleunigung", "Acceleration"), "g", Origin{[]string{"accelerometer"}, tx("Direkt gemessen. Ruhig am Boden: 1 g.", "Measured directly. At rest on the ground: 1 g.")}, "load"},
-	{"tilt", "gyro", tx("Neigung", "Tilt"), "°", Origin{[]string{"gyro", "accelerometer"}, tx("0° heißt senkrecht.", "0° means upright.")}, "tilt"},
-	{"spin", "gyro", tx("Drehung um die Längsachse", "Rotation about the long axis"), "°/s", Origin{[]string{"gyro"}, tx("Direkt gemessen, das Vorzeichen gibt die Richtung an.", "Measured directly, the sign gives the direction.")}, "spin"},
-	{"pressure", "barometer", tx("Luftdruck", "Air pressure"), "hPa", Origin{[]string{"barometer"}, tx("Direkt gemessen, am Boden etwa 1013 hPa.", "Measured directly, about 1013 hPa at sea level.")}, "pressure"},
-	{"satellites", "gps", tx("Satelliten", "Satellites"), "", Origin{[]string{"gps"}, tx("So viele Satelliten nutzt das GPS gerade.", "How many satellites GPS uses at the moment.")}, "satellites"},
-	{"range", "range", tx("Abstand zum Boden", "Distance to the ground"), "m", Origin{[]string{"range"}, tx("Direkt gemessen. Weiter oben als etwa 8 m leer.", "Measured directly. Empty higher than about 8 m.")}, "range"},
-	{"battery", "battery", tx("Akkuspannung", "Battery voltage"), "V", Origin{[]string{"battery"}, tx("Direkt gemessen, sinkt unter Last.", "Measured directly, drops under load.")}, "volts"},
-	{"current", "battery", tx("Strom", "Current"), "A", Origin{[]string{"battery"}, tx("Direkt gemessen.", "Measured directly.")}, "current"},
-	{"used", "battery", tx("Verbraucht", "Used"), "mAh", Origin{[]string{"battery"}, tx("Aus dem Strom aufsummiert.", "Added up from the current.")}, "used"},
-	{"time", "flight", tx("Zeit seit der Zündung", "Time since ignition"), "s", Origin{[]string{"program"}, tx("Ab dem Zündbefehl. Vorher leer.", "From the order to ignite. Empty before.")}, "since"},
+	{"height", "motion", tx("Höhe", "Height"), "m", Origin{From: move, Rule: tx("Höhe über dem Startplatz, vom Flugregler aus allen dreien berechnet.", "Height above the launch point, calculated by the flight controller from all three.")}, "height"},
+	{"speed", "motion", tx("Steiggeschwindigkeit", "Climb speed"), "m/s", Origin{From: move, Rule: tx("Vom Flugregler aus allen dreien berechnet. Im Sinkflug negativ.", "Calculated by the flight controller from all three. Negative while descending.")}, "speed"},
+	{"distance", "motion", tx("Entfernung vom Startpunkt, waagerecht", "Distance from the launch point, level"), "m", Origin{From: move, Rule: tx("Aus der Position des Flugreglers berechnet.", "Calculated from the position of the flight controller.")}, "distance"},
+	{"load", "accelerometer", tx("Beschleunigung", "Acceleration"), "g", Origin{From: []string{"accelerometer"}, Rule: tx("Direkt gemessen. Ruhig am Boden: 1 g.", "Measured directly. At rest on the ground: 1 g.")}, "load"},
+	{"along", "accelerometer", tx("Beschleunigung in Flugrichtung", "Acceleration along the rocket"), "g", Origin{From: []string{"accelerometer"}, Rule: tx("Nur die Längsachse: was Motor und Propeller gerade schieben. Im freien Fall 0 g.", "Only the long axis: what motor and propellers push at the moment. In free fall 0 g.")}, "along"},
+	{"sideways", "accelerometer", tx("Beschleunigung zur Seite", "Acceleration sideways"), "g", Origin{From: []string{"accelerometer"}, Rule: tx("Quer zur Längsachse, zum Beispiel durch Wind.", "Across the long axis, for example from wind.")}, "sideways"},
+	{"tilt", "gyro", tx("Neigung", "Tilt"), "°", Origin{From: []string{"gyro", "accelerometer"}, Rule: tx("0° heißt senkrecht.", "0° means upright.")}, "tilt"},
+	{"spin", "gyro", tx("Drehung um die Längsachse", "Rotation about the long axis"), "°/s", Origin{From: []string{"gyro"}, Rule: tx("Direkt gemessen, das Vorzeichen gibt die Richtung an.", "Measured directly, the sign gives the direction.")}, "spin"},
+	{"wobble", "gyro", tx("Kippen", "Wobble"), "°/s", Origin{From: []string{"gyro"}, Rule: tx("Direkt gemessen: wie schnell sich die Rakete gerade neigt, egal wohin.", "Measured directly: how fast the rocket tilts at the moment, whichever way.")}, "wobble"},
+	{"heading", "gyro", tx("Kompassrichtung", "Heading"), "°", Origin{From: []string{"gyro", "compass"}, Rule: tx("0° ist Norden, 90° Osten. Senkrecht stehend ist das die Richtung von Ausleger 1.", "0° is north, 90° east. Standing upright this is the direction of arm 1.")}, "heading"},
+	{"pressure", "barometer", tx("Luftdruck", "Air pressure"), "hPa", Origin{From: []string{"barometer"}, Rule: tx("Direkt gemessen, am Boden etwa 1013 hPa.", "Measured directly, about 1013 hPa at sea level.")}, "pressure"},
+	{"baro_height", "barometer", tx("Höhe nur vom Barometer", "Height from the barometer only"), "m", Origin{From: []string{"barometer"}, Rule: tx("Aus dem Luftdruck umgerechnet, ohne die anderen Sensoren. Schwankt mehr als die Höhe des Flugreglers.", "Converted from air pressure, without the other sensors. Varies more than the height of the flight controller.")}, "baro_height"},
+	{"gps_climb", "gps", tx("Steiggeschwindigkeit nur vom GPS", "Climb speed from GPS only"), "m/s", Origin{From: []string{"gps"}, Rule: tx("Direkt vom GPS, kommt etwas später als die berechnete.", "Directly from GPS, arrives a little later than the calculated one.")}, "gps_climb"},
+	{"gps_speed", "gps", tx("Geschwindigkeit über Grund", "Ground speed"), "m/s", Origin{From: []string{"gps"}, Rule: tx("Direkt vom GPS, nur waagerecht.", "Directly from GPS, level only.")}, "gps_speed"},
+	{"satellites", "gps", tx("Satelliten", "Satellites"), "", Origin{From: []string{"gps"}, Rule: tx("So viele Satelliten nutzt das GPS gerade.", "How many satellites GPS uses at the moment.")}, "satellites"},
+	{"range", "range", tx("Abstand zum Boden", "Distance to the ground"), "m", Origin{From: []string{"range"}, Rule: tx("Direkt gemessen. Weiter oben als etwa 8 m leer.", "Measured directly. Empty higher than about 8 m.")}, "range"},
+	{"battery", "battery", tx("Akkuspannung", "Battery voltage"), "V", Origin{From: []string{"battery"}, Rule: tx("Direkt gemessen, sinkt unter Last.", "Measured directly, drops under load.")}, "volts"},
+	{"current", "battery", tx("Strom", "Current"), "A", Origin{From: []string{"battery"}, Rule: tx("Direkt gemessen.", "Measured directly.")}, "current"},
+	{"used", "battery", tx("Verbraucht", "Used"), "mAh", Origin{From: []string{"battery"}, Rule: tx("Aus dem Strom aufsummiert.", "Added up from the current.")}, "used"},
+	{"time", "flight", tx("Zeit seit der Zündung", "Time since ignition"), "s", Origin{From: []string{"program"}, Rule: tx("Ab dem Zündbefehl. Vorher leer.", "From the order to ignite. Empty before.")}, "since"},
 }
 
 var events = Field{ID: "event", Type: "event", Name: tx("Ereignis", "Event"), Default: "FALL"}
@@ -151,5 +158,5 @@ func step(typ string) *Function {
 
 // All is the whole catalogue for the page.
 func All() map[string]any {
-	return map[string]any{"modules": Modules, "functions": Steps, "values": Values, "math": Functions, "recipes": Recipes, "sensors": Sensors, "events": Origins, "format": BlueprintFormat}
+	return map[string]any{"modules": Modules, "functions": Steps, "values": Values, "math": Functions, "recipes": Recipes, "sensors": Sensors, "events": Origins, "order": flightOrder, "format": BlueprintFormat}
 }

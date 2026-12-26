@@ -127,6 +127,7 @@ type Result struct {
 	Payload   string   `json:"payload,omitempty"` // error of the payload program
 	Record    string   `json:"-"`                 // payload.csv
 	Steps     string   `json:"-"`                 // trace.txt, what the payload program did
+	Curve     string   `json:"-"`                 // curve.txt, the flight as the payload program saw it
 
 	Engine    *EngineResult `json:"engine,omitempty"`    // only with a throttled engine
 	Satellite *Satellite    `json:"satellite,omitempty"` // only if the rocket carries one it can let out
@@ -305,6 +306,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	}
 	if d, err := os.ReadFile(filepath.Join(dir, "trace.txt")); err == nil {
 		res.Steps = string(d)
+	}
+	if d, err := os.ReadFile(filepath.Join(dir, "curve.txt")); err == nil {
+		res.Curve = string(d)
 	}
 	if f.Scripts["payload.lua"] != "" && res.Outcome != "error" {
 		if _, err := os.Stat(filepath.Join(dir, "payload.ok")); err != nil {

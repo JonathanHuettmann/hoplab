@@ -50,7 +50,7 @@
           "id": "n2",
           "type": "record",
           "mode": "start",
-          "x": 250,
+          "x": 280,
           "y": 40
         },
         {
@@ -58,7 +58,7 @@
           "type": "switch",
           "output": "cam.video",
           "mode": "on",
-          "x": 250,
+          "x": 280,
           "y": 210
         },
         {
@@ -66,15 +66,15 @@
           "type": "phase",
           "phase": "DONE",
           "x": 40,
-          "y": 380
+          "y": 456.50000000000006
         },
         {
           "id": "n5",
           "type": "switch",
           "output": "cam.video",
           "mode": "off",
-          "x": 250,
-          "y": 380
+          "x": 280,
+          "y": 456.50000000000006
         }
       ],
       "edges": [

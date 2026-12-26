@@ -55,7 +55,7 @@
           "id": "n2",
           "type": "record",
           "mode": "start",
-          "x": 250,
+          "x": 280,
           "y": 40
         },
         {
@@ -63,21 +63,21 @@
           "type": "phase",
           "phase": "FALL",
           "x": 40,
-          "y": 380
+          "y": 456.50000000000006
         },
         {
           "id": "n4",
           "type": "message",
           "text": "Falling",
-          "x": 250,
-          "y": 380
+          "x": 280,
+          "y": 456.50000000000006
         },
         {
           "id": "c1",
           "type": "switch",
           "output": "cam.video",
           "mode": "on",
-          "x": 250,
+          "x": 280,
           "y": 210
         },
         {
@@ -85,15 +85,15 @@
           "type": "phase",
           "phase": "DONE",
           "x": 40,
-          "y": 550
+          "y": 703.0000000000001
         },
         {
           "id": "c3",
           "type": "switch",
           "output": "cam.video",
           "mode": "off",
-          "x": 250,
-          "y": 550
+          "x": 280,
+          "y": 703.0000000000001
         }
       ],
       "edges": [

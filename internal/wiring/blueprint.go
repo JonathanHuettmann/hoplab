@@ -4,6 +4,7 @@ package wiring
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -365,12 +366,78 @@ func ReadBlueprint(data []byte) (Blueprint, []Problem) {
 
 // Distances between steps on the canvas
 const (
-	StepX = 210.
-	StepY = 170.
+	StepX    = 240.
+	StepY    = 170.
+	StepLane = .45 // more room between two flows, in rows
 )
 
+// Flows are the parts of a blueprint that are not connected with each other, in the order of the flight: first what an event
+// starts, then what can happen at any time.
+func Flows(g Graph) [][]string {
+	group := map[string]int{}
+	for i, n := range g.Nodes {
+		group[n.ID] = i
+	}
+	for range g.Nodes {
+		moved := false
+		for _, e := range g.Edges {
+			a, ok := group[e.From]
+			b, ok2 := group[e.To]
+			if ok && ok2 && a != b {
+				group[e.From], group[e.To], moved = min(a, b), min(a, b), true
+			}
+		}
+		if !moved {
+			break
+		}
+	}
+	rank, list := map[int]float64{}, map[int][]string{}
+	var order []int
+	for _, n := range g.Nodes {
+		k := group[n.ID]
+		if list[k] == nil {
+			order, rank[k] = append(order, k), math.Inf(1)
+		}
+		list[k] = append(list[k], n.ID)
+		rank[k] = min(rank[k], when(n))
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(rank[a], rank[b]) })
+	var out [][]string
+	for _, k := range order {
+		out = append(out, list[k])
+	}
+	return out
+}
+
+// when tells where in the flight a trigger belongs, as far as one can know before flying.
+func when(n Node) float64 {
+	last, after := float64(len(flightOrder)), func(e string) float64 { return float64(slices.Index(flightOrder, e)) + .5 }
+	switch n.Type {
+	case "phase":
+		if n.Phase == "EMERGENCY" {
+			return last + 1
+		}
+		if i := slices.Index(flightOrder, n.Phase); i >= 0 {
+			return float64(i)
+		}
+	case "timer": // from ignition on
+		return after("BOOST")
+	case "value":
+		if n.Signal == "height" && n.Op == ">" {
+			return after("COAST")
+		} else if n.Signal == "height" {
+			return after("FALL")
+		}
+		return last
+	case "when": // at any time of the flight
+		return last
+	}
+	return last + 2
+}
+
 // Arrange puts the steps in columns from cause to effect.
-func Arrange(g Graph) Graph {
+// Flows that lead names a step of come in the order of that list, for example as they happened in a trial flight.
+func Arrange(g Graph, lead ...string) Graph {
 	at := map[string]int{}
 	for i, n := range g.Nodes {
 		at[n.ID] = i
@@ -422,14 +489,28 @@ func Arrange(g Graph) Graph {
 		nodes[at[id]].X, nodes[at[id]].Y = 40+float64(col[id])*StepX, 40+y*StepY
 		return y
 	}
-	for _, n := range g.Nodes {
-		if in[n.ID] == 0 {
-			put(n.ID)
+	// One flow below the other, in the order of the flight
+	lane := 0.
+	flows := Flows(g)
+	place := func(f []string) int {
+		if i := slices.IndexFunc(lead, func(id string) bool { return slices.Contains(f, id) }); i >= 0 {
+			return i
 		}
+		return len(lead)
 	}
-	for _, n := range g.Nodes {
-		if !done[n.ID] {
-			put(n.ID)
+	slices.SortStableFunc(flows, func(a, b []string) int { return cmp.Compare(place(a), place(b)) })
+	for _, f := range flows {
+		row += lane
+		lane = StepLane
+		for _, id := range f {
+			if in[id] == 0 && !done[id] {
+				put(id)
+			}
+		}
+		for _, id := range f {
+			if !done[id] {
+				put(id)
+			}
 		}
 	}
 	g.Nodes = nodes

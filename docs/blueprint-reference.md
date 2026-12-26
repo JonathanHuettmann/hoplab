@@ -152,9 +152,16 @@ Use them as `signal` or in formulas. Those without a dot are built in, they need
 | `speed` | m/s | Climb speed. Calculated by the flight controller from all three. Negative while descending. (Accelerometer, Barometer, GPS) |
 | `distance` | m | Distance from the launch point, level. Calculated from the position of the flight controller. (Accelerometer, Barometer, GPS) |
 | `load` | g | Acceleration. Measured directly. At rest on the ground: 1 g. (Accelerometer) |
+| `along` | g | Acceleration along the rocket. Only the long axis: what motor and propellers push at the moment. In free fall 0 g. (Accelerometer) |
+| `sideways` | g | Acceleration sideways. Across the long axis, for example from wind. (Accelerometer) |
 | `tilt` | ° | Tilt. 0° means upright. (Gyro, Accelerometer) |
 | `spin` | °/s | Rotation about the long axis. Measured directly, the sign gives the direction. (Gyro) |
+| `wobble` | °/s | Wobble. Measured directly: how fast the rocket tilts at the moment, whichever way. (Gyro) |
+| `heading` | ° | Heading. 0° is north, 90° east. Standing upright this is the direction of arm 1. (Gyro, Compass) |
 | `pressure` | hPa | Air pressure. Measured directly, about 1013 hPa at sea level. (Barometer) |
+| `baro_height` | m | Height from the barometer only. Converted from air pressure, without the other sensors. Varies more than the height of the flight controller. (Barometer) |
+| `gps_climb` | m/s | Climb speed from GPS only. Directly from GPS, arrives a little later than the calculated one. (GPS) |
+| `gps_speed` | m/s | Ground speed. Directly from GPS, level only. (GPS) |
 | `satellites` |  | Satellites. How many satellites GPS uses at the moment. (GPS) |
 | `range` | m | Distance to the ground. Measured directly. Empty higher than about 8 m. (Range sensor) |
 | `battery` | V | Battery voltage. Measured directly, drops under load. (Voltage sensor) |

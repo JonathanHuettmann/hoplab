@@ -37,7 +37,7 @@ const tidy = (w: Wiring, ids: string[]): Wiring => ({ ...w, nodes: w.nodes.filte
 
 export function addRule(w: Wiring, output: string): Wiring {
   const y = w.nodes.length ? Math.max(...w.nodes.map(n => n.y)) + 170 : 40
-  const block: Block = { id: freeId('n', w.nodes.map(n => n.id)), type: 'switch', output, mode: 'on', value: 0.5, x: 250, y }
+  const block: Block = { id: freeId('n', w.nodes.map(n => n.id)), type: 'switch', output, mode: 'on', value: 0.5, x: 280, y }
   return attach({ ...w, nodes: [...w.nodes, block] }, block.id, 'BOOST')
 }
 export function changeRule(w: Wiring, r: Rule, p: Partial<Rule>): Wiring {

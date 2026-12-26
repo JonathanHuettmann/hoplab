@@ -17,6 +17,7 @@ HopLab is a tool for people who build and test. These rules came out of a review
 - Show what will happen before it happens. An empty **Check** page is the test plan: deviations, failures and what counts as passed.
 - **Wire** shows modules, not forms: one tile per step with its module, what it does and, for triggers, the sensors behind it. Settings are on the right, conditions belong to the connections.
 - Say which sensor an event or value comes from, and by which rule.
+- After a trial flight, show the measured value beside the limit, and let people walk from any step back to what started it.
 - Square corners, thin lines, one accent colour (`--accent`). Colour carries meaning: orange for the main action and the selection, green, amber and red for results, always with a sign beside them.
 - Digits that change use `tabular-nums`.
 - Drawings and 3D views carry scale: a ruler, a grid with a known spacing, distance rings.

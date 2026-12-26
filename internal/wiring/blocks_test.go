@@ -5,6 +5,7 @@ package wiring
 import (
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,9 +24,9 @@ local function vec(x, y, z) return { x = function() return x end, y = function()
 ahrs = { get_relative_position_D_home = function() return -H end, get_velocity_NED = function() return vec(0, 0, -V) end, get_accel = function() return vec(0, 0, -9.81) end,
   get_relative_position_NED_home = function() return vec(3, 4, -H) end, get_roll_rad = function() return 0.1 end, get_pitch_rad = function() return 0 end, get_gyro = function() return vec(0, 0, 1) end }
 battery = { voltage = function() return 15.8 end, current_amps = function() return 12 end, consumed_mah = function() return 80 end }
-baro = { get_pressure = function() return 100000 - 12 * H end }
-gps = { num_sats = function() return 14 end }
-rangefinder = { has_data_orient = function() return H < 8 end, distance_orient = function() return H + 0.1 end }
+baro = { get_pressure = function() return 100000 - 12 * H end, get_altitude = function() return H + 0.4 end }
+gps = { num_sats = function() return 14 end, status = function() return 4 end, velocity = function() return { z = function() return -2 end } end, ground_speed = function() return 1.5 end }
+rangefinder = { status_orient = function() return H < 8 and 4 or 3 end, distance_orient = function() return H + 0.1 end }
 SRV_Channels = { set_output_pwm = function(_, c, v) print("pwm", c, v) end }
 gcs = { send_text = function(_, _, t) print("text", t) end, send_named_float = none }
 serial = { find_serial = none }
@@ -118,5 +119,25 @@ func TestStepErrors(t *testing.T) {
 		if p.OK() || p.Lua != "" || !strings.Contains(p.Issues[0].Text.EN, want) || p.Issues[0].Node == "" {
 			t.Errorf("%s: %+v", want, p.Issues)
 		}
+	}
+}
+
+// Flows stand below each other in the order of the flight, or in the order they really started. The page has the same rule in
+// web/src/wire/replay.ts.
+func TestFlowOrder(t *testing.T) {
+	g := Graph{Nodes: []Node{{ID: "e", Type: "phase", Phase: "EMERGENCY"}, {ID: "d", Type: "phase", Phase: "DONE"}, {ID: "x", Type: "message"}, {ID: "h", Type: "value", Signal: "height", Op: ">"}, {ID: "t", Type: "timer"}, {ID: "b", Type: "phase", Phase: "BOOST"}, {ID: "o", Type: "message"}},
+		Edges: []Edge{{From: "b", To: "x"}}}
+	got := ""
+	for _, f := range Flows(g) {
+		got += f[0]
+	}
+	if got != "xthdeo" {
+		t.Error(got)
+	}
+	y := func(g Graph, id string) float64 {
+		return g.Nodes[slices.IndexFunc(g.Nodes, func(n Node) bool { return n.ID == id })].Y
+	}
+	if a, b := Arrange(g), Arrange(g, "h", "x"); y(a, "b") >= y(a, "h") || y(b, "b") <= y(b, "h") || y(b, "b") != y(b, "x") || y(b, "t") <= y(b, "b") {
+		t.Error(a, b)
 	}
 }

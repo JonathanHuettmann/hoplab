@@ -312,11 +312,19 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		add("error", "Zu viele Variablen, höchstens 20.", "Too many variables, 20 at most.")
 	}
 
-	calculates, reads := false, map[string]bool{}
+	calculates, reads, uses := false, map[string]bool{}, map[string][]string{} // uses: values a step or connection looks at
+	use := func(id, name string) {
+		if !slices.Contains(uses[id], name) {
+			uses[id] = append(uses[id], name)
+		}
+	}
 	formula := func(id, text string, want kind) string {
 		lua, err := Formula(text, want, func(name string) (string, bool) {
 			v, ok := signals[name]
 			reads[name] = true
+			if ok {
+				use(id, name)
+			}
 			return v, ok
 		})
 		if err != nil {
@@ -326,11 +334,15 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		calculates = true
 		return lua
 	}
-	mark := func(what string, k int, more string) string { // leaves a trace in simulated flights
+	mark := func(what string, k int, more string, id string) string { // leaves a trace in simulated flights, with the values looked at
 		if !simulated {
 			return ""
 		}
-		return fmt.Sprintf(" trace(%q, %d, %s)", what, k, more)
+		var in strings.Builder
+		for _, n := range uses[id] {
+			fmt.Fprintf(&in, ", %q, %s", n, signals[n])
+		}
+		return fmt.Sprintf(" trace(%q, %d, %s%s)", what, k, more, in.String())
 	}
 	edgeNo := make(map[[2]string]int)
 	for i, e := range g.Edges {
@@ -343,24 +355,24 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		filters := 0
 		for _, e := range out[id] {
 			k := edgeNo[[2]string{e.From, e.To}]
-			run := fmt.Sprintf("%s fire[%d]()", mark("route", k, "true"), index[e.To]+1)
+			key, c := id+">"+e.To, "true"
+			if e.Filter != "" && !e.Else {
+				c = formula(key, e.Filter, truth)
+			}
+			run := fmt.Sprintf("%s fire[%d]()", mark("route", k, "true", key), index[e.To]+1)
 			switch {
 			case e.Else:
 				other.WriteString(run)
 			case e.Filter == "" && !first:
 				plain.WriteString(run)
 			default:
-				c := "true"
-				if e.Filter != "" {
-					c = formula(id+">"+e.To, e.Filter, truth)
-				}
 				filters++
 				guard := ""
 				if first {
 					guard = "not hit and "
 				}
 				fmt.Fprintf(&checked, " if %s%s then hit = true;%s", guard, c, run)
-				if t := mark("route", k, "false"); t != "" {
+				if t := mark("route", k, "false", key); t != "" {
 					fmt.Fprintf(&checked, " else%s", t)
 				}
 				checked.WriteString(" end")
@@ -407,6 +419,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 				return "", false
 			}
 			reads[nd.Signal] = true
+			use(id, nd.Signal)
 			if nd.Op != ">" && nd.Op != "<" {
 				at(id, "error", "Ein Vergleich hat keinen gültigen Wert.", "A comparison has no valid value.")
 				return "", false
@@ -414,16 +427,27 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			v, ok := fine(id, nd.Value, -100000, 100000, "Ein Vergleich hat keinen gültigen Wert.", "A comparison has no valid value.")
 			return fmt.Sprintf("%s %s %s", src, nd.Op, v), ok
 		}
-		start := func(more string) string { return mark("step", k, more) + next(id) } // a trigger begins a route
+		start := func(more string) string { // a trigger begins a run
+			if simulated {
+				return " begin()" + mark("step", k, more, id) + next(id)
+			}
+			return next(id)
+		}
 		do := func(format string, a ...any) {
 			fmt.Fprintf(&fires, "fire[%d] = function() %s end\n", k, fmt.Sprintf(format, a...))
 		}
-		seen := mark("step", k, "nil")
+		seen := func() string { return mark("step", k, "nil", id) }
 		switch nd.Type {
 		case "phase":
 			if !slices.Contains(phases, nd.Phase) {
 				at(id, "error", fmt.Sprintf("Das Flugereignis %q gibt es nicht. Möglich sind: %s", nd.Phase, strings.Join(phases, ", ")), fmt.Sprintf("There is no flight event %q. Possible are: %s", nd.Phase, strings.Join(phases, ", ")))
 				continue
+			}
+			if simulated { // what the flight program looked at, to explain the event afterwards
+				for _, v := range []string{"height", "speed", "along", "tilt", "spin", "range"} {
+					use(id, v)
+					reads[v] = true
+				}
 			}
 			fmt.Fprintf(&watch, "  if phase == %d and before ~= %d then%s end\n", slices.Index(onboard.Phases, nd.Phase), slices.Index(onboard.Phases, nd.Phase), start("nil"))
 		case "value":
@@ -441,17 +465,17 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			}
 		case "if":
 			if c, ok := compare(); ok {
-				do("if %s then%s%s end", c, seen, next(id))
+				do("if %s then%s%s end", c, seen(), next(id))
 			}
 		case "router":
 			if nd.Mode != "" && nd.Mode != "all" && nd.Mode != "first" {
 				at(id, "error", "Der Router weiß nicht, welche Wege er nehmen soll.", "The router does not know which routes to take.")
 				continue
 			}
-			do("%s%s", seen, next(id))
+			do("%s%s", seen(), next(id))
 		case "delay":
 			if v, ok := fine(id, nd.Value, 0, 600, "Die Wartezeit muss zwischen 0 und 600 Sekunden liegen.", "The delay must be between 0 and 600 seconds."); ok {
-				do("if #later < 40 then later[#later + 1] = { now + %s, function()%s%s end } end", v, seen, next(id))
+				do("if #later < 40 then later[#later + 1] = { now + %s, function()%s%s end, run } end", v, seen(), next(id))
 			}
 		case "repeat":
 			if nd.Count != math.Trunc(nd.Count) {
@@ -461,19 +485,20 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			v, ok2 := fine(id, nd.Value, .1, 600, "Zwischen zwei Wiederholungen liegen 0,1 bis 600 Sekunden.", "There are 0.1 to 600 seconds between two repeats.")
 			if ok && ok2 {
 				// Started again while still running, it begins from the front
-				do("last[%[1]d] = (last[%[1]d] or 0) + 1; local mine = last[%[1]d]; local function go(i) if last[%[1]d] ~= mine then return end var[%[2]q] = i;%[3]s%[4]s if i < %[5]s and #later < 40 then later[#later + 1] = { now + %[6]s, function() go(i + 1.0) end } end end go(1.0)",
-					k, nd.Name, mark("step", k, "i"), next(id), n, v)
+				do("last[%[1]d] = (last[%[1]d] or 0) + 1; local mine = last[%[1]d]; local function go(i) if last[%[1]d] ~= mine then return end var[%[2]q] = i;%[3]s%[4]s if i < %[5]s and #later < 40 then later[#later + 1] = { now + %[6]s, function() go(i + 1.0) end, run } end end go(1.0)",
+					k, nd.Name, mark("step", k, "i", id), next(id), n, v)
 			}
 		case "once":
-			do("if not was[%d] then was[%d] = true;%s%s end", k, k, seen, next(id))
+			do("if not was[%d] then was[%d] = true;%s%s end", k, k, seen(), next(id))
 		case "limit":
 			if v, ok := fine(id, nd.Value, .1, 600, "Der Mindestabstand muss zwischen 0,1 und 600 Sekunden liegen.", "The shortest interval must be between 0.1 and 600 seconds."); ok {
-				do("if now - (last[%d] or -1e9) >= %s then last[%d] = now;%s%s end", k, v, k, seen, next(id))
+				do("if now - (last[%d] or -1e9) >= %s then last[%d] = now;%s%s end", k, v, k, seen(), next(id))
 			}
 		case "set":
-			do("var[%q] = %s;%s%s", nd.Name, formula(id, nd.Expr, number), mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+			c := formula(id, nd.Expr, number)
+			do("local x = %s;%s var[%q] = x;%s", c, mark("step", k, "x", id), nd.Name, next(id))
 		case "count":
-			do("var[%[1]q] = var[%[1]q] + 1;%[2]s%[3]s", nd.Name, mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+			do("var[%[1]q] = var[%[1]q] + 1;%[2]s%[3]s", nd.Name, mark("step", k, fmt.Sprintf("var[%q]", nd.Name), id), next(id))
 		case "aggregate":
 			c := formula(id, nd.Expr, number)
 			v, ok := fine(id, nd.Value, .5, 60, "Der Zeitraum muss zwischen 0,5 und 60 Sekunden liegen.", "The period must be between 0.5 and 60 seconds.")
@@ -483,7 +508,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			}
 			if ok {
 				fmt.Fprintf(&hist, "hist[%d] = { get = function() return %s end, span = %s, t = {}, v = {} }\n", k, c, v)
-				do("var[%q] = gather(hist[%d], %q);%s%s", nd.Name, k, nd.Mode, mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+				do("var[%q] = gather(hist[%d], %q);%s%s", nd.Name, k, nd.Mode, mark("step", k, fmt.Sprintf("var[%q]", nd.Name), id), next(id))
 			}
 		case "switch":
 			o, ok := outputs[nd.Output]
@@ -499,17 +524,18 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			switch nd.Mode {
 			case "pulse":
 				if v, ok := fine(id, nd.Value, .05, 60, "Ein Impuls muss zwischen 0,05 und 60 Sekunden dauern.", "A pulse must last 0.05 to 60 seconds."); ok {
-					do("put(%d, true, %s)%s if #later < 40 then later[#later + 1] = { now + %s, function() put(%d, false) end } end", o, quote(nd.Output), seen, v, o)
+					do("put(%d, true, %s)%s if #later < 40 then later[#later + 1] = { now + %s, function() put(%d, false) end, run } end", o, quote(nd.Output), seen(), v, o)
 				}
 			case "on", "off":
-				do("put(%d, %t, %s)%s", o, nd.Mode == "on", quote(nd.Output), seen)
+				do("put(%d, %t, %s)%s", o, nd.Mode == "on", quote(nd.Output), seen())
 			case "level":
-				do("local x = %s; level(%d, x, %s)%s", formula(id, nd.Expr, number), o, quote(nd.Output), mark("step", k, "x"))
+				c := formula(id, nd.Expr, number)
+				do("local x = %s; level(%d, x, %s)%s", c, o, quote(nd.Output), mark("step", k, "x", id))
 			default:
 				at(id, "error", "Ein Schaltausgang weiß nicht, was er tun soll.", "An output does not know what to do.")
 			}
 		case "record":
-			do("record(%t)%s", nd.Mode != "stop", seen)
+			do("record(%t)%s", nd.Mode != "stop", seen())
 		case "message":
 			if strings.TrimSpace(nd.Text) == "" {
 				at(id, "warning", "Eine Meldung ist leer.", "A message is empty.")
@@ -534,7 +560,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			if rest != "" || len(parts) == 0 {
 				parts = append(parts, quote(rest))
 			}
-			do("local text = %s; gcs:send_text(6, \"PL> \" .. string.sub(text, 1, 46))%s", strings.Join(parts, " .. "), mark("step", k, "text"))
+			do("local text = %s; gcs:send_text(6, \"PL> \" .. string.sub(text, 1, 46))%s", strings.Join(parts, " .. "), mark("step", k, "text", id))
 		default:
 			at(id, "error", "Unbekannter Baustein.", "Unknown block.")
 		}
@@ -592,9 +618,16 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		{"distance", "do local p = ahrs:get_relative_position_NED_home(); distance = p and math.sqrt(p:x() ^ 2 + p:y() ^ 2) or NONE end"},
 		{"tilt", "tilt = math.deg(math.acos(math.max(-1, math.min(1, math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad())))))"},
 		{"spin", "spin = math.deg(ahrs:get_gyro():z())"},
+		{"along", "along = -ahrs:get_accel():z() / 9.81"},
+		{"sideways", "do local a = ahrs:get_accel(); sideways = math.sqrt(a:x() ^ 2 + a:y() ^ 2) / 9.81 end"},
+		{"wobble", "do local w = ahrs:get_gyro(); wobble = math.deg(math.sqrt(w:x() ^ 2 + w:y() ^ 2)) end"},
+		{"heading", "heading = math.deg(ahrs:get_yaw_rad()) % 360"},
+		{"baro_height", "baro_height = baro:get_altitude()"},
+		{"gps_climb", "gps_climb = gps:status(0) >= 3 and -gps:velocity(0):z() or NONE"},
+		{"gps_speed", "gps_speed = gps:status(0) >= 3 and gps:ground_speed(0) or NONE"},
 		{"pressure", "pressure = baro:get_pressure() / 100"},
 		{"satellites", "satellites = gps:num_sats(0) + 0.0"},
-		{"range", "range = rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) or NONE"},
+		{"range", "range = rangefinder:status_orient(25) == 4 and rangefinder:distance_orient(25) or NONE"},
 		{"current", "current = battery:current_amps(0) or NONE"},
 		{"used", "used = battery:consumed_mah(0) or NONE"},
 	} {
@@ -621,12 +654,30 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		"local settings, told, heard, asked = { " + strings.TrimSuffix(sensors+tell.String(), ", ") + " }, -10, {}, false\n"
 	loop := "local function loop() step() return loop, 50 end\n"
 	if simulated {
-		setup = "local lines, log = 0, nil\nlocal function trace(what, k, x)\n  lines = lines + 1; if lines > 5000 then return end\n  log = log or io.open(\"trace.txt\", \"w\")\n  if log then log:write(string.format(\"%.2f\\t%.2f\\t%s\\t%d\\t%s\\n\", since == since and since or -1, height, what, k, tostring(x))); log:flush() end\nend\n"
+		// One line per step or connection: time, height, run, what, number, result, then name and value of everything it looked at
+		setup = `local lines, runs, log = 0, 0, nil
+local function begin() runs = runs + 1; run = runs end
+local function trace(what, k, x, ...)
+  lines = lines + 1; if lines > 20000 then return end
+  log = log or io.open("trace.txt", "w")
+  if not log then return end
+  local out, seen = { string.format("%.2f\t%.2f\t%d\t%s\t%d\t%s", since == since and since or -1, height, run, what, k, (string.gsub(tostring(x), "%c", " "))) }, { ... }
+  for i = 1, #seen, 2 do out[#out + 1] = seen[i] .. "=" .. tostring(seen[i + 1]) end
+  log:write(table.concat(out, "\t") .. "\n"); log:flush()
+end
+local curve, drawn = nil, -1
+local function draw() -- the flight itself, 5 times a second
+  if since ~= since or since - drawn < 0.2 or phase == 8 and drawn > 0 and before == 8 then return end
+  curve, drawn = curve or io.open("curve.txt", "w"), since
+  if curve then curve:write(string.format("%.2f\t%.2f\t%.2f\t%.2f\t%d\n", since, height, speed, load, phase)); curve:flush() end
+end
+`
 		// Batch flights have no telemetry, so leave traces in files
 		loop = `local function note(name, text) local f = io.open(name, "w"); if f then f:write(text); f:close() end end
 note("payload.ok", "1")
 local function loop()
   local ok, err = pcall(step)
+  draw()
   if not ok then note("payload.err", tostring(err)); gcs:send_text(3, "Lua: " .. tostring(err)) return end
   return loop, 50
 end
@@ -638,9 +689,10 @@ local signals = {
 %s}
 local NONE = 0/0
 local value, fire, was, last, later, var, hist = {}, {}, {}, {}, {}, {}, {}
-local now, phase, before, flying, sent = 0, 0, 0, false, 0
+local now, phase, before, flying, sent, run = 0, 0, 0, false, 0, 0
 local height, speed, load, volts = 0.0, 0.0, 1.0, 0.0
 local distance, tilt, spin, pressure, satellites, range, current, used, since = NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE
+local along, sideways, wobble, heading, baro_height, gps_climb, gps_speed = NONE, NONE, NONE, NONE, NONE, NONE, NONE
 local names, moved = { %s }, {}
 local PHASE = Parameter()
 local file, row, sampled = nil, 0, 0
@@ -683,7 +735,7 @@ local function step()
 %s%s%s
 %s
   for i = #later, 1, -1 do
-    if now >= later[i][1] then local f = later[i][2]; table.remove(later, i); f() end
+    if now >= later[i][1] then local f = later[i][2]; run = later[i][3] or 0; table.remove(later, i); f() end
   end
   if file and now - row >= 0.1 then
     row = now

@@ -121,3 +121,44 @@ func TestFlyBlueprint(t *testing.T) {
 		t.Error(runs)
 	}
 }
+
+// The page offers the rule behind an event as a condition to change. Both have to start at the same moment of the flight.
+func TestOwnRules(t *testing.T) {
+	if os.Getenv("HOPLAB_FLY") == "" {
+		t.Skip("set HOPLAB_FLY=1 to fly")
+	}
+	for id, kind := range map[string]string{"first-hop": "", "cansat-drop": "high", "engine-hop": "engine"} {
+		p := ready(t, id)
+		p.Wiring = wiring.Graph{}
+		for _, e := range wiring.Events(kind) {
+			own := wiring.Origins[kind][e].Own
+			if own == "" || e == "EMERGENCY" {
+				continue
+			}
+			p.Wiring.Nodes = append(p.Wiring.Nodes, wiring.Node{ID: e, Type: "phase", Phase: e}, wiring.Node{ID: "own" + e, Type: "when", Expr: own}, wiring.Node{ID: "say" + e, Type: "message", Text: e})
+			p.Wiring.Edges = append(p.Wiring.Edges, wiring.Edge{From: e, To: "say" + e}, wiring.Edge{From: "own" + e, To: "say" + e})
+		}
+		trial, err := p.Try(context.Background(), "")
+		if err != nil || len(trial.Curve) < 40 {
+			t.Fatalf("%s: %v, %d points", id, err, len(trial.Curve))
+		}
+		at := map[string]float64{}
+		for _, r := range trial.Ran {
+			if _, ok := at[r.Step]; !ok && r.Step != "" {
+				at[r.Step] = r.Time
+				if r.Run == 0 {
+					t.Errorf("%s belongs to no run", r.Step)
+				}
+			}
+		}
+		for e, when := range at {
+			if own, ok := at["own"+e]; ok && (own < when-.4 || own > when+.4) {
+				t.Errorf("%s: %s after %.2f s, the rule after %.2f s", id, e, when, own)
+			} else if ok {
+				t.Logf("%s: %s after %.2f s, the rule after %.2f s", id, e, when, own)
+			} else if len(e) > 3 && e[:3] != "own" && e[:3] != "say" {
+				t.Errorf("%s: the rule for %s did not start", id, e)
+			}
+		}
+	}
+}

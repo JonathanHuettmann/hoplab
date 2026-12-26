@@ -146,7 +146,11 @@ func blueprint(ctx context.Context, args []string) int {
 				}
 			case !r.Passed && runs[r.Step] <= 20:
 				if runs[r.From+">"+r.To]++; runs[r.From+">"+r.To] <= 5 {
-					fmt.Printf("%6.1f s %6.1f m  %-12s filter to %s not true\n", r.Time, r.Height, r.From, r.To)
+					met := ""
+					for _, x := range r.Seen {
+						met += ", " + x.ID + " = " + x.Value
+					}
+					fmt.Printf("%6.1f s %6.1f m  %-12s filter to %s not true%s\n", r.Time, r.Height, r.From, r.To, met)
 				}
 			}
 		}

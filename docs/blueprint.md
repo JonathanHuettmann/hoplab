@@ -20,7 +20,15 @@ What the payload does in flight is set in **Wire**: start with a trigger, add st
 
 ## How a flight event is detected
 
-Every trigger in Wire names its sensors and its rule. "Top of flight", for example, is not a sensor of its own: the flight controller blends accelerometer, barometer and GPS into a climb speed, and the event comes when that drops below 0. "Ignition" is only the order to ignite, nothing measures yet whether the motor burns. The texts are in `internal/wiring/origins.go`, and a test compares them with the flight programs.
+Every trigger in Wire names its sensors and its rule. "Top of flight", for example, is not a sensor of its own: the flight controller blends accelerometer, barometer and GPS into a climb speed, and the event comes when that drops below 0.
+
+The card left of a trigger shows this chain: which sensors **measure**, which value they **give**, and the **rule**. **Origins** hides the cards. After a trial flight they also show the value that decided, for example a climb speed of -0.2 m/s at the top.
+
+Is the rule not what you need? **Change as your own rule** turns the event into a condition you can edit. "Top of flight" becomes `time > 1 and speed < 0`. Not every event has one, some depend on the inside of the flight program. A test flies events and rebuilt rules side by side, they start within 0.4 s of each other. Your own rule can start again after landing, so put **Only once** behind it if it must not.
+
+You can also go below the blended values: acceleration along and across the rocket, height from the barometer only, climb speed from GPS only, wobble, heading.
+
+"Ignition" is only the order to ignite, nothing measures yet whether the motor burns. The texts are in `internal/wiring/origins.go`, and a test compares them with the flight programs.
 
 ## Calculate
 
@@ -37,10 +45,24 @@ The **flight program** comes with HopLab ([source](../internal/onboard)). It con
 1. **Wire**, **Trigger**: choose what it should start with.
 2. The **+** beside a step adds the next one: first the module, then what it should do.
 3. Click a connection to set a **filter**. With a **router** a route splits, each branch with its own filter, one of them for the rest.
-4. **Trial flight** flies once in the simulator. Then every step shows how often it ran, and a selected step lists when, at which height and with which result. Choose a failure to see what happens then.
+4. **Trial flight** flies once in the simulator and plays the flight back, see below. Choose a failure to see what happens then.
 5. **Export**, **Import** and **With an AI agent** are on the right when nothing is selected.
 
 An import adds modules that are missing in the payload bay and uses those that are there. It replaces the steps, or adds the new ones below. **Undo** takes it back.
+
+## See what starts what
+
+Flows that are not connected stand in numbered frames, in the order of the flight. Before the first trial flight the order of triggers like "height above 20 m" is a guess, afterwards it is the real one. **Arrange** puts them below each other in that order.
+
+After a trial flight:
+
+- **Timeline:** height over time with the parts of the flight, and one row per frame with a mark for every run. Drag to any moment. Flight time pauses while a run is shown step by step. The arrow keys go on by one step.
+- **On the canvas:** the run at that moment is green. Each step shows how often it ran and its last result, each filter how often it let something through, and the value it met.
+- **What happened, in order:** every run with its steps, results and filters. A filter that held something back is an entry of its own.
+- **A selected step** shows what started it, what it got and what it returned, one time after the other.
+- **A selected connection** shows every condition with the measured value beside the limit, so you see which one failed.
+
+All of this comes from a record the payload program writes in simulated flights. On a real rocket it does not write one yet.
 
 ## With an AI agent
 
@@ -51,7 +73,7 @@ Agents that can run commands test their own work:
 ```
 hoplab blueprint guide                 the reference, -rocket cansat-drop for another rocket
 hoplab blueprint check FILE.xml        every mistake, with line or step
-hoplab blueprint fly FILE.xml          one simulated flight: when each step ran, at which height, with which result
+hoplab blueprint fly FILE.xml          one simulated flight: when each step ran, at which height, with which result, and which values a filter met
 hoplab blueprint fly FILE.xml -fault gps-loss
 hoplab blueprint export PROJECT.hoplab.json
 ```

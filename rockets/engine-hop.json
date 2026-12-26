@@ -46,7 +46,7 @@
           "id": "n2",
           "type": "record",
           "mode": "start",
-          "x": 250,
+          "x": 280,
           "y": 40
         },
         {
@@ -54,14 +54,14 @@
           "type": "phase",
           "phase": "FALL",
           "x": 40,
-          "y": 210
+          "y": 286.5
         },
         {
           "id": "n4",
           "type": "message",
           "text": "Falling",
-          "x": 250,
-          "y": 210
+          "x": 280,
+          "y": 286.5
         }
       ],
       "edges": [

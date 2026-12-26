@@ -10,6 +10,7 @@ const PATHS: Record<string, string> = {
   set: 'M4 8l6 8M10 8l-6 8M14 10h6M14 14h6', count: 'M5 5v14M9 5v14M13 5v14M17 5v14M3 17L20 7', aggregate: 'M18 5H6l6 7-6 7h12', recorder: 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7', centre: 'M3 5h18v12H11l-5 4v-4H3zM7 9h10M7 13h6',
   tools: 'M14 4a5 5 0 0 0-4 7l-7 7 3 3 7-7a5 5 0 0 0 7-6l-3 3-3-1-1-3 3-3c-.6-.1-1.300-.1-2 0z', math: 'M4 7h7M7.500 3.500v7M14 7h6M4.500 14.500l5 5M9.500 14.500l-5 5M14 15h6M14 19h6',
   payload: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', camera: 'M3 7h4l2-2h6l2 2h4v12H3zM12 9.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
+  pause: 'M8 5v14M16 5v14', back: 'M18 5l-9 7 9 7zM6 5v14', next: 'M6 5l9 7-9 7zM18 5v14',
   filter: 'M4 5h16l-6 7v6l-4 2v-8z', plus: 'M12 5v14M5 12h14', play: 'M7 4l13 8-13 8z',
 }
 export function Icon({ name, size = 24 }: { name: string; size?: number }) {
