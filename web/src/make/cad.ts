@@ -3,12 +3,14 @@
 // z is the height above ground on the standard legs, x and y are the directions of the propeller arms.
 import type { Manifold, ManifoldToplevel } from 'manifold-3d'
 import type { MakeSettings } from '../api'
+import { hatch } from './hatch'
 
 /** tube: outside diameter of the body tube, wall: its wall, gap: play between parts that slide into each other, on the radius */
 export type Settings = MakeSettings
 export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: false }
 
 export type Rocket = {
+  hatch?: boolean // kilometre rocket: only its payload bay, nothing else counts then
   motor: { diameter: number; length: number }; offsets: [number, number][]
   battery: { height: number; width: number; depth: number }
   propeller: number; fins: boolean; tallBay?: boolean; clearBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
@@ -44,6 +46,7 @@ export function offsets(n: number, diameter: number, stages = 1): [number, numbe
 }
 
 export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
+  if (r.hatch) return hatch(wasm, s)
   const { Manifold: M, CrossSection: C } = wasm
   const ro = s.tube / 2, ri = ro - s.wall, rin = ri - s.gap, g = s.gap, BAY = 1 // wall of the payload bay
   const Q = 96

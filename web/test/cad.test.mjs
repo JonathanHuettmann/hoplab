@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Checks the printed parts of several rockets: closed bodies, print bed, no two parts in the same place. Run: npm test
 import { execSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, symlinkSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +10,8 @@ import Module from 'manifold-3d'
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-cad-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
+// Node wants the ending of the file in imports
+for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
 const { design, forPrint, stl, defaults, offsets, film, FILM } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
 const wasm = await Module(); wasm.setup()
 

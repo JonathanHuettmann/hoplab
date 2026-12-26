@@ -129,6 +129,7 @@ type body struct {
 	q             [4]float64
 	t, fired      float64 // fired: time of the ignition command, <0 before
 	fired2        float64 // the same for the second pair
+	spark         float64 // s the igniter output was on
 	mass          float64
 	u, noise      [4]float64
 	gust          [2]float64
@@ -195,6 +196,9 @@ func (b *body) tilt() float64 {
 // step advances the model by dt with ArduPilot's servo outputs.
 func (b *body) step(pwm *[16]uint16, dt float64) {
 	c, R, g := &b.c, b.matrix(), b.rng.NormFloat64
+	if pwm[8] > 1700 {
+		b.spark += dt
+	}
 	if pwm[8] > 1700 && b.fired < 0 {
 		b.fired = b.t
 	}

@@ -5,11 +5,12 @@ package rocket
 import (
 	"fmt"
 	"math"
+	"slices"
 )
 
 // The kilometre rocket: 98 mm wide, about 4 kg, one large ready-made motor. It climbs on fins with everything folded,
 // lets a satellite out through a hatch in its side, falls lying across the air, stands up and lands on its propellers.
-// All masses are estimates, nothing of it has been built. Heights in mm above ground, standing on its legs.
+// All masses are estimates, nothing of it has been built. Only the bay with its hatch is designed, see web/src/make/hatch.ts. Heights in mm above ground, standing on its legs.
 const (
 	High = "high" // value of Config.Airframe
 
@@ -22,6 +23,7 @@ const (
 	HighArms        = 1010.0 // where the arms are hinged
 	HighArmRadius   = .22    // m, propeller axis to centre line
 	HighHinge       = 330.0  // of the legs
+	HighPack        = 675.0  // the battery stands right above the motor: the lower the mass, the better the rocket falls across the air
 	HighMountLength = 510.0
 	HighMountWidth  = 54.0
 	HighRail        = 2.2  // m, guided length of the launch tower unless the project says otherwise: 4 m of truss, see docs/launch-tower.md
@@ -107,9 +109,9 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 		{Text{"Emergency parachute", "Notfallschirm"}, 170, 1330, .16, "parachute"}, {Text{"Release servo and piston", "Auswurf mit Servo und Kolben"}, 40, 1230, .04, "parachute"},
 		{Text{"GPS and radio", "GPS und Funk"}, 45, HighNose + 60, .04, "electronics"}, {Text{"Flight controller and backup altimeter", "Flugregler und Reserve-Höhenmesser"}, 45, 1130, .04, "electronics"},
 		{Text{"Motor controller", "Motorregler"}, 25, 1090, .02, "electronics"}, {Text{"Cables and connectors", "Kabel und Stecker"}, 90, 950, .6, "electronics"},
-		{pack.Name, pack.Mass, 800, pack.Height / 1000, "battery"},
+		{pack.Name, pack.Mass, HighPack + pack.Height/2, pack.Height / 1000, "battery"},
 		{Text{"4 x " + drive.Name.EN, "4 x " + drive.Name.DE}, drive.Mass * PropCount, HighArms + 100, .06, "propellers"}, {Text{"4 folding arms", "4 klappbare Ausleger"}, 190, HighArms + 40, .1, "propellers"},
-		{Text{"Payload bay with side hatch", "Nutzlastfach mit Seitenklappe"}, 150, HighBayFloor + 80, .16, "bay"},
+		{Text{"Payload bay with side hatch", "Nutzlastfach mit Seitenklappe"}, 185, HighBayFloor + 75, .18, "bay"},
 		{Text{"4 tail fins", "4 Heckflossen"}, 110, 245, .14, "fins"}, leg, {Text{"Range sensor", "Abstandssensor"}, 5, 170, 0, "electronics"},
 	}
 	top, extra := HighTop, 0.
@@ -121,6 +123,17 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 	z := HighBayFloor
 	var out []Part             // everything but the satellite
 	satellites, stays := 0, 0. // g on board until the landing
+	// The satellite stands at the bottom, in front of the hatch, whatever the order in the project
+	loads = append([]Load{}, loads...)
+	slices.SortStableFunc(loads, func(a, b Load) int {
+		switch {
+		case a.Satellite == b.Satellite:
+			return 0
+		case a.Satellite:
+			return -1
+		}
+		return 1
+	})
 	for _, l := range loads {
 		p := Part{l.Name, l.Mass, z + l.Height/2, l.Height / 1000, "module"}
 		r.Parts = append(r.Parts, p)

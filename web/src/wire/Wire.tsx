@@ -5,7 +5,10 @@ import { Background, BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handl
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, save, type Block, type Info, type Plan, type Project, type Route } from '../api'
 import { OUTCOMES, useLang } from '../lang'
-import { faultsOf, freeId, kitOf } from '../project'
+import { faultsOf, freeId, kitOf, moduleName } from '../project'
+import { Dialog } from '../Projects'
+import { Outputs } from '../make/outputs'
+import { payloadOf } from '../make/plan'
 import { same } from '../merge'
 import { Issues, Mark, Panel } from '../ui'
 import { AgentDialog, ImportDialog } from './Blueprint'
@@ -79,7 +82,7 @@ function Editor({ id: projectId, project, change, info, plan, flight, watch, fix
   const { L, N, lang } = useLang(), flow = useReactFlow<StepNode, RouteEdge>()
   const [nodes, setNodes, onNodes] = useNodesState<StepNode>(project.wiring.nodes.map(toNode))
   const [edges, setEdges, onEdges] = useEdgesState<RouteEdge>(project.wiring.edges.map(toEdge))
-  const [code, setCode] = useState(false), [dialog, setDialog] = useState<'' | 'import' | 'agent' | 'math'>(''), help = useMemo(() => () => setDialog('math'), []), [pick, setPick] = useState<{ from?: string; at?: { x: number; y: number } } | null>(null)
+  const [code, setCode] = useState(false), [dialog, setDialog] = useState<'' | 'import' | 'agent' | 'math' | 'outputs'>(''), help = useMemo(() => () => setDialog('math'), []), [pick, setPick] = useState<{ from?: string; at?: { x: number; y: number } } | null>(null)
   const [undo, setUndo] = useState<{ what: string; back: Partial<Project> } | null>(null)
   const [fault, setFault] = useState(''), [tried, setTrial] = useState<Trial | null>(null), [tries, setTries] = useState(0), [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
 
@@ -217,7 +220,7 @@ function Editor({ id: projectId, project, change, info, plan, flight, watch, fix
       <section><h3>{L('Zwei Programme auf der Rakete', 'Two programs on the rocket')}</h3>
         <p className="quiet"><b>{L('Flugprogramm', 'Flight program')}</b>: {L('fertig von HopLab. Es steuert Motoren, Zündung, Landung und Fallschirm.', 'comes with HopLab. It controls motors, ignition, landing and parachute.')}</p>
         <p className="quiet"><b>{L('Nutzlastprogramm', 'Payload program')}</b>: {L('entsteht aus deinen Schritten hier. Es schaltet nur die Nutzlast, damit ein Fehler darin den Flug nicht stört.', 'is made from your steps here. It only switches the payload, so that a mistake in it does not disturb the flight.')}</p>
-        <div className="actions"><button onClick={() => setCode(!code)} aria-expanded={code}>{code ? L('Nutzlastprogramm ausblenden', 'Hide payload program') : L('Nutzlastprogramm ansehen', 'Show payload program')}</button><button disabled={!plan?.program.lua} onClick={program}>{L('Für die Rakete speichern', 'Save for the rocket')}</button></div></section></>}
+        <div className="actions"><button id="what-switches" onClick={() => setDialog('outputs')}>{L('Was schaltet was', 'What switches what')}</button><button onClick={() => setCode(!code)} aria-expanded={code}>{code ? L('Nutzlastprogramm ausblenden', 'Hide payload program') : L('Nutzlastprogramm ansehen', 'Show payload program')}</button><button disabled={!plan?.program.lua} onClick={program}>{L('Für die Rakete speichern', 'Save for the rocket')}</button></div></section></>}
     </Panel>
 
   return <Ctx.Provider value={ctx}><Help.Provider value={help}><div className={'wire' + (fixed ? ' fixed' : '')}>
@@ -245,6 +248,7 @@ function Editor({ id: projectId, project, change, info, plan, flight, watch, fix
     {pick && <Picker scope={scope} first={!pick.from} pick={add} close={() => setPick(null)} />}
     {dialog === 'import' && <ImportDialog project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
     {dialog === 'agent' && <AgentDialog project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
+    {dialog === 'outputs' && <Dialog title={L('Was schaltet was', 'What switches what')} close={() => setDialog('')} wide><p>{L('Zündung, Fallschirm und Klappe löst das Flugprogramm selbst aus. Deine Schritte können darauf reagieren, sie aber nicht auslösen.', 'The flight program sets off ignition, parachute and hatch by itself. Your steps can react to them, but not set them off.')}</p><Outputs project={project} outputs={payloadOf(kit, project.payload.flatMap((p, i) => { const part = info.parts.find(x => x.kind === 'payload' && x.id === p.module); return part ? [{ part, name: moduleName(project.payload, i, part, L) }] : [] })).outputs} /><p><a href="#make">{L('Bauteile und Zündkreis unter Fertigen', 'Parts and igniter circuit in Make')}</a></p></Dialog>}
     {dialog === 'math' && <MathHelp project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
   </div></Help.Provider></Ctx.Provider>
 }

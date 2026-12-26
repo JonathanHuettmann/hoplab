@@ -15,7 +15,8 @@ export type Wire = { pin: string; pad: string; colour: Colour }
 export type Device = { id: string; name: Text; side: 'left' | 'right'; wires: Wire[]; note?: Text; plug?: boolean } // plug: comes apart when the parachute pushes the bay off
 export type Output = { module: Text; output: Text; pin?: string }
 
-/** Where the outputs of the program go on this board. It has 13, so 14 and 15 move to free pads. */
+/** Where the outputs of the program go on this board. It has 13, so 14 and 15 move to free pads. S5 and S6 share a timer with the motors
+ * on S3 and S4 and cannot drive servos. The kilometre rocket needs S7 for its hatch and has three outputs for the payload instead of four. */
 export const PADS: Record<number, { pad: string; channel: number }> = { 9: { pad: 'S9', channel: 9 }, 10: { pad: 'S10', channel: 10 }, 11: { pad: 'S11', channel: 11 }, 12: { pad: 'S12', channel: 12 }, 13: { pad: 'LED', channel: 13 }, 14: { pad: 'S7', channel: 7 }, 15: { pad: 'S8', channel: 8 } }
 
 export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean }
@@ -147,4 +148,38 @@ SERIAL7_OPTIONS,0
 RC_OPTIONS,8224
 # Not in this file because they have to be measured: BATT_VOLT_MULT, BATT_AMP_PERVLT, compass and accelerometer calibration, AHRS_ORIENTATION
 `
+}
+
+/** The igniter circuit as a drawing. Five things have to be true at the same moment, two of them in the hands of people. */
+export function ignition(L: (t: Text) => string): string {
+  const W = 1120, H = 520, o: string[] = [], INK = '#15191b', SOFT = '#566065', HOT = '#b3140f', SIG = '#a86400'
+  const txt = (x: number, y: number, t: string, a: { size?: number; bold?: boolean; mid?: boolean; fill?: string } = {}) => o.push(`<text x="${x}" y="${y}" font-size="${a.size ?? 12.5}"${a.bold ? ' font-weight="700"' : ''}${a.mid ? ' text-anchor="middle"' : ''} fill="${a.fill ?? INK}">${esc(t)}</text>`)
+  const box = (x: number, y: number, w: number, h: number, name: Text, lines: Text[] = []) => { o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`); txt(x + 12, y + 22, L(name), { bold: true, size: 13 }); lines.forEach((t, i) => txt(x + 12, y + 40 + i * 16, L(t), { size: 11.5, fill: SOFT })) }
+  const line = (d: string, c = HOT, w = 3) => o.push(`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`)
+  const dot = (x: number, y: number, c = HOT) => o.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/>`)
+  /** open contact in a line, numbered */
+  const gap = (x: number, y: number, n: number) => { line(`M${x - 16} ${y}L${x + 13} ${y - 13}`); dot(x - 16, y); dot(x + 16, y); o.push(`<circle cx="${x}" cy="${y - 32}" r="11" fill="${INK}"/>`); txt(x, y - 27.5, String(n), { mid: true, bold: true, size: 13, fill: '#fff' }) }
+  txt(24, 34, L(T('Igniter circuit', 'Zündkreis')), { size: 24, bold: true })
+  txt(24, 56, L(T('Design, never built. HopLab gives no ignition signal on a real rocket yet. Have it checked by somebody with experience.', 'Entwurf, nie gebaut. HopLab gibt auf einer echten Rakete noch kein Zündsignal. Von jemandem mit Erfahrung prüfen lassen.')), { fill: HOT })
+  o.push(`<rect x="24" y="80" width="330" height="262" fill="#f0f2f3"/><rect x="470" y="80" width="626" height="262" fill="#f0f2f3"/>`)
+  txt(38, 102, L(T('ON THE GROUND, at a safe distance', 'AM BODEN, in sicherem Abstand')), { bold: true, size: 12, fill: SOFT }); txt(484, 102, L(T('IN THE ROCKET', 'IN DER RAKETE')), { bold: true, size: 12, fill: SOFT })
+  // The loop: battery, safety plug, button, cable, pull-off plug, relay, safety plug, igniter, back
+  line('M80 176H134M166 176H234M266 176H394M426 176H556M588 176H716M748 176H930V210M930 262V300H426M394 300H80V262M80 210V176')
+  o.push(`<rect x="56" y="210" width="48" height="52" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`); txt(80, 232, '+', { mid: true, bold: true, size: 15 }); txt(80, 254, '-', { mid: true, bold: true, size: 15 }); txt(114, 240, L(T('Battery of the launch box', 'Batterie im Zündgerät')), { size: 11.5, fill: SOFT })
+  gap(150, 176, 1); gap(250, 176, 2); gap(410, 176, 3); gap(572, 176, 4); gap(732, 176, 5)
+  line('M394 300L424 288'); dot(394, 300); dot(426, 300)
+  txt(150, 200, L(T('Safety plug', 'Sicherung')), { mid: true, size: 11.5 }); txt(250, 200, L(T('Button, held', 'Knopf, gehalten')), { mid: true, size: 11.5 })
+  txt(410, 200, L(T('Pull-off plug', 'Abreißstecker')), { mid: true, size: 11.5 }); txt(572, 200, L(T('Relay switch', 'Relaisschalter')), { mid: true, size: 11.5 }); txt(732, 200, L(T('Safety plug', 'Sicherungsstecker')), { mid: true, size: 11.5 })
+  o.push(`<rect x="904" y="210" width="52" height="52" fill="#fff" stroke="${HOT}" stroke-width="2"/><path d="M912 236l7-10 8 20 8-20 7 10" stroke="${HOT}" stroke-width="2" fill="none"/>`); txt(968, 232, L(T('Igniter', 'Zünder')), { bold: true }); txt(968, 248, L(T('in the solid motor', 'im Feststoffmotor')), { size: 11.5, fill: SOFT })
+  // Control
+  box(484, 232, 176, 54, T('Flight controller', 'Flugregler'), [T('S9, 5V, G', 'S9, 5V, G')]); line('M572 232V206', SIG, 2.5)
+  const rows: [string, Text, Text][] = [
+    ['1', T('Safety plug of the launch box', 'Sicherung am Zündgerät'), T('In the pocket of the person responsible until everybody is back.', 'In der Tasche der verantwortlichen Person, bis alle zurück sind.')],
+    ['2', T('Button of the launch box', 'Knopf am Zündgerät'), T('Held during the whole final check. Let go: no ignition.', 'Während der ganzen letzten Prüfung gehalten. Loslassen: keine Zündung.')],
+    ['3', T('Cable to the rocket', 'Kabel zur Rakete'), T('The current comes from the ground. It pulls off at lift-off, then nothing on board can ignite.', 'Der Strom kommt vom Boden. Es reißt beim Start ab, danach kann an Bord nichts mehr zünden.')],
+    ['4', T('Relay switch on output S9', 'Relaisschalter an Ausgang S9'), T('Closed by the flight program for 1.5 s at most, only after its own check.', 'Schließt das Flugprogramm höchstens 1,5 s lang, nur nach seiner eigenen Prüfung.')],
+    ['5', T('Safety plug in the rocket', 'Sicherungsstecker an der Rakete'), T('Goes in last, comes out first. Reachable from outside.', 'Kommt als Letztes hinein und als Erstes heraus. Von außen erreichbar.')],
+  ]
+  rows.forEach(([n, a, b], i) => { const y = 374 + i * 27; o.push(`<circle cx="36" cy="${y - 4}" r="11" fill="${INK}"/>`); txt(36, y + 0.5, n, { mid: true, bold: true, size: 13, fill: '#fff' }); txt(58, y, L(a), { bold: true }); txt(320, y, L(b), { fill: SOFT }) })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Archivo Variable, Archivo, Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${o.join('')}</svg>`
 }

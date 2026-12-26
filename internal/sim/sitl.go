@@ -122,6 +122,7 @@ type Result struct {
 	MaxTilt   float64  `json:"maxTilt"`   // deg
 	Time      float64  `json:"time"`      // s after ignition
 	Energy    float64  `json:"energy"`    // Wh
+	Spark     float64  `json:"spark"`     // s the igniter output was on
 	Phases    []string `json:"phases"`
 	Error     string   `json:"error,omitempty"`
 	Payload   string   `json:"payload,omitempty"` // error of the payload program
@@ -405,6 +406,7 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		}
 		t := b.t - b.fired
 		tilt := b.tilt()
+		res.Spark = b.spark
 		res.Apogee, res.TopSpeed = math.Max(res.Apogee, b.height()), math.Max(res.TopSpeed, -b.v[2])
 		if b.c.Rail > 0 && b.v[2] > 0 && t > 2 && b.height() < b.c.Rail+1 && math.Hypot(b.p[0], b.p[1]) < .8 && b.height() > .3 && !touched { // comes down on the tower
 			res.Outcome = "tower"

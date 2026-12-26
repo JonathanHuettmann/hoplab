@@ -37,6 +37,7 @@ local function now() return millis():tofloat() * 0.001 end
 local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 local function enter(p)
   phase = p; t0 = now(); PHASE:set(ID[p]); gcs:send_text(5, "HOP " .. p)
+  if p ~= "BOOST" then SRV_Channels:set_output_pwm(FN_IGNITION, 1000) end   -- never leave the igniter live
   local f = io.open("phases.txt", "a")
   if f then f:write(p .. "\n"); f:close() end
 end

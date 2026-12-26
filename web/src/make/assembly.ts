@@ -22,6 +22,7 @@ export type Add = { id: string; from?: Vec; out?: number; only?: number[]; n?: n
 export type Step = { chapter: Text; title: Text; text: Text[]; add: Add[]; fix?: [string, number][]; stage: string; look?: { z: number; size: number; turn?: number; up?: number }; warn?: Text; plan?: boolean; ghost?: boolean }
 export type Guide = { things: Map<string, Thing>; steps: Step[] }
 export const FIX: Record<string, Text> = {
+  m2x8: T('Screw M2 x 8', 'Schraube M2 x 8'),
   m3x8: T('Screw M3 x 8', 'Schraube M3 x 8'), m3x18: T('Screw M3 x 18 with lock nut', 'Schraube M3 x 18 mit Stoppmutter'), m3x20: T('Screw M3 x 20 with lock nut', 'Schraube M3 x 20 mit Stoppmutter'), m3x30: T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'),
 }
 

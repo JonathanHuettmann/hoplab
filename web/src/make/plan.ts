@@ -19,9 +19,11 @@ export const GROUPS: Record<Group, Text> = {
 }
 
 export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | null {
-  if (p.rocket.engine || p.rocket.airframe) return null // nothing of it can be printed yet
+  if (p.rocket.engine) return null // nothing of it can be printed yet
   const m = kit.motor?.motor, b = kit.battery, d = kit.drive?.drive, l = kit.legs?.legs
   if (!m || !b?.battery || !d || !l) return null
+  // Of the kilometre rocket only the bay with its hatch is designed. It depends on nothing else
+  if (p.rocket.airframe) return { hatch: true, motor: { diameter: 0, length: 0 }, offsets: [], battery: { height: 0, width: 0, depth: 0 }, propeller: 0, fins: true, legs: { radius: 0, clearance: 0, damping: 0 }, modules: [] }
   return {
     motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
     legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite').map(x => x.height),
@@ -31,6 +33,14 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
 const FPV = 'https://www.fpv24.com/de/', KLIMA = 'https://www.raketenmodellbau-klima.de/Raketenmodellbau/Zubehoer/'
 const eur = (amount: number) => ({ amount, currency: 'EUR' })
 const T = (en: string, de: string): Text => ({ en, de })
+
+/** Between the flight controller and the solid motor, see docs/ignition.md */
+export const ignitionItems = (): Item[] => [
+  { id: 'igniter', group: 'launch', count: 1, name: T('Electric igniters, 6 pieces', 'Elektrische Zünder, 6 Stück'), price: eur(5.9), url: KLIMA + 'Anzuendmittel.htm?a=catalog&p=76' },
+  { id: 'launch-box', group: 'launch', count: 1, name: T('Launch box with safety plug, Klima 7511', 'Zündgerät mit Sicherheitsstecker, Klima 7511'), price: eur(19.9), url: KLIMA + 'Startzubehoer/Zuendgeraet-f-pyrotechn-E-Zuender-Klima-.htm?a=article&ProdNr=7511&p=80', note: T('Comes with 5 m of cable. Larger motors need more distance: follow the rules of your launch site.', 'Hat 5 m Kabel. Größere Motoren brauchen mehr Abstand: Es gelten die Regeln deines Startplatzes.') },
+  { id: 'relay-switch', group: 'launch', count: 1, name: T('Relay switch for servo signals, Pololu 2804', 'Relaisschalter für Servosignale, Pololu 2804'), price: { amount: 19.95, currency: 'USD' }, url: 'https://www.pololu.com/product/2804', note: T('Closes the igniter circuit when the flight controller says so. Its contact is separated from the electronics. Do not connect an igniter output to S9 without it.', 'Schließt den Zündkreis, wenn der Flugregler es sagt. Sein Kontakt ist von der Elektronik getrennt. Nie einen Zünder direkt an S9 anschließen.') },
+  { id: 'safety-plug', group: 'launch', count: 2, name: T('Pair of XT30 plugs', 'Paar XT30-Stecker'), note: T('One as safety plug: join both contacts of the loose half, tie a red ribbon to it. One as pull-off plug of the cable, filed until it comes apart easily.', 'Einer als Sicherungsstecker: beide Kontakte der losen Hälfte verbinden, rotes Band daran. Einer als Abreißstecker am Kabel, so weit nachgefeilt, dass er sich leicht löst.') },
+]
 
 export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: string }[], s: Settings, printed: Part[], rods: Rod[], grams?: number): Item[] {
   const out: Item[] = [], add = (id: string, group: Group, count: number, name: Text, o: Partial<Item> = {}) => out.push({ id, group, count, name, ...o })
@@ -94,7 +104,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
 
   part('launch', kit.motor, p.rocket.count * (p.rocket.stages ?? 1), { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
-  add('igniter', 'launch', 1, T('Electric igniters, 6 pieces', 'Elektrische Zünder, 6 Stück'), { price: eur(5.9), url: KLIMA + 'Anzuendmittel.htm?a=catalog&p=76' })
+  out.push(...ignitionItems())
 
   add('charger', 'tools', 1, T(`LiPo charger for ${kit.battery?.battery?.cells ?? 4} cells`, `LiPo-Ladegerät für ${kit.battery?.battery?.cells ?? 4} Zellen`))
   add('lipo-bag', 'tools', 1, T('Fireproof bag for the battery', 'Feuerfeste Tasche für den Akku'))

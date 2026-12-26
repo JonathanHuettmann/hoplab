@@ -73,6 +73,10 @@ func TestHighFlight(t *testing.T) {
 		}
 	}
 	RunAll(context.Background(), jobs, 0, func(i int, r Result) {
+		// The igniter output must not stay on, whether the motor burns or not
+		if r.Outcome != "no-start" && (r.Spark <= 0 || r.Spark > 1.7) {
+			t.Errorf("flight %d: igniter output on for %.2f s", i, r.Spark)
+		}
 		t.Logf("%s %s apogee %.0f m, touchdown %.2f m/s, %.1f m away, %+v", r.Outcome, r.Error, r.Apogee, r.Touchdown, r.Distance, r.Satellite)
 		if !jobs[i].Fault.Passed(r) || r.Apogee < 700 || r.Satellite == nil || !r.Satellite.Out || r.Satellite.Speed > 9 {
 			t.Errorf("flight %d: %s", i, r.Outcome)

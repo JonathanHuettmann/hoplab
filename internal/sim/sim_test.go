@@ -77,6 +77,10 @@ func TestFly(t *testing.T) {
 		}
 	}
 	RunAll(ctx, jobs, 0, func(i int, r Result) {
+		// The igniter output must not stay on, whether the motor burns or not
+		if r.Outcome != "no-start" && (r.Spark <= 0 || r.Spark > 1.7) {
+			t.Errorf("flight %d: igniter output on for %.2f s", i, r.Spark)
+		}
 		if !jobs[i].Fault.Passed(r) {
 			t.Errorf("job %d: %+v", i, r)
 		}

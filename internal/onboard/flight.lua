@@ -33,6 +33,7 @@ local function now() return millis():tofloat() * 0.001 end
 local function clamp(x, m) return math.max(-m, math.min(m, x)) end
 local function enter(p)
   phase = p; t0 = now(); PHASE:set(ID[p]); gcs:send_text(5, "HOP " .. p)
+  if p ~= "BOOST" then SRV_Channels:set_output_pwm(FN_IGNITION, 1000) end   -- never leave the igniter live
   if AUTO:get() > 0 then
     local f = io.open("phases.txt", "a")
     if f then f:write(p .. "\n"); f:close() end
@@ -170,7 +171,7 @@ local function step()
     upright(math.min(0.8, 0.1 + t * 0.5))
     if t > 2.5 then enter("BOOST") end
   elseif phase == "BOOST" then
-    SRV_Channels:set_output_pwm(FN_IGNITION, 2000)
+    SRV_Channels:set_output_pwm(FN_IGNITION, (ignited or abort) and 1000 or 2000)
     if force > 1.4 then ignited = true end
     if not ignited then
       upright(0.8)

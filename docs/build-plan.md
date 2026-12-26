@@ -22,7 +22,11 @@ The guide is made from the same shapes as the printed parts, so it follows your 
 
 `npm test` checks that every printed part is used exactly once, that the screws add up to the shopping list and that the parts of a leg fit together. It cannot tell whether a hand and a screwdriver fit in. If a step does not work, open an issue.
 
-The 1 km rocket and the rocket with the throttled engine have no printed parts yet, and so no guide.
+Of the 1 km rocket only the [bay with its hatch](kilometre-rocket.md#the-bay-with-its-hatch) can be printed so far, with its own guide. The rocket with the throttled engine has no printed parts yet.
+
+## What switches what
+
+A table in **Make** and **Wire** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
 
 ## Wiring plan
 
@@ -30,7 +34,7 @@ Drawn for the boards of the shopping list. The names of the pads were read from 
 
 - **Plus and minus are swapped** between the 8-pin plugs of the OddityRC H743 (`+ - 1 2 3 4 C R`) and the GEPRC Taker E55 (`- + 1 2 3 4 C T`). A straight cable destroys the flight controller
 - **The payload plug** comes apart when the parachute opens. GPS, sensors and cameras run through it
-- **The igniter output stays open.** HopLab does not launch real rockets with a solid motor yet
+- **The igniter output stays open.** HopLab does not launch real rockets with a solid motor yet. The [igniter circuit](ignition.md) is a separate drawing, for review
 - **`flight-controller.parm`** sets ports and outputs for the firmware MatekH743. Untested on a real board: read every line, and calibrate voltage, current, compass and accelerometers yourself
 
 Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-flight-controller), [its pins in ArduPilot](https://ardupilot.org/copter/docs/common-matekh743-wing.html), [motor controller](https://www.fpv24.com/en/geprc/geprc-taker-e55-96k-bl32-4-in-1-55a-36s-esc), [range sensor in ArduPilot](https://ardupilot.org/copter/docs/common-mtf-01.html), [live data](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring).

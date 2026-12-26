@@ -60,14 +60,14 @@ func highCase(c rocket.Config, r rocket.Report) Case {
 	rail, land := c.Tower()
 	k := Case{Rail: rail, Land: land, Mass: s.Mass, CG: s.CG, Pitch: s.Pitch, Roll: s.Roll, Motor: r.Motor, Count: 1, Firings: 1, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain,
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
-	k.High = &High{Top: h.Top, Extra: h.Extra, Burnt: h.Burnt, Empty: h.Empty, BayZ: h.BayZ, Satellite: h.Satellite / 1000, Eject: 2.2, Folding: h.Folding, Drag: 1,
+	k.High = &High{Top: h.Top, Extra: h.Extra, Burnt: h.Burnt, Empty: h.Empty, BayZ: h.BayZ, Satellite: h.Satellite / 1000, Eject: 1.5, Folding: h.Folding, Drag: 1,
 		Canopy: 2 * h.Burnt.Mass * rocket.G / (rocket.Rho * 7 * 7), SatCanopy: 2 * h.Satellite / 1000 * rocket.G / (rocket.Rho * 8 * 8)}
 	return k
 }
 
 func (h High) vary(r *rand.Rand) *High {
 	g := func(mean, sd float64) float64 { return mean + sd*r.NormFloat64() }
-	h.Eject, h.Drag, h.Shift = math.Max(1.4, g(h.Eject, .2)), math.Max(.7, g(1, .1)), g(0, .025)
+	h.Eject, h.Drag, h.Shift = math.Max(1, g(h.Eject, .2)), math.Max(.7, g(1, .1)), g(0, .025)
 	return &h
 }
 

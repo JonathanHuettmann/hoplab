@@ -2,7 +2,7 @@
 // Checks the thrust stand with the load cell, an arm, the motor plate of the rocket and the propeller in place.
 // node test/stand.test.mjs --write  also writes the files to print into public/thrust-stand.zip
 import { execSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, symlinkSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, symlinkSync, readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -12,6 +12,8 @@ import { zipSync, unzipSync, strToU8 } from 'fflate'
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-stand-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/stand.ts`, { stdio: 'inherit' })
+// Node wants the ending of the file in imports
+for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, (_, f) => `from '${f.replace(/\.js$/, '')}.js'`)) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
 const { design, forPrint, stl, defaults, offsets } = await load('cad.js'), { stand, shaft, CELL, ARM_FROM } = await load('stand.js')
 const wasm = await Module(); wasm.setup()

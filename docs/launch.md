@@ -25,7 +25,7 @@ The second pair is ignited in the air by the rocket itself. That adds risks a si
 
 - An unlit pair can come back down with the rocket. Treat it as live until the plug is out.
 - The exhaust of the first pair can light the second too early. Cover its nozzles.
-- Its igniter needs its own interrupt plug, and its own output on the flight controller (15).
+- Its igniter needs its own interrupt plug, its own output on the flight controller, and a power source on board. None of that is [designed yet](ignition.md#two-pairs-of-motors).
 
 Fly the first pair alone, many times, before you connect the second.
 
@@ -41,7 +41,7 @@ Fly the first pair alone, many times, before you connect the second.
 | 6. First flight | one motor, calm wind | one |
 | 7. More motors | pair, later two pairs | two, four |
 
-Still missing in the software: the self-test on real hardware, support for the launch box, and the release in the flight program. Still missing in hardware: the launch box itself with key and interrupt plugs.
+Still missing in the software: the self-test on real hardware, support for the launch box, and the release in the flight program. The [igniter circuit](ignition.md) with launch box and safety plugs is drawn, but nobody has built it.
 
 ## Rules
 

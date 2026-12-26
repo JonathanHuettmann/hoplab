@@ -41,6 +41,7 @@ local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 local function angle(a) return (a + 540) % 360 - 180 end
 local function enter(p)
   phase = p; t0 = now(); calm = 0; PHASE:set(ID[p]); gcs:send_text(5, "HOP " .. p)
+  if p ~= "BOOST" then SRV_Channels:set_output_pwm(FN_IGNITION, 1000) end   -- never leave the igniter live
   if AUTO:get() > 0 then
     local f = io.open("phases.txt", "a")
     if f then f:write(p .. "\n"); f:close() end
@@ -134,7 +135,7 @@ local function step()
     if t > 1 then enter("BOOST") end
     return
   elseif phase == "BOOST" then
-    SRV_Channels:set_output_pwm(FN_IGNITION, 2000)
+    SRV_Channels:set_output_pwm(FN_IGNITION, (calm > 5 or abort) and 1000 or 2000)
     if force > 2 or h > 2 then calm = calm + 1 end
     if calm > 5 and force < 0.3 then enter("COAST") return end
     if calm <= 5 and t > 1.5 then enter("HOLD") end

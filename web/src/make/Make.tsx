@@ -9,9 +9,11 @@ import { kitOf, moduleName } from '../project'
 import { Printing } from '../Printing'
 import { Issues } from '../ui'
 import { defaults } from './cad'
-import { antennas, csv, GROUPS, guideOf, shopping, template, type Group } from './plan'
+import { antennas, csv, GROUPS, guideOf, payloadOf, shopping, template, type Group } from './plan'
 import { booklet, GuideView, markdown, pictures } from './Guide'
-import { parameters, plan as wiringPlan } from './wiring'
+import { ignition, parameters, plan as wiringPlan } from './wiring'
+import { hatchGuide, hatchShopping } from './hatchGuide'
+import { Outputs } from './outputs'
 import { Preview } from './Preview'
 import { order, pack, prefer, useJob } from './workshop'
 
@@ -39,11 +41,6 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const kit = kitOf(info.parts, project.rocket)
   const modules = project.payload.map((p, i) => ({ part: info.parts.find(x => x.kind === 'payload' && x.id === p.module), i })).filter((m): m is { part: HopPart; i: number } => !!m.part)
   const wanted = order(project, info), ready = !!job?.design && job.key === wanted?.key && job.done === job.design.parts.length
-  if (project.rocket.airframe && !project.rocket.engine) return <div className="concept">
-    <p className="tag-experiment">{L('Nur Simulation', 'Simulation only')}</p>
-    <h1>{L('Für diese Rakete gibt es noch keinen Bauplan', 'There is no build plan for this rocket yet')}</h1>
-    <p>{L('Die Kilometer-Rakete ist ein Entwurf mit geschätzten Massen. Zuerst muss die kleine Rakete echt fliegen und landen.', 'The kilometre rocket is a design with estimated masses. The small rocket has to fly and land for real first.')}</p>
-    <p className="quiet">{L('Druckteile gibt es für die Standard-Rakete. Wechseln kannst du unter ', 'Printed parts exist for the standard rocket. Switch to it in ')}<a href="#build">{L('Bauen', 'Build')}</a>.</p></div>
   if (project.rocket.engine) return <div className="concept">
     <p className="tag-experiment">{L('Experiment, nur Simulation', 'Experiment, simulation only')}</p>
     <h1>{L('Für diese Rakete gibt es noch keinen Bauplan', 'There is no build plan for this rocket yet')}</h1>
@@ -56,13 +53,15 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const ok = job?.design && { ...job.design, parts: job.design.parts.map((p, i) => ({ ...p, made: job.key === wanted.key ? job.made[i] : undefined })) }
   const total = ok?.parts.length ?? 0, done = job?.key === wanted.key ? job.done : 0, failed = error || job?.failed
   const grams = ready ? ok!.parts.reduce((s, p) => s + p.made!.grams * p.count, 0) : undefined, pieces = ok?.parts.reduce((s, p) => s + p.count, 0) ?? 0
-  const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
-  const built = job?.design, named = modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), sensors = modules.filter(m => m.part.driver)
+  const bay = !!wanted.rocket.hatch // of the kilometre rocket only the payload bay can be built
+  const items = !ok ? [] : bay ? hatchShopping(ok.rods, grams) : shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams)
+  const built = job?.design, named = modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), sensors = bay ? [] : modules.filter(m => m.part.driver)
   // The guide starts over only when the rocket or the payload changes, not with every part that is computed
   const guideKey = built ? JSON.stringify([job.key, project.rocket, named.map(n => [n.part.id, n.name]), settings, lang]) : ''
-  const made = useMemo(() => built && wanted ? guideOf(project, kit, wanted.rocket, settings, built, named) : null, [guideKey, built])
-  const circuit = made ? wiringPlan(made.payload, made.twoPairs, L, lang === 'de') : ''
-  const own = modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
+  const made = useMemo(() => !built || !wanted ? null : bay ? { guide: hatchGuide(built.parts, built.rods), payload: payloadOf(kit, named), twoPairs: false } : guideOf(project, kit, wanted.rocket, settings, built, named), [guideKey, built])
+  const circuit = made && !bay ? wiringPlan(made.payload, made.twoPairs, L, lang === 'de') : ''
+  const spark = ignition(L), outputs = payloadOf(kit, named).outputs
+  const own = bay ? [] : modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
   const missing = items.filter(i => !have.has(i.id) && i.group !== 'launch'), sums = new Map<string, number>()
   for (const i of missing) if (i.price) sums.set(i.price.currency, (sums.get(i.price.currency) ?? 0) + i.price.amount * i.count)
   const open = missing.filter(i => !i.price).length
@@ -80,13 +79,13 @@ export function Make({ project, change, info, plan }: { project: Project; change
       for (const m of own) { const r = await fetch(`/api/parts/${m.part.id}/model`); if (r.ok) files[`print/${m.part.id}.stl`] = new Uint8Array(await r.arrayBuffer()) }
       if (sensors.length) for (const f of BOARD) { const r = await fetch('/api/firmware/' + f); if (!r.ok) throw new Error(f); files['sensor-board/' + f] = new Uint8Array(await r.arrayBuffer()) }
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
-      files['drill-template.svg'] = strToU8(template(settings, ok.drill, ok.door))
-      if (settings.antenna) files['antennas.svg'] = strToU8(antennas(settings))
+      if (!bay) files['drill-template.svg'] = strToU8(template(settings, ok.drill, ok.door))
+      files['igniter-circuit.svg'] = strToU8(spark)
+      if (settings.antenna && !bay) files['antennas.svg'] = strToU8(antennas(settings))
       if (made) {
         files['building-guide.html'] = strToU8(booklet(project.name, made.guide, pictures(made.guide, job!.design!, job!.made), circuit, L, lang))
         files['building-guide.md'] = strToU8(markdown(project.name, made.guide, L) + `\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
-        files['wiring-plan.svg'] = strToU8(circuit)
-        files['flight-controller.parm'] = strToU8(parameters(made.payload, made.twoPairs))
+        if (!bay) { files['wiring-plan.svg'] = strToU8(circuit); files['flight-controller.parm'] = strToU8(parameters(made.payload, made.twoPairs)) }
       }
       files['LICENCE.txt'] = strToU8(`Printed parts, drill template, building guide and wiring plan were made with HopLab, https://github.com/JonathanHuettmann/hoplab
 
@@ -105,12 +104,13 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
   const errors = plan?.report.issues.filter(i => i.level === 'error') ?? []
   return <div className="make">
     <header className="make-head">
-      <div><h1>{L('Bauplan', 'Build plan')}</h1>
+      <div><h1>{bay ? L('Nutzlastfach mit Seitenklappe', 'Payload bay with side hatch') : L('Bauplan', 'Build plan')}</h1>
         {ok && <p>{grams === undefined ? L(`${N(pieces)} Druckteile. Noch zu kaufen: `, `${N(pieces)} printed pieces. Still to buy: `) : L(`${N(pieces)} Druckteile, zusammen etwa ${N(grams)} g. Noch zu kaufen: `, `${N(pieces)} printed pieces, about ${N(grams)} g together. Still to buy: `)}<b>{[...sums].map(([c, v]) => money(v, c)).join(' + ') || money(0, 'EUR')}</b>{open > 0 && L(`, dazu ${open} Posten ohne Preis`, `, plus ${open} items without a price`)}.</p>}</div>
       <div className="make-actions"><button className="primary" disabled={!ready || busy} onClick={all}>{busy ? L('Wird gepackt ...', 'Packing ...') : ready || failed ? L('Alles herunterladen (ZIP)', 'Download everything (ZIP)') : ok ? L(`Druckdateien: ${done} von ${total}`, `Print files: ${done} of ${total}`) : L('Wird vorbereitet ...', 'Preparing ...')}</button><button onClick={() => print()}>{L('Drucken', 'Print')}</button></div>
     </header>
-    <p className="note"><b>{L('Entwurf 0.1: ', 'Draft 0.1: ')}</b>{L('Die Druckteile sind am Rechner auf Passung geprüft, aber noch nie gedruckt oder belastet worden. Druckt zuerst eine Platte zur Probe. Preise vom 24.12.2026.', 'The printed parts have been checked for fit on the computer, but nobody has printed or loaded them yet. Print one deck first as a test. Prices from 24 December 2026.')}</p>
-    {ok && <nav className="jump">{([['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['guide', L('Bauanleitung', 'Building guide')], ['wiring', L('Verkabelungsplan', 'Wiring plan')]] as const).map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}</nav>}
+    {bay && <p className="note"><b>{L('Von der Kilometer-Rakete gibt es bisher nur dieses Fach zum Bauen. ', 'Of the kilometre rocket only this bay can be built so far. ')}</b>{L('So kannst du das Aussetzen am Boden testen. Der Rest ist ein Entwurf mit geschätzten Massen: Zuerst muss die kleine Rakete echt fliegen und landen.', 'It lets you test the release on the ground. The rest is a design with estimated masses: the small rocket has to fly and land for real first.')}</p>}
+    <p className="note"><b>{L('Entwurf 0.1: ', 'Draft 0.1: ')}</b>{L('Die Druckteile sind am Rechner auf Passung geprüft, aber noch nie gedruckt oder belastet worden. Druckt zuerst ein kleines Teil zur Probe. Preise vom Dezember 2026.', 'The printed parts have been checked for fit on the computer, but nobody has printed or loaded them yet. Print a small part first as a test. Prices from December 2026.')}</p>
+    {ok && <nav className="jump">{([['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['guide', L('Bauanleitung', 'Building guide')], ['outputs', L('Was schaltet was', 'What switches what')], ['wiring', L('Verkabelungsplan', 'Wiring plan')], ['ignition', L('Zündkreis', 'Igniter circuit')]] as const).filter(([id]) => id !== 'wiring' || !bay).map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}</nav>}
     {errors.length > 0 && <Issues list={errors} />}
     {failed && <p className="problem">{L('Das hat nicht geklappt: ', 'That did not work: ')}{failed}</p>}
     {!ok && !failed && <Printing text={L('Bauplan wird vorbereitet ...', 'Preparing the build plan ...')} />}
@@ -124,14 +124,16 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
           <div className="print-show"><div className="part-stage"><Preview shape={current?.made?.shape} name={current ? L(current.name) : ''} />
             {current && !current.made && !failed && <Printing text={L('Druckdateien werden berechnet', 'Computing the print files')} done={done} of={total} />}</div>{current?.note && <p>{L(current.note)}</p>}</div>
           <div className="fit"><h3>{L('Maße des Rumpfrohrs', 'Size of the body tube')}</h3>
-            <Num id="tube" label={L('Außen', 'Outside')} unit="mm" min={68} max={76} step={0.1} value={settings.tube} onChange={tube => set({ tube })} />
+            {bay && <p className="quiet">{L('Außen 98 mm.', '98 mm outside.')}</p>}
+            {!bay && <Num id="tube" label={L('Außen', 'Outside')} unit="mm" min={68} max={76} step={0.1} value={settings.tube} onChange={tube => set({ tube })} />}
             <Num id="wall" label={L('Wand', 'Wall')} unit="mm" min={0.5} max={2} step={0.1} value={settings.wall} onChange={wall => set({ wall })} />
             <Num id="gap" label={L('Spiel', 'Play')} unit="mm" min={0} max={0.6} step={0.05} value={settings.gap} onChange={gap => set({ gap })} />
+            {!bay && <>
             <label className="switch"><input type="checkbox" checked={settings.printTube} onChange={e => set({ printTube: e.target.checked })} /><span>{L('Rohr auch drucken', 'Print the tube too')}</span></label>
             <label className="field" htmlFor="antenna">{L('Antennen auf dem Rohr', 'Antennas on the tube')}<select id="antenna" value={settings.antenna ?? ''} onChange={e => set({ antenna: (e.target.value || undefined) as typeof settings.antenna })}><option value="">{L('keine', 'none')}</option><option value="868">868 MHz</option><option value="2440">2.4 GHz</option></select></label>
             <p className="quiet">{L('Miss dein Rohr nach, alle Teile passen sich an. Ein gedrucktes Rohr ist rund doppelt so schwer wie Pappe.', 'Measure your tube, all parts follow. A printed tube is about twice as heavy as cardboard.')}</p>
             <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill, ok.door), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
-            {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</div>
+            {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</>}</div>
         </div></section>
 
       <section id="shop"><h2>{L('Einkaufsliste', 'Shopping list')}</h2>
@@ -147,10 +149,18 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
         {ready ? <GuideView key={guideKey} guide={made.guide} design={job.design} made={job.made} circuit={circuit} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}
         {sensors.length > 0 && <p className="files">{BOARD.slice(0, 2).map(f => <a key={f} href={'/api/firmware/' + f} download={f}>{f}</a>)}</p>}</section>}
 
-      {made && <section id="wiring"><div className="section-head"><h2>{L('Verkabelungsplan', 'Wiring plan')}</h2><span><button onClick={() => download('wiring-plan.svg', circuit, 'image/svg+xml')}>{L('Zeichnung laden (SVG)', 'Download drawing (SVG)')}</button> <button onClick={() => download('flight-controller.parm', parameters(made.payload, made.twoPairs), 'text/plain')}>{L('Einstellungen für ArduPilot', 'Settings for ArduPilot')}</button></span></div>
+      <section id="outputs"><h2>{L('Was schaltet was', 'What switches what')}</h2>
+        <p className="quiet">{L('Alles, was die Software auf der Rakete auslöst. Grün: konstruiert. Gelb: noch nicht konstruiert. Rot: gesperrt.', 'Everything the software sets off on the rocket. Green: designed. Yellow: not designed yet. Red: locked.')}</p>
+        <Outputs project={project} outputs={outputs} /></section>
+
+      {made && !bay && <section id="wiring"><div className="section-head"><h2>{L('Verkabelungsplan', 'Wiring plan')}</h2><span><button onClick={() => download('wiring-plan.svg', circuit, 'image/svg+xml')}>{L('Zeichnung laden (SVG)', 'Download drawing (SVG)')}</button> <button onClick={() => download('flight-controller.parm', parameters(made.payload, made.twoPairs), 'text/plain')}>{L('Einstellungen für ArduPilot', 'Settings for ArduPilot')}</button></span></div>
         <p className="warning"><b>{L('Achtung: ', 'Careful: ')}</b>{L('Bei den 8-poligen Steckern von Motorregler und Flugregler sind Plus und Minus vertauscht. Nie mit einem geraden Kabel verbinden.', 'On the 8-pin plugs of motor controller and flight controller plus and minus are swapped. Never join them with a straight cable.')}</p>
         <div className="circuit" dangerouslySetInnerHTML={{ __html: circuit }} />
         <p className="quiet">{L('Gelesen aus Fotos und Anleitungen der Hersteller, noch nicht nachgebaut. Vor dem ersten Strom jede Leitung mit dem Multimeter prüfen.', 'Read from photos and manuals of the makers, not built yet. Check every line with a multimeter before the first power-up.')}</p></section>}
+
+      <section id="ignition"><div className="section-head"><h2>{L('Zündkreis', 'Igniter circuit')}</h2><button onClick={() => download('igniter-circuit.svg', spark, 'image/svg+xml')}>{L('Zeichnung laden (SVG)', 'Download drawing (SVG)')}</button></div>
+        <div className="circuit" dangerouslySetInnerHTML={{ __html: spark }} />
+        <p className="quiet"><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/ignition.md" target="_blank" rel="noreferrer">{L('Erklärung und Testplan (Englisch)', 'Explanation and test plan')}</a></p></section>
     </>}
   </div>
 }

@@ -40,11 +40,11 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
   cyl(R + 0.0008, FOOT, FOOT + 0.01, carbon(), true)
   part = 'bay'
   // The hatch lies between two arms, on the side the spring pushes the satellite out of
-  const wide = 1.35, side = -Math.PI / 4 - wide / 2 + Math.PI
+  const wide = 1.59, side = -Math.PI / 4 - wide / 2 + Math.PI
   const wall = add(new THREE.CylinderGeometry(R, R, 0.16, 48, 1, true, side + wide, Math.PI * 2 - wide), mat(cutaway ? ORANGE : '#fbfbf8', cutaway ? { ...glass, opacity: 0.14 } : {}), BAY + 0.08)
   wall.receiveShadow = true
   const hatch = new THREE.Group(); hatch.position.set(Math.sin(side) * R, BAY + 0.08, Math.cos(side) * R); body.add(hatch); into = hatch
-  add(new THREE.CylinderGeometry(R + 0.0008, R + 0.0008, 0.15, 24, 1, true, side, wide), mat(ORANGE, { side: THREE.DoubleSide, ...(cutaway && { transparent: true, opacity: 0.45, depthWrite: false }) }), 0, -hatch.position.x, -hatch.position.z)
+  add(new THREE.CylinderGeometry(R + 0.0008, R + 0.0008, 0.158, 24, 1, true, side, wide), mat(ORANGE, { side: THREE.DoubleSide, ...(cutaway && { transparent: true, opacity: 0.45, depthWrite: false }) }), 0, -hatch.position.x, -hatch.position.z)
   into = body
   part = 'body'
   const L = 0.27, rho = (R * R + L * L) / (2 * R)
@@ -53,7 +53,9 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
 
   let y = BAY + 0.004
   const cargo: THREE.Object3D[] = []
-  modules.forEach((m, i) => {
+  // The satellite stands at the bottom, in front of the hatch, whatever the order in the project
+  const stack = modules.map((m, i) => ({ m, i })).sort((a, b) => +(b.m.category === 'satellite') - +(a.m.category === 'satellite'))
+  stack.forEach(({ m, i }) => {
     const h = m.height / 1000, r = m.category === 'satellite' ? 0.033 : 0.04
     part = ids?.[i] ?? 'bay'
     const o = add(new THREE.CylinderGeometry(r, r, h - 0.0015, 40), mat(m.color), y + h / 2)
@@ -66,7 +68,7 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
     part = 'electronics'; box(0.045, 1.125, 1.135, 0.045, '#2f8f56'); box(0.045, 1.085, 1.095, 0.045, '#2f8f56'); box(0.03, 1.67 + K, 1.678 + K, 0.03, '#2f8f56')
     part = 'battery'
     const p = kit.battery?.battery, tall = (kit.battery?.height ?? 80) / 2000
-    box((p?.width ?? 40) / 1000, 0.8 - tall, 0.8 + tall, (p?.depth ?? 38) / 1000, kit.battery?.color ?? '#3d6fb4')
+    box((p?.width ?? 40) / 1000, 0.675, 0.675 + 2 * tall, (p?.depth ?? 38) / 1000, kit.battery?.color ?? '#3d6fb4')
   }
   part = 'motor'
   const D = (motor?.diameter ?? 38) / 1000, len = (motor?.length ?? 400) / 1000
