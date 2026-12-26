@@ -28,6 +28,20 @@ export class Playhead {
   }
 }
 
+/** A playhead that keeps its own time, so any number of windows can ask it in the same picture. */
+export class Clock {
+  private head = new Playhead()
+  private last = NaN
+  private end = NaN
+  add(before: number, end: number) { this.head.add(performance.now() / 1000, before, end); this.end = end }
+  now() {
+    const at = performance.now() / 1000, dt = Number.isNaN(this.last) ? 0 : at - this.last
+    if (Number.isNaN(this.end)) return NaN
+    if (!(dt < 0.003) || Number.isNaN(this.last)) { this.last = at; this.head.move(at, Math.min(dt, 1), this.end) }
+    return this.head.t
+  }
+}
+
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 
 /** The flight at any moment, between two samples if needed. */

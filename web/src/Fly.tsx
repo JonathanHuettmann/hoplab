@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, type FlightEvent, type Info, type Plan, type Project, type Sample } from './api'
 import { OUTCOMES, phaseName, useLang } from './lang'
-import { advance, now, useLive } from './live'
+import { liveTime, now, useLive } from './live'
 import { sampleAt } from './playhead'
 import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
 import { nameOf } from './Projects'
@@ -57,10 +57,9 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
   // Live flight: the 3D view moves with every picture, numbers and charts follow 15 times a second
   useEffect(() => {
     if (!moving) return
-    let last = performance.now(), drawn = 0, id = 0
+    let drawn = 0, id = 0
     const tick = (t: number) => {
-      const at = advance(Math.max(0, t - last) / 1000), p = at === null ? null : sampleAt(now().track, at)
-      last = t
+      const at = liveTime(), p = at === null ? null : sampleAt(now().track, at)
       if (p) { show(p); if (t - drawn > 65) { drawn = t; setHead(at!) } }
       id = requestAnimationFrame(tick)
     }

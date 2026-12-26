@@ -30,3 +30,12 @@ assert.deepEqual(clean({ id: 'x', name: 'n', panes: [{ id: 'a', type: 'rocket-la
 const { readParams } = await load('src/station/params.ts')
 assert.deepEqual(readParams('# note\nBATT_CAPACITY,1500\r\nATC_ANG_RLL_P 4.5 # comment\n1 1 WPNAV_SPEED 500 9\nX=\nSERVO1_FUNCTION = 33\nBAD,abc\n'), { BATT_CAPACITY: 1500, ATC_ANG_RLL_P: 4.5, WPNAV_SPEED: 500, SERVO1_FUNCTION: 33 })
 console.log('ground station: windows and settings files ok')
+
+// Live numbers glide between two measurements, but never make one up
+const { valueAt, lagOf } = await load('src/station/feed.ts')
+const near = (a, b, what) => assert(Math.abs(a - b) < 1e-9, `${what}: ${a} instead of ${b}`)
+const p = [[0, 10], [0.5, 20], [1, 10], [4, 50], [4.5, 60]]
+near(valueAt(p, 0.25), 15, 'halfway'); near(valueAt(p, 0.75, 0.5), 15, 'with a lag'); near(valueAt(p, 0.25, 0, false), 10, 'counts stay')
+near(valueAt(p, 3.9), 10, 'a gap is not bridged'); near(valueAt(p, 9), 60, 'the end'); near(valueAt(p, -1), 10, 'the start'); near(lagOf(p), 0.5, 'its longest pause, without gaps')
+near(Math.abs(valueAt([[0, 3.1], [1, -3.1]], 0.5, 0, true, true)), Math.PI, 'a turn takes the short way')
+console.log('ground station: live numbers glide')

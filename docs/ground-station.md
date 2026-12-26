@@ -22,6 +22,8 @@ Everything a team wants to see and set around a flight, in one page of windows. 
 
 Drag a window by its title, change its size at the corner. With the keyboard: select the title, then arrow keys, with Shift for the size.
 
+**Live values glide:** by radio the measurements arrive a few to 25 times a second, in small bursts. Numbers, curves, map and 3D view therefore run evenly from one measurement to the next, a fraction of a second behind, for slow values up to a second. Nothing is made up: if no data arrives they stop, and after 3 s the number turns grey. Recordings keep exactly what arrived.
+
 **Yours and the team's:** changes to an arrangement are only yours and stay in your browser. **Share with the team** hands it to everybody in the project under a name, for example "Launch director". Whoever changes it then changes their own copy.
 
 ## Recordings

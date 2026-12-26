@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { get, type Channel, type FlightEvent, type Info, type Plan, type Project, type Sample, type State } from '../api'
 import { useLive } from '../live'
+import { Clock } from '../playhead'
 import { resolve, type Latest } from './quantities'
 
 export type FlightMeta = { id: string; name: string; project: string; kind: 'sim' | 'real' | 'file'; by: string; note: string; started: string; seconds: number; height: number; open: boolean; size: number; board: boolean; hoplab: string }
@@ -53,7 +54,7 @@ export function useValues(id: string, live: boolean, at: number | null) {
   return data.id === id ? data : { id, now: 0, values: new Map<string, Latest>() }
 }
 
-export type Curves = { from: number; to: number; curves: Record<string, [number, number][]> }
+export type Curves = { from: number; to: number; curves: Record<string, [number, number][]>; clock?: Clock }
 
 /** Curves of some values. Live ones show the last `span` seconds, recorded ones the section from-to. */
 export function useCurves(ids: string[], span: number, section: [number, number] | null, steps: number) {
@@ -62,12 +63,13 @@ export function useCurves(ids: string[], span: number, section: [number, number]
   const from = section?.[0], to = section?.[1]
   useEffect(() => {
     if (!s.id || !keys) { setData(null); return }
-    let alive = true, timer = 0
+    let alive = true, timer = 0, newest = NaN
+    const clock = new Clock()
     const q = keys.split('\n').map(k => 'key=' + encodeURIComponent(k)).join('&')
     const ask = async () => {
-      const part = s.live ? (span ? `&last=${span}` : '') : `&from=${from ?? 0}&to=${to ?? s.seconds}`
-      try { const d = await get<Curves>(`flights/${s.id}/curves?${q}${part}&steps=${Math.round(steps)}`); if (alive) setData(d) } catch { /* see above */ }
-      if (alive && s.live) timer = window.setTimeout(ask, 350)
+      const part = s.live ? (span ? `&last=${span + 2}` : '') : `&from=${from ?? 0}&to=${to ?? s.seconds}`
+      try { const d = await get<Curves>(`flights/${s.id}/curves?${q}${part}&steps=${Math.round(steps)}`); if (alive) { if (s.live) { clock.add(newest, d.to); newest = d.to; d.clock = clock } setData(d) } } catch { /* see above */ }
+      if (alive && s.live) timer = window.setTimeout(ask, 200)
     }
     ask()
     return () => { alive = false; clearTimeout(timer) }

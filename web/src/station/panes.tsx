@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FlightEvent, Pane } from '../api'
 import { phaseName, useLang } from '../lang'
-import { advance, now as live } from '../live'
+import { liveTime, now as live } from '../live'
 import { sampleAt } from '../playhead'
 import { HIGH, kitOf, variant } from '../project'
 import { sayEvent, sayWhy, worthSaying } from '../say'
@@ -11,8 +11,9 @@ import type { RocketScene } from '../scene'
 import { clock } from '../TimeChart'
 import { View } from '../View'
 import { useCurves, useStation, useTrack } from './data'
+import { follow, glide } from './feed'
 import { Plot, type Series } from './Plot'
-import { convert, QUANTITIES, resolve } from './quantities'
+import { convert, QUANTITIES, resolve, type Resolved } from './quantities'
 
 export type PaneProps = { pane: Pane; change: (p: Partial<Pane>) => void; height: number; cursor: number | null; setCursor: (t: number | null) => void }
 
@@ -24,8 +25,28 @@ export function Numbers({ pane }: PaneProps) {
   if (!ids.length) return <Choose />
   return <dl className="numbers">{ids.map(id => {
     const r = resolve(id, s.values, s.channels), v = s.values.get(r.key), old = !!v && s.live && v.age > 3
-    return <div key={id} className={old ? 'old' : ''} title={old ? L(`Letzter Wert vor ${N(v.age)} s`, `Last value ${N(v.age)} s ago`) : r.key}><dt>{L(r.name)}</dt><dd>{v ? N(convert(r, v.value), r.digits) : '-'}<small>{r.unit}</small></dd></div>
+    return <div key={id} className={old ? 'old' : ''} title={old ? L(`Letzter Wert vor ${N(v.age)} s`, `Last value ${N(v.age)} s ago`) : r.key}><dt>{L(r.name)}</dt><dd>{s.live && v ? <Gliding key={r.key} r={r} /> : v ? N(convert(r, v.value), r.digits) : '-'}<small>{r.unit}</small></dd></div>
   })}</dl>
+}
+/** A live number. It moves with the picture and not with React, so many of them cost little. */
+function Gliding({ r }: { r: Resolved }) {
+  const s = useStation(), { N } = useLang(), box = useRef<HTMLSpanElement>(null), latest = useRef(s.values.get(r.key)?.value), say = useRef(N)
+  latest.current = s.values.get(r.key)?.value; say.current = N
+  // Counts and raw whole numbers, which may be codes, do not glide: there is nothing between 13 and 14 satellites
+  const even = r.id !== 'sats' && !(r.raw && Number.isInteger(latest.current ?? 0))
+  useEffect(() => {
+    let shown = NaN, last = 0, drawn = 0
+    return follow(s.id, [r.key], t => {
+      const now = performance.now(), v = glide(r.key, t, even) ?? latest.current
+      if (v === undefined || !box.current) return
+      const x = convert(r, v), k = 1 - Math.exp((last - now) / 90)
+      last = now
+      // Radio delivers in small bursts, a short easing hides them
+      shown = even && Math.abs(x - shown) < (r.unit === '°' ? 180 : Infinity) ? shown + (x - shown) * k : x
+      if (now - drawn > 60) { drawn = now; const text = say.current(shown, r.digits); if (box.current.textContent !== text) box.current.textContent = text }
+    })
+  }, [s.id, r.key, r.id, r.factor, r.digits, even]) // eslint-disable-line
+  return <span ref={box} />
 }
 const Choose = () => { const { L } = useLang(); return <p className="pane-empty">{L('Wähle oben im Fenster unter „Werte“, was hier stehen soll.', 'Choose what to show under "Values" at the top of this window.')}</p> }
 
@@ -38,7 +59,7 @@ export function CurvesPane({ pane, change, height, cursor, setCursor }: PaneProp
   const groups = useMemo(() => {
     const out: { unit: string; series: Series[] }[] = []
     for (const r of list) {
-      const x: Series = { id: r.id, name: L(r.name), digits: r.digits, points: (data?.curves[r.key] ?? []).map(p => [p[0], convert(r, p[1])]) }
+      const x: Series = { id: r.id, name: L(r.name), digits: r.digits, even: r.id !== 'sats' && !r.raw, points: (data?.curves[r.key] ?? []).map(p => [p[0], convert(r, p[1])]) }
       const g = out.find(g => g.unit === r.unit && g.series.length < 5 && !(r.raw && !r.unit))
       if (g) g.series.push(x); else out.push({ unit: r.unit, series: [x] })
     }
@@ -46,11 +67,12 @@ export function CurvesPane({ pane, change, height, cursor, setCursor }: PaneProp
   }, [data, ids.join('|'), L]) // eslint-disable-line
   if (!ids.length) return <Choose />
   if (!s.id) return <p className="pane-empty">{L('Noch keine Daten.', 'No data yet.')}</p>
-  const from = s.live ? (span ? Math.max(0, (data?.to ?? 0) - span) : 0) : section?.[0] ?? 0, to = s.live ? Math.max(data?.to ?? 1, from + 1) : section?.[1] ?? s.seconds
+  const head = s.live ? data?.clock?.now() || data?.to || 1 : 0 // live windows of time run with the clock, see Plot
+  const from = s.live ? (span ? head - span : 0) : section?.[0] ?? 0, to = s.live ? Math.max(head, from + 1) : section?.[1] ?? s.seconds
   const marks = s.events.filter(e => e.kind === 'phase').map(e => ({ t: e.at ?? e.time, text: L(phaseName(e.text, variant(s.project.rocket))) }))
   const each = Math.max(100, (height - 34) / groups.length)
   return <div className="curves-pane">
-    <div className="plots">{groups.map((g, i) => <Plot key={i} {...{ from, to, marks }} unit={g.unit} series={g.series} height={each} cursor={cursor ?? s.at} onCursor={setCursor} onTime={s.live ? undefined : s.setAt} onPick={s.live ? undefined : (a, b) => setSection([a, b])} />)}</div>
+    <div className="plots">{groups.map((g, i) => <Plot key={i} {...{ from, to, marks }} clock={s.live ? data?.clock : undefined} unit={g.unit} series={g.series} height={each} cursor={cursor ?? s.at} onCursor={setCursor} onTime={s.live ? undefined : s.setAt} onPick={s.live ? undefined : (a, b) => setSection([a, b])} />)}</div>
     <div className="plot-foot">{s.live ? <select aria-label={L('Zeitraum', 'Time span')} value={span} onChange={e => change({ span: +e.target.value })}>
       {[[10, '10 s'], [30, '30 s'], [60, L('1 Minute', '1 minute')], [300, L('5 Minuten', '5 minutes')], [0, L('Ganzer Flug', 'Whole flight')]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
       : section ? <button onClick={() => setSection(null)}>{L('Ganzer Flug', 'Whole flight')}</button> : <small>{L('Klicken springt zum Zeitpunkt, Ziehen vergrößert', 'Click to jump to a moment, drag to enlarge')}</small>}
@@ -70,10 +92,9 @@ export function ViewPane() {
   }
   useEffect(() => {
     if (!s.live) return
-    let last = performance.now(), drawn = 0, id = 0
+    let drawn = 0, id = 0
     const tick = (t: number) => {
-      const at = advance(Math.max(0, t - last) / 1000), l = live().track
-      last = t
+      const at = liveTime(), l = live().track
       if (at !== null) { show(sampleAt(l, at)); if (t - drawn > 150) { drawn = t; scene.current?.setTrail(l.filter((p, i) => p.t <= at && i % 3 === 0)) } }
       id = requestAnimationFrame(tick)
     }

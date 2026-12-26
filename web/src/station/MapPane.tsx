@@ -2,7 +2,7 @@
 // The flight from above, in metres around the launch pad. Works without internet. A street map can be put under it.
 import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../lang'
-import { useLive } from '../live'
+import { liveTime, useLive } from '../live'
 import { sampleAt } from '../playhead'
 import { towerOf } from '../project'
 import { useStation, useTrack } from './data'
@@ -16,7 +16,10 @@ export function MapPane() {
   const [failed, setFailed] = useState(false), drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
   useEffect(() => { const o = new ResizeObserver(() => setSize([box.current?.clientWidth || 300, box.current?.clientHeight || 200])); o.observe(box.current!); return () => o.disconnect() }, [])
   useEffect(() => { setView(null) }, [s.id])
-  const at = s.at === null ? track.at(-1) ?? null : sampleAt(track, s.at), seen = s.at === null ? track : track.filter(p => p.t <= s.at!)
+  // Live, the rocket moves evenly along its path, a moment behind, like in the 3D view
+  const [, redraw] = useState(0), moving = s.live && track.length > 0
+  useEffect(() => { if (!moving) return; const n = setInterval(() => redraw(i => i + 1), 60); return () => clearInterval(n) }, [moving])
+  const t = s.at ?? (s.live ? liveTime() : null), at = t === null ? track.at(-1) ?? null : sampleAt(track, t), seen = t === null ? track : [...track.filter(p => p.t < t), ...(at ? [at] : [])]
   const tower = towerOf(s.project.rocket), far = Math.max(10, ...[...track, tower].map(p => Math.max(Math.abs(p.north), Math.abs(p.east)))) * 1.15
   const v = view ?? { x: 0, y: 0, half: far }, [w, h] = size, k = Math.min(w, h) / 2 / v.half // pixels per metre
   const X = (east: number) => w / 2 + (east - v.x) * k, Y = (north: number) => h / 2 - (north - v.y) * k
