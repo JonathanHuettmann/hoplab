@@ -248,3 +248,22 @@ func TestPretend(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+// Lines that arrive while the board is being disconnected are dropped. They once stopped the whole program.
+func TestLateLine(t *testing.T) {
+	l := New(t.TempDir(), "test")
+	if err := l.Pretend(); err != nil {
+		t.Fatal(err)
+	}
+	l.mu.Lock()
+	n := l.st.Session
+	l.mu.Unlock()
+	if err := l.End(); err != nil {
+		t.Fatal(err)
+	}
+	l.line(n, "bme280_1.temperature=21.5", time.Now())
+	l.line(n, "# hoplab-sensors", time.Now())
+	if st := l.st; len(st.Channels) != 0 || st.Board != "" {
+		t.Errorf("a late line was taken: %+v", st)
+	}
+}

@@ -267,7 +267,7 @@ func (l *Lab) End() error {
 		l.cancel = nil
 	}
 	l.hush()
-	l.st = State{Session: l.st.Session}
+	l.st = State{Session: l.st.Session + 1} // a line that was already on its way belongs to no board any more
 	l.index, l.ring, l.first = nil, nil, 0
 	l.mu.Unlock()
 	if done != nil {
