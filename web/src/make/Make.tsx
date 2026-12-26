@@ -14,7 +14,7 @@ import { booklet, GuideView, markdown, pictures } from './Guide'
 import { ignition, parameters, plan as wiringPlan } from './wiring'
 import { hatchGuide, hatchShopping } from './hatchGuide'
 import { Outputs } from './outputs'
-import { Plates } from './Plates'
+import { Plates } from './PrintPlates'
 import { Preview } from './Preview'
 import { order, pack, prefer, useJob } from './workshop'
 
