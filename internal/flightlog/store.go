@@ -135,6 +135,9 @@ func (r *Recorder) Frame(f frame.Frame, ours bool) {
 	if !r.Open {
 		return
 	}
+	if m := f.GetMessage().GetID(); m == 120 { // LOG_DATA: a recording on its way from the memory card
+		return
+	}
 	now := time.Now()
 	t := now.Sub(r.Started) // steps of the computer clock do not disturb it
 	if ours {

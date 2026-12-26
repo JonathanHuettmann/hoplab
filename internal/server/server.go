@@ -246,6 +246,8 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	})
 	s.hybridRoutes(mux)
 	s.flightRoutes(mux)
+	s.controllerRoutes(mux)
+	s.mapRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {
 		p, err := serial.GetPortsList()

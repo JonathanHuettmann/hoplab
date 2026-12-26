@@ -29,6 +29,11 @@ var Params string
 //go:embed copter.parm
 var CopterParams string
 
+// ParamInfo explains the settings of the flight controller. It is packed JSON, see params/make.py.
+//
+//go:embed params/params.json.gz
+var ParamInfo []byte
+
 // Phases in the order of their HOP_PHASE number.
 var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2", "UNFOLD", "RELEASE", "FLIP"}
 

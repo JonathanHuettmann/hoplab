@@ -27,6 +27,7 @@ type opened struct {
 	track    []Sample
 	events   []link.Event
 	settings map[string]float64
+	origin   *[2]float64
 	seconds  float64
 	used     time.Time
 }
@@ -97,6 +98,12 @@ func readFlight(path string, board bool) (*opened, error) {
 		}
 		o.seconds = o.log.End()
 		o.track, o.events = fromBoard(o.log, remarks)
+		for _, n := range []string{"ORGN 0", "ORGN"} { // 0 is the origin of the position estimate
+			if c := o.log.Columns(n, "Lat", "Lng"); c != nil {
+				o.origin = &[2]float64{c[1][len(c[1])-1], c[2][len(c[2])-1]}
+				break
+			}
+		}
 		return o, nil
 	}
 	var p pace
@@ -109,6 +116,9 @@ func readFlight(path string, board bool) (*opened, error) {
 			}
 		},
 		Sample: func(st link.State) {
+			if st.Origin != nil {
+				o.origin = st.Origin
+			}
 			if t := p.next(st.Time, now); len(o.track) == 0 || t > o.track[len(o.track)-1].T {
 				o.track = append(o.track, sampleOf(t, st))
 			}
@@ -221,7 +231,7 @@ func (s *Server) flightRoutes(mux *http.ServeMux) {
 		if err != nil || !json.Valid(project) {
 			project = []byte("null")
 		}
-		reply(w, map[string]any{"meta": m, "track": append([]Sample{}, o.track...), "events": append([]link.Event{}, o.events...), "seconds": o.seconds, "settings": o.settings, "project": json.RawMessage(project)})
+		reply(w, map[string]any{"meta": m, "track": append([]Sample{}, o.track...), "events": append([]link.Event{}, o.events...), "seconds": o.seconds, "settings": o.settings, "origin": o.origin, "project": json.RawMessage(project)})
 	})
 	mux.HandleFunc("GET /api/flights/{id}/values", func(w http.ResponseWriter, r *http.Request) {
 		l, now, err := find(r.PathValue("id"))

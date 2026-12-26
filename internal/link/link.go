@@ -41,8 +41,10 @@ type State struct {
 	Amps      float64            `json:"amps"`
 	Sats      int                `json:"sats"`
 	Fix       int                `json:"fix"`
-	Throttle  float64            `json:"throttle"` // %
-	Values    map[string]float64 `json:"values"`   // payload
+	Throttle  float64            `json:"throttle"`         // %
+	Values    map[string]float64 `json:"values"`           // payload
+	Mode      int                `json:"mode"`             // flight mode, a number of ArduPilot
+	Origin    *[2]float64        `json:"origin,omitempty"` // latitude and longitude where north and east are 0
 }
 
 type Event struct {
@@ -78,6 +80,9 @@ type Link struct {
 	counted   bool
 	drift     float64 // m, how far the height of the flight controller is off, seen by the range sensor when landing
 	ranged    bool
+	placed    bool // north and east are known
+	ardu      bool // ArduPilot, other flight controllers understand settings and commands differently
+	setup     setup
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
@@ -186,10 +191,13 @@ func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 	}
 	l.last = now
 	l.count(f.Frame.GetSequenceNumber())
+	l.hear(f.Message())
 	switch m := f.Message().(type) {
 	case *ardupilotmega.MessageHeartbeat:
 		if m.Autopilot != ardupilotmega.MAV_AUTOPILOT_INVALID {
 			s.Armed = m.BaseMode&ardupilotmega.MAV_MODE_FLAG_SAFETY_ARMED != 0
+			s.Mode = int(m.CustomMode)
+			l.ardu = m.Autopilot == ardupilotmega.MAV_AUTOPILOT_ARDUPILOTMEGA
 		}
 	case *ardupilotmega.MessageAttitude:
 		l.pose = now
@@ -202,12 +210,15 @@ func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 		if m.Vz > -math.MaxInt16 && m.Vz < math.MaxInt16 { // this message ends at 327 m/s
 			s.Climb = -float64(m.Vz) / 100
 		}
+		if m.Lat != 0 && s.Fix >= 3 && l.placed {
+			s.Origin = origin(float64(m.Lat)/1e7, float64(m.Lon)/1e7, s.North, s.East, s.Origin)
+		}
 	case *ardupilotmega.MessageDistanceSensor:
 		if m.Orientation == ardupilotmega.MAV_SENSOR_ROTATION_PITCH_270 {
 			l.ground(float64(m.CurrentDistance) / 100)
 		}
 	case *ardupilotmega.MessageLocalPositionNed:
-		s.North, s.East = num(m.X), num(m.Y)
+		s.North, s.East, l.placed = num(m.X), num(m.Y), true
 		if v := num(m.Vz); math.Abs(v) > 327 {
 			s.Climb = -v
 		}
@@ -237,6 +248,16 @@ func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 		return l.text(m, now)
 	}
 	return nil
+}
+
+// origin is the place where north and east are 0. It stays the same as long as it fits.
+func origin(lat, lon, north, east float64, old *[2]float64) *[2]float64 {
+	const degree = 111319.49 // m
+	o := [2]float64{lat - north/degree, lon - east/(degree*math.Cos(lat*math.Pi/180))}
+	if old != nil && math.Hypot(o[0]-old[0], o[1]-old[1]) < 1e-4 {
+		return old
+	}
+	return &o
 }
 
 // ground corrects the height near the ground. A long flight leaves it a metre or two off, the range sensor knows better.
@@ -296,9 +317,17 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext, now time.Time) *Event {
 	return e
 }
 
+// rates are the messages HopLab asks for, by number, and how often it wants them. Together they take about 5 kB/s.
+var rates = map[uint32]float32{
+	30: 25, 32: 25, 33: 25, // attitude and position
+	132: 10, 74: 5, 1: 4, 24: 2, // range sensor, throttle, health and battery, GPS
+	36: 5, 27: 5, 29: 2, // outputs, acceleration and turning, air pressure
+	193: 2, 241: 2, 147: 1, 11030: 2, 125: 1, 242: .2, // position estimate, vibration, battery cells, motor controllers, supply, home
+}
+
 // subscribe asks for the messages the control centre shows.
 func (l *Link) subscribe(ch *mav.Channel, sys uint8) {
-	for id, hz := range map[uint32]float32{30: 25, 33: 25, 32: 25, 74: 5, 1: 4, 24: 2, 132: 10} {
+	for id, hz := range rates {
 		l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 			Command: common.MAV_CMD(ardupilotmega.MAV_CMD_SET_MESSAGE_INTERVAL), Param1: float32(id), Param2: 1e6 / hz})
 	}
