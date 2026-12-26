@@ -11,6 +11,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bluenviron/gomavlib/v4/pkg/frame"
+
+	"github.com/JonathanHuettmann/hoplab/internal/flightlog"
 	"github.com/JonathanHuettmann/hoplab/internal/link"
 	"github.com/JonathanHuettmann/hoplab/internal/sim"
 	"github.com/JonathanHuettmann/hoplab/internal/wind"
@@ -54,10 +57,9 @@ type session struct {
 	windNow  *float64
 	bootT    float64
 	track    []Sample
-	first    int     // how many old samples have been dropped, real rockets can stay connected for hours
-	clock    float64 // real rockets: their clock at the last sample
-	arrived  time.Time
-	started  time.Time // first sample
+	first    int // how many old samples have been dropped, real rockets can stay connected for hours
+	pace     pace
+	rec      *flightlog.Recorder
 	events   []link.Event
 	result   *sim.Result
 	err      string
@@ -74,9 +76,11 @@ type Status struct {
 	Channels []wiring.Channel `json:"channels"`
 	Result   *sim.Result      `json:"result"`
 	Error    string           `json:"error"`
-	Count    float64          `json:"count"` // s until launch, 0 without a countdown
-	Wind     float64          `json:"wind"`  // m/s, chosen for a simulated flight
-	Fault    string           `json:"fault"` // failure being practised
+	Count    float64          `json:"count"`    // s until launch, 0 without a countdown
+	Wind     float64          `json:"wind"`     // m/s, chosen for a simulated flight
+	Fault    string           `json:"fault"`    // failure being practised
+	Flight   string           `json:"flight"`   // recording of this connection
+	Recorded string           `json:"recorded"` // why the recording does not go on, empty if it does
 }
 
 func (s *session) status() Status {
@@ -102,7 +106,14 @@ func (s *session) status() Status {
 	if !s.zero.IsZero() && s.stage == "ready" {
 		count = max(.01, time.Until(s.zero).Seconds())
 	}
-	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault}
+	flight, recorded := "", ""
+	if s.rec != nil {
+		flight = s.rec.ID
+		if err := s.rec.Problem(); err != nil {
+			recorded = err.Error()
+		}
+	}
+	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault, flight, recorded}
 }
 
 // maxTrack is one hour of samples.
@@ -116,26 +127,46 @@ func (s *session) end() float64 {
 	return s.track[len(s.track)-1].T
 }
 
-// onSample adds a line to the flight log. The spacing follows the clock of the rocket, because Wi-Fi delivers the data in
+// pace gives samples their time. The spacing follows the clock of the rocket, because Wi-Fi delivers the data in
 // uneven bursts. That clock starts again when the rocket restarts, then the time of arrival counts.
+type pace struct {
+	clock, end       float64
+	arrived, started time.Time
+}
+
+func (p *pace) next(clock float64, now time.Time) float64 {
+	if p.arrived.IsZero() {
+		p.arrived, p.started, p.clock = now, now, clock
+		return 0
+	}
+	step, waited := clock-p.clock, now.Sub(p.arrived).Seconds()
+	if step < 0 || step > waited+1 {
+		step = max(waited, .001)
+	}
+	t := p.end + step
+	if most := now.Sub(p.started).Seconds() + .5; t > most { // no data from the future
+		t = max(p.end+.001, most-.5)
+	}
+	p.clock, p.arrived, p.end = clock, now, t
+	return t
+}
+
+// hooks connects a link with this session.
+func (s *session) hooks() link.Hooks {
+	return link.Hooks{Event: s.onEvent, Sample: s.onSample, Frame: func(f frame.Frame, ours bool) {
+		if s.rec != nil {
+			s.rec.Frame(f, ours)
+		}
+	}}
+}
+
+// onSample adds a line to the flight log.
 func (s *session) onSample(st link.State) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	t := st.Time - s.bootT
 	if s.kind == "real" {
-		now := time.Now()
-		if s.arrived.IsZero() {
-			s.arrived, s.started, s.clock = now, now, st.Time
-		}
-		step, waited := st.Time-s.clock, now.Sub(s.arrived).Seconds()
-		if step < 0 || step > waited+1 {
-			step = max(waited, .001)
-		}
-		t = s.end() + step
-		if most := now.Sub(s.started).Seconds() + .5; t > most { // no data from the future
-			t = max(s.end()+.001, most-.5)
-		}
-		s.clock, s.arrived = st.Time, now
+		t = s.pace.next(st.Time, time.Now())
 	} else if s.stage != "flying" {
 		return
 	}
@@ -146,7 +177,10 @@ func (s *session) onSample(st link.State) {
 		s.track = append([]Sample{}, s.track[maxTrack/10:]...)
 		s.first += maxTrack / 10
 	}
-	p := Sample{T: t, Phase: st.Phase, Height: st.Height, Climb: st.Climb, North: st.North, East: st.East, Roll: st.Roll, Pitch: st.Pitch, Yaw: st.Yaw, Volts: st.Volts, Amps: st.Amps, Values: st.Values}
+	p := sampleOf(t, st)
+	if s.rec != nil {
+		s.rec.Height(st.Height)
+	}
 	if s.flight != nil {
 		p.Engine = s.flight.Now.Load()
 	}
@@ -250,7 +284,7 @@ func (s *session) runSim(ctx context.Context) {
 	done := make(chan sim.Result, 1)
 	go func() { done <- s.flight.Run(ctx) }()
 	// The simulator opens its telemetry port a moment after starting; the link keeps trying.
-	l, err := link.TCP(fmt.Sprintf("127.0.0.1:%d", s.flight.TelemetryPort()), s.onEvent, s.onSample)
+	l, err := link.TCP(fmt.Sprintf("127.0.0.1:%d", s.flight.TelemetryPort()), s.hooks())
 	if err == nil {
 		s.mu.Lock()
 		s.link = l
@@ -271,6 +305,9 @@ func (s *session) runSim(ctx context.Context) {
 	if l != nil {
 		l.Close()
 	}
+	if s.rec != nil {
+		s.rec.Close()
+	}
 }
 
 // running tells whether a simulated rocket still needs the processor.
@@ -285,6 +322,9 @@ func (s *session) close() {
 	s.cancel()
 	if s.kind == "real" && s.link != nil {
 		s.link.Close()
+		if s.rec != nil {
+			s.rec.Close()
+		}
 	}
 }
 

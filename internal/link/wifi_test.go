@@ -112,7 +112,7 @@ func TestWiFi(t *testing.T) {
 	var mu sync.Mutex
 	var events []Event
 	var samples []float64
-	l, err := WiFi(b.Addr().String(), func(e Event) { mu.Lock(); events = append(events, e); mu.Unlock() }, func(s State) { mu.Lock(); samples = append(samples, s.Time); mu.Unlock() })
+	l, err := WiFi(b.Addr().String(), Hooks{Event: func(e Event) { mu.Lock(); events = append(events, e); mu.Unlock() }, Sample: func(s State) { mu.Lock(); samples = append(samples, s.Time); mu.Unlock() }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestLoss(t *testing.T) {
 	}
 	defer b.Close()
 	b.Loss = .3
-	l, err := WiFi(b.Addr().String(), func(Event) {}, nil)
+	l, err := WiFi(b.Addr().String(), Hooks{})
 	if err != nil {
 		t.Fatal(err)
 	}

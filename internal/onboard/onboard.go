@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -30,6 +31,8 @@ var CopterParams string
 
 // Phases in the order of their HOP_PHASE number.
 var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2", "UNFOLD", "RELEASE", "FLIP"}
+
+func IsPhase(s string) bool { return slices.Contains(Phases, s) }
 
 // FlightScript returns the flight script with the given HOP_ values as defaults.
 func FlightScript(values map[string]float64) (string, error) { return fill(flight, values) }

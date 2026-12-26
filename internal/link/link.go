@@ -13,6 +13,7 @@ import (
 	mav "github.com/bluenviron/gomavlib/v4"
 	"github.com/bluenviron/gomavlib/v4/pkg/dialects/ardupilotmega"
 	"github.com/bluenviron/gomavlib/v4/pkg/dialects/common"
+	"github.com/bluenviron/gomavlib/v4/pkg/frame"
 
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
 )
@@ -51,13 +52,19 @@ type Event struct {
 	Height float64 `json:"height"`
 }
 
-type Link struct {
-	node  *mav.Node
-	real  bool // a real rocket: messages can get lost and it can restart
-	event func(Event)
+// Hooks get what arrives, each one if it is set.
+type Hooks struct {
+	Event func(Event)
+	// Sample gets the state after every new attitude, with the clock of the rocket. Several can arrive at once.
+	Sample func(State)
+	// Frame gets every message. Ours tells whether it comes from the rocket, not from another ground station.
+	Frame func(f frame.Frame, ours bool)
+}
 
-	// sample, if set, gets the state after every new attitude, with the clock of the rocket. Several can arrive at once.
-	sample func(State)
+type Link struct {
+	node *mav.Node
+	real bool // a real rocket: messages can get lost and it can restart
+	Hooks
 
 	mu        sync.Mutex
 	st        State
@@ -74,21 +81,21 @@ type Link struct {
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
-func TCP(addr string, event func(Event), sample func(State)) (*Link, error) {
-	return open(&mav.EndpointTCPClient{Address: addr}, event, sample, false)
+func TCP(addr string, h Hooks) (*Link, error) {
+	return open(&mav.EndpointTCPClient{Address: addr}, h, false)
 }
 
-func Serial(device string, baud int, event func(Event), sample func(State)) (*Link, error) {
-	return open(&mav.EndpointSerial{Device: device, Baud: baud}, event, sample, true)
+func Serial(device string, baud int, h Hooks) (*Link, error) {
+	return open(&mav.EndpointSerial{Device: device, Baud: baud}, h, true)
 }
 
-func open(e mav.Endpoint, event func(Event), sample func(State), real bool) (*Link, error) {
+func open(e mav.Endpoint, h Hooks, real bool) (*Link, error) {
 	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: 255, HeartbeatPeriod: time.Second,
 		HeartbeatSystemType: int(ardupilotmega.MAV_TYPE_GCS), HeartbeatAutopilotType: int(ardupilotmega.MAV_AUTOPILOT_INVALID)}
 	if err := n.Initialize(); err != nil {
 		return nil, err
 	}
-	l := &Link{node: n, event: event, sample: sample, real: real, st: State{Values: map[string]float64{}}}
+	l := &Link{node: n, Hooks: h, real: real, st: State{Values: map[string]float64{}}}
 	go l.read()
 	return l, nil
 }
@@ -116,15 +123,33 @@ func (l *Link) read() {
 		if !ok {
 			continue
 		}
-		if e := l.handle(f); e != nil {
-			l.event(*e)
-		}
-		if _, ok := f.Message().(*ardupilotmega.MessageAttitude); ok && l.sample != nil {
-			if s := l.State(); s.Age >= 0 {
-				l.sample(s)
-			}
+		l.take(f, time.Now())
+	}
+}
+
+func (l *Link) take(f *mav.EventFrame, now time.Time) {
+	e := l.handle(f, now)
+	if l.Frame != nil {
+		l.mu.Lock()
+		ours := l.ch != nil && f.SystemID() == l.sys
+		l.mu.Unlock()
+		l.Frame(f.Frame, ours)
+	}
+	if e != nil && l.Event != nil {
+		l.Event(*e)
+	}
+	if _, ok := f.Message().(*ardupilotmega.MessageAttitude); ok && l.Sample != nil {
+		if s := l.State(); s.Age >= 0 {
+			l.Sample(s)
 		}
 	}
+}
+
+// Replay runs recorded messages through the same steps as live ones. Call feed for each of them, in order.
+func Replay(h Hooks) (feed func(f frame.Frame, at time.Time)) {
+	l := &Link{Hooks: h, real: true, st: State{Values: map[string]float64{}}}
+	ch := &mav.Channel{}
+	return func(f frame.Frame, at time.Time) { l.take(&mav.EventFrame{Frame: f, Channel: ch}, at) }
 }
 
 func num(f float32) float64 {
@@ -135,11 +160,10 @@ func num(f float32) float64 {
 	return v
 }
 
-func (l *Link) handle(f *mav.EventFrame) *Event {
+func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	s := &l.st
-	now := time.Now()
 	// Other ground stations send heartbeats too, and ArduPilot passes them on
 	if h, ok := f.Message().(*ardupilotmega.MessageHeartbeat); ok && h.Autopilot != ardupilotmega.MAV_AUTOPILOT_INVALID && h.Type != ardupilotmega.MAV_TYPE_GCS {
 		if l.ch != f.Channel {
@@ -147,10 +171,12 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 			l.asked = time.Time{}
 		}
 		// Ask again if the request got lost or the rocket restarted
-		if l.asked.IsZero() || l.real && now.Sub(l.pose) > 2*time.Second && now.Sub(l.asked) > 2*time.Second {
+		switch {
+		case l.node == nil: // a recording
+		case l.asked.IsZero() || l.real && now.Sub(l.pose) > 2*time.Second && now.Sub(l.asked) > 2*time.Second:
 			l.asked = now
 			go l.subscribe(l.ch, l.sys)
-		} else if l.real {
+		case l.real:
 			go l.askPhase(l.ch, l.sys)
 		}
 	}
@@ -208,7 +234,7 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 			return &Event{Time: s.Time, Height: s.Height, Kind: "phase", Text: p}
 		}
 	case *ardupilotmega.MessageStatustext:
-		return l.text(m)
+		return l.text(m, now)
 	}
 	return nil
 }
@@ -239,7 +265,7 @@ func (l *Link) ground(r float64) {
 	}
 }
 
-func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
+func (l *Link) text(m *ardupilotmega.MessageStatustext, now time.Time) *Event {
 	s := &l.st
 	e := &Event{Time: s.Time, Height: s.Height}
 	switch {
@@ -247,7 +273,7 @@ func (l *Link) text(m *ardupilotmega.MessageStatustext) *Event {
 		w := strings.TrimPrefix(m.Text, "HOP ")
 		for _, p := range onboard.Phases {
 			if w == p {
-				s.Phase, l.turned = p, time.Now()
+				s.Phase, l.turned = p, now
 				e.Kind, e.Text = "phase", p
 				return e
 			}

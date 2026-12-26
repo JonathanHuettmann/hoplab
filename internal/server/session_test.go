@@ -39,6 +39,7 @@ func TestTrack(t *testing.T) {
 		t.Errorf("%.1f s after a fraction of a second", s.end())
 	}
 	s.track = s.track[:8]
+	s.pace.end = s.end()
 	near("nonsense", at(9999), .34)
 	for i := range maxTrack + 10 {
 		s.onSample(link.State{Time: 9999 + float64(i)*.001})

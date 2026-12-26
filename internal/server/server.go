@@ -25,6 +25,7 @@ import (
 	"go.bug.st/serial"
 
 	"github.com/JonathanHuettmann/hoplab/firmware"
+	"github.com/JonathanHuettmann/hoplab/internal/flightlog"
 	"github.com/JonathanHuettmann/hoplab/internal/link"
 	"github.com/JonathanHuettmann/hoplab/internal/measure"
 	"github.com/JonathanHuettmann/hoplab/internal/rocket"
@@ -47,6 +48,7 @@ type Server struct {
 	LAN     bool   // serve other computers in the local network
 	Team    *Team  // nil lets everybody in
 	Store   *Store // projects of the team
+	Flights *flightlog.Store
 	Port    int
 	ctx     context.Context
 	files   sync.Mutex // imported parts
@@ -56,6 +58,7 @@ type Server struct {
 	spaces map[string]*space // projects somebody has open
 	wind   *wind.Sensor      // at the launch site
 	lab    *measure.Lab      // sensor board on the desk
+	shelf  shelf
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
@@ -64,7 +67,9 @@ type Server struct {
 func New(ctx context.Context, version string) *Server {
 	lab := measure.New(filepath.Join(Settings(), "measurements"), version)
 	context.AfterFunc(ctx, lab.Close)
-	return &Server{lab: lab, Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, spaces: map[string]*space{}, checking: make(chan struct{}, 1)}
+	flights := &flightlog.Store{Dir: filepath.Join(Settings(), "flights"), Version: version}
+	context.AfterFunc(ctx, flights.Close)
+	return &Server{lab: lab, Flights: flights, Version: version, Store: &Store{Dir: filepath.Join(Settings(), "projects")}, ctx: ctx, desks: map[string]*desk{}, spaces: map[string]*space{}, checking: make(chan struct{}, 1)}
 }
 
 // check is a series of test flights.
@@ -240,6 +245,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 		reply(w, true)
 	})
 	s.hybridRoutes(mux)
+	s.flightRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {
 		p, err := serial.GetPortsList()
@@ -484,6 +490,7 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels, project: raw, with: q.Conditions}
+	s.record(n, x, d.name)
 	s.put(x, d, n, "")
 	go n.runSim(ctx)
 	reply(w, true)
@@ -524,7 +531,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	at := q.Address
 	switch q.Via {
 	case "wifi":
-		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.onEvent, n.onSample) }
+		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.hooks()) }
 	case "serial":
 		if q.Baud < 1200 || q.Baud > 3e6 {
 			problem(w, 400, errors.New("unknown speed"))
@@ -536,7 +543,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		at = q.Port
-		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.onEvent, n.onSample) }
+		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.hooks()) }
 	default:
 		problem(w, 400, errors.New("unknown connection"))
 		return
@@ -559,8 +566,10 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	project := parse(raw)
 	_, prog := project.plan(false) // names of the payload values
 	n.project, n.channels = raw, append([]wiring.Channel{}, prog.Channels...)
+	s.record(n, x, d.name)
 	l, err := open()
 	if err != nil {
+		n.rec.Close()
 		problem(w, 502, err)
 		return
 	}
