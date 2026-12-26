@@ -6,7 +6,7 @@ import { phaseName, useLang } from './lang'
 import { About, PartPicker } from './PartPicker'
 import { CAMERA, CAMERAS, eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, moduleName, variant, AWAY, towerOf } from './project'
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
-import { eventOrigin } from './sources'
+import { eventOrigin } from './wire/catalog'
 import { From, Choice, Panel, Slider } from './ui'
 
 /** What is selected: 'bay', 'motor' and so on, or 'm:' with the uid of a module. */

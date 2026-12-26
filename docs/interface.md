@@ -15,6 +15,8 @@ HopLab is a tool for people who build and test. These rules came out of a review
 
 - The left side of **Build** shows the structure of the rocket and nothing else. Whatever belongs to a part, including the list to choose from, is on the right and appears when the part is selected.
 - Show what will happen before it happens. An empty **Check** page is the test plan: deviations, failures and what counts as passed.
+- **Wire** shows modules, not forms: one tile per step with its module, what it does and, for triggers, the sensors behind it. Settings are on the right, conditions belong to the connections.
+- Say which sensor an event or value comes from, and by which rule.
 - Square corners, thin lines, one accent colour (`--accent`). Colour carries meaning: orange for the main action and the selection, green, amber and red for results, always with a sign beside them.
 - Digits that change use `tabular-nums`.
 - Drawings and 3D views carry scale: a ruler, a grid with a known spacing, distance rings.

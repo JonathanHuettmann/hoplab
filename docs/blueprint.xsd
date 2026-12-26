@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made by `hoplab blueprint schema`. The reference is docs/blueprint-reference.md -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="blueprint"><xs:complexType>
+    <xs:choice minOccurs="0" maxOccurs="unbounded"><xs:element name="module" type="module"/><xs:element name="step" type="step"/><xs:element name="route" type="route"/></xs:choice>
+      <xs:attribute name="format" type="format" use="required"><xs:annotation><xs:documentation>Version of the format</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="name" type="xs:string" use="optional"><xs:annotation><xs:documentation>Name of the blueprint</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="about" type="xs:string" use="optional"><xs:annotation><xs:documentation>What it does</xs:documentation></xs:annotation></xs:attribute>
+  </xs:complexType></xs:element>
+  <xs:simpleType name="format"><xs:restriction base="xs:string"><xs:enumeration value="hoplab-blueprint/0.1"/></xs:restriction></xs:simpleType>
+  <xs:complexType name="module">
+      <xs:sequence><xs:element name="setting" minOccurs="0" maxOccurs="unbounded"><xs:complexType><xs:attribute name="id" type="xs:string" use="required"/><xs:attribute name="value" type="xs:string" use="required"/></xs:complexType></xs:element></xs:sequence>
+      <xs:attribute name="id" type="xs:string" use="required"><xs:annotation><xs:documentation>Name of the module inside the blueprint</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="part" type="xs:string" use="required"><xs:annotation><xs:documentation>Id of the part, see parts/</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="name" type="xs:string" use="optional"><xs:annotation><xs:documentation>Name shown in HopLab</xs:documentation></xs:annotation></xs:attribute>
+  </xs:complexType>
+  <xs:simpleType name="use"><xs:restriction base="xs:string">
+    <xs:enumeration value="phase"><xs:annotation><xs:documentation>Flight event: Starts when a part of the flight begins.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="value"><xs:annotation><xs:documentation>Value reached: Starts each time the value crosses the limit: with above on the way up, with below on the way down.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="when"><xs:annotation><xs:documentation>Condition becomes true: Starts when a formula with any values becomes true.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="timer"><xs:annotation><xs:documentation>At intervals: Starts again and again, from ignition to touchdown.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="router"><xs:annotation><xs:documentation>Router: Splits the route. Filters on the connections decide where it goes.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="delay"><xs:annotation><xs:documentation>Sleep: Continues later.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="repeat"><xs:annotation><xs:documentation>Repeater: Continues several times and counts along in a variable, from 1.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="once"><xs:annotation><xs:documentation>Only once: Passes on the first time only, per flight.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="limit"><xs:annotation><xs:documentation>At most every: Holds back what comes too quickly.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="if"><xs:annotation><xs:documentation>Only if: Passes on if true. A filter on the connection does the same.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="set"><xs:annotation><xs:documentation>Set variable: Calculates a formula and keeps the result.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="count"><xs:annotation><xs:documentation>Counter: Counts how often the route passes here.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="aggregate"><xs:annotation><xs:documentation>Numeric aggregator: Turns the last seconds of a measurement into one number.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="switch"><xs:annotation><xs:documentation>Switch output: Camera, light, experiment.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="record"><xs:annotation><xs:documentation>Record: All values and variables, 10 times a second, as a CSV file.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="message"><xs:annotation><xs:documentation>Send message: Text with values, for example: {{round(height; 1)}} m</xs:documentation></xs:annotation></xs:enumeration>
+  </xs:restriction></xs:simpleType>
+  <xs:complexType name="step">
+      <xs:attribute name="id" type="xs:string" use="required"><xs:annotation><xs:documentation>Name of the step, unique</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="use" type="use" use="required"><xs:annotation><xs:documentation>What the step does</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="event" type="xs:string" use="optional"><xs:annotation><xs:documentation>phase: Event</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="signal" type="xs:string" use="optional"><xs:annotation><xs:documentation>value: Value. if: Value</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="op" type="xs:string" use="optional"><xs:annotation><xs:documentation>value: Comparison. if: Comparison</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="value" type="xs:decimal" use="optional"><xs:annotation><xs:documentation>value: Limit. when: Time it must stay true. timer: Every. delay: Duration. repeat: Interval. limit: Shortest interval. if: Limit. aggregate: Period. switch: Duration</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="expr" type="xs:string" use="optional"><xs:annotation><xs:documentation>when: Condition. set: Value. aggregate: Value. switch: Level from 0 to 100</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="mode" type="xs:string" use="optional"><xs:annotation><xs:documentation>router: Routes. aggregate: Function. switch: Switch. record: Recording</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="count" type="xs:decimal" use="optional"><xs:annotation><xs:documentation>repeat: Repeats</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="name" type="xs:string" use="optional"><xs:annotation><xs:documentation>repeat: Name of the variable. set: Name of the variable. count: Name of the variable. aggregate: Name of the variable</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="output" type="xs:string" use="optional"><xs:annotation><xs:documentation>switch: Output</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="text" type="xs:string" use="optional"><xs:annotation><xs:documentation>message: Text</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="label" type="xs:string" use="optional"><xs:annotation><xs:documentation>Note</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="x" type="xs:decimal" use="optional"><xs:annotation><xs:documentation>Place on the canvas. Without it the steps are arranged</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="y" type="xs:decimal" use="optional"><xs:annotation><xs:documentation>Place on the canvas</xs:documentation></xs:annotation></xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="route">
+      <xs:attribute name="from" type="xs:string" use="required"><xs:annotation><xs:documentation>Id of a step</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="to" type="xs:string" use="required"><xs:annotation><xs:documentation>Id of the next step</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="filter" type="xs:string" use="optional"><xs:annotation><xs:documentation>Condition: the route is only taken if it is true</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="else" type="xs:boolean" use="optional"><xs:annotation><xs:documentation>Taken if no other route with a filter was</xs:documentation></xs:annotation></xs:attribute>
+      <xs:attribute name="label" type="xs:string" use="optional"><xs:annotation><xs:documentation>Name of the route</xs:documentation></xs:annotation></xs:attribute>
+  </xs:complexType>
+</xs:schema>

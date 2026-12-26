@@ -20,7 +20,8 @@ import { Measure } from './Measure'
 import { Station } from './station/Station'
 import { Printing } from './Printing'
 import { Mark } from './ui'
-import { Wire } from './Wire'
+import { Wire } from './wire/Wire'
+import { setCatalog } from './wire/catalog'
 
 type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'station' | 'measure' | 'engine'
 const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
@@ -34,7 +35,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const file = useRef<HTMLInputElement>(null)
   const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), space = useLive(l => l.space)
   const [dialog, setDialog] = useState<'' | 'projects' | 'start' | 'team'>(''), [note, setNote] = useState('')
-  const reload = () => get<Info>('info').then(setInfo).catch(e => setError(e.message))
+  const reload = () => get<Info>('info').then(i => { setCatalog(i.wiring); setInfo(i) }).catch(e => setError(e.message))
 
   useEffect(() => { start() }, [])
   useEffect(() => { if (online && !locked) reload() }, [online, locked])

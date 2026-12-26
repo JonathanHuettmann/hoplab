@@ -126,6 +126,8 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 | `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |
 
+**Wire** programs the payload: triggers, modules with functions, filters and formulas, connected on a canvas. A trial flight shows how often each step ran. [Blueprints](docs/blueprint.md) save it as XML, and an AI agent can write one: HopLab makes the prompt, `hoplab blueprint` checks and flies the result.
+
 **Safety boundary:** wiring can read values, switch payload outputs, record and report. It cannot reach propulsion, ignition or the parachute.
 
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes

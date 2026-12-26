@@ -11,7 +11,7 @@ import { zipSync, unzipSync, strToU8 } from 'fflate'
 
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-stand-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
-execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --rootDir src --outDir ${dir} src/make/cad.ts src/make/stand.ts`, { stdio: 'inherit' })
+execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/stand.ts`, { stdio: 'inherit' })
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
 const { design, forPrint, stl, defaults, offsets } = await load('cad.js'), { stand, shaft, CELL, ARM_FROM } = await load('stand.js')
 const wasm = await Module(); wasm.setup()

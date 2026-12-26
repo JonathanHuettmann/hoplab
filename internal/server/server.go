@@ -129,11 +129,14 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	}
 	rep := rocket.Compute(p.Rocket, parts.Kit(list, p.Rocket), loads)
 	rep.Issues = append(rep.Issues, missing...)
-	placed := p.Payload
-	if c := parts.Find(list, parts.Payload, p.Rocket.Camera); c != nil && p.Rocket.Camera != "" && rep.Engine == nil {
-		placed = append(slices.Clone(placed), wiring.Placed{UID: wiring.Cameras, Module: c.ID})
+	prog := wiring.Compile(p.Wiring, p.placed(list), list, simulated)
+	events := wiring.Events(wiring.Kind(p.Rocket.Airframe, p.Rocket.Engine))
+	for _, n := range p.Wiring.Nodes {
+		if n.Type == "phase" && wiring.IsEvent(n.Phase) && (!slices.Contains(events, n.Phase) || n.Phase == "BOOST2" && p.Rocket.Firings() < 2) {
+			prog.Issues = append(prog.Issues, rocket.Issue{Level: "warning", Area: "wire", Node: n.ID, Text: rocket.Text{DE: "Das Flugereignis " + n.Phase + " kommt bei dieser Rakete nicht vor.", EN: "The flight event " + n.Phase + " does not happen with this rocket."}})
+		}
 	}
-	return rep, wiring.Compile(p.Wiring, placed, list, simulated)
+	return rep, prog
 }
 
 func (p *Project) flight() (*sim.Flight, wiring.Program, rocket.Report, []rocket.Issue) {
@@ -177,7 +180,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),
-			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.AllFaults(), "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "highBay": map[string]float64{"height": rocket.HighBayHeight, "mass": rocket.HighBayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
+			"parts": list, "partProblems": problems, "partDir": parts.Dir(), "partFormat": parts.Format, "faults": sim.AllFaults(), "wiring": wiring.All(), "bay": map[string]float64{"height": rocket.BayHeight, "mass": rocket.BayMass}, "highBay": map[string]float64{"height": rocket.HighBayHeight, "mass": rocket.HighBayMass}, "tallBay": map[string]float64{"height": rocket.TallBayHeight, "mass": rocket.TallBayMass}})
 	})
 	mux.HandleFunc("POST /api/parts/import", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, parts.MaxImport))
@@ -251,6 +254,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	s.controllerRoutes(mux)
 	s.mapRoutes(mux)
 	s.standRoutes(mux)
+	s.blueprintRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {
 		p, err := serial.GetPortsList()

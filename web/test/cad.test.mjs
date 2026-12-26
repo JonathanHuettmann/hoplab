@@ -9,7 +9,7 @@ import Module from 'manifold-3d'
 
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-cad-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
-execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
+execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
 const { design, forPrint, stl, defaults, offsets, film, FILM } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
 const wasm = await Module(); wasm.setup()
 

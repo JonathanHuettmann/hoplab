@@ -2,7 +2,7 @@
 // Messages of the rocket in words.
 import type { FlightEvent, Info, Project, RocketConfig, Text } from './api'
 import { phaseName } from './lang'
-import { eventOrigin, SENSORS } from './sources'
+import { eventOrigin, sensor } from './wire/catalog'
 import { CAMERAS, moduleName, withCameras } from './project'
 
 /** ArduPilot takes a throttled engine for a propeller at its limit */
@@ -11,8 +11,8 @@ export const worthSaying = (e: FlightEvent, engine: boolean) => !(e.kind === 'me
 export function sayEvent(e: FlightEvent, project: Project, info: Info, kind: string, L: (de: string | Text, en?: string) => string): string {
   if (e.kind === 'phase') return L(phaseName(e.text, kind))
   if (e.kind === 'payload') {
-    const m = /^(\S+)\.(\S+) (on|off)$/.exec(e.text)
-    if (m) { const all = withCameras(project), i = all.findIndex(p => p.uid === m[1]), mod = info.parts.find(x => x.id === all[i]?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${m[1] === CAMERAS ? L('Kameras', 'Cameras') : moduleName(all, i, mod, L)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
+    const m = /^(\S+)\.(\S+) (on|off|\d+)$/.exec(e.text)
+    if (m) { const all = withCameras(project), i = all.findIndex(p => p.uid === m[1]), mod = info.parts.find(x => x.id === all[i]?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${m[1] === CAMERAS ? L('Kameras', 'Cameras') : moduleName(all, i, mod, L)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : m[3] === 'off' ? L('aus', 'off') : m[3] + ' %'}` }
     if (e.text === 'recording on') return L('Aufzeichnung läuft', 'Recording')
     if (e.text === 'recording off') return L('Aufzeichnung beendet', 'Recording stopped')
   }
@@ -33,5 +33,5 @@ export function sayEvent(e: FlightEvent, project: Project, info: Info, kind: str
 /** Sensors and rule behind a flight phase */
 export function sayWhy(e: FlightEvent, c: RocketConfig, L: (de: string | Text, en?: string) => string) {
   const o = e.kind === 'phase' ? eventOrigin(e.text, c) : undefined
-  return o && o.from.map(s => L(SENSORS[s].name)).join(', ') + ': ' + L(o.rule)
+  return o && o.from.map(s => L(sensor(s).name)).join(', ') + ': ' + L(o.rule)
 }

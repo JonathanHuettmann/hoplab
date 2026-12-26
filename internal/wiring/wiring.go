@@ -10,7 +10,9 @@ package wiring
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
@@ -55,13 +57,23 @@ type Node struct {
 	Op     string  `json:"op,omitempty"`     // > or <
 	Value  float64 `json:"value"`
 	Output string  `json:"output,omitempty"` // "uid.output"
-	Mode   string  `json:"mode,omitempty"`   // on, off, pulse / start, stop
-	Text   string  `json:"text,omitempty"`
+	Mode   string  `json:"mode,omitempty"`   // on, off, pulse, level / start, stop / all, first / average, min ...
+	Text   string  `json:"text,omitempty"`   // may contain {{formulas}}
+	Expr   string  `json:"expr,omitempty"`   // formula
+	Name   string  `json:"name,omitempty"`   // variable, used as var.name
+	Count  float64 `json:"count,omitempty"`
+	Label  string  `json:"label,omitempty"` // note of the team
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
 }
 
+// Edge leads from one step to the next. With a filter it only does so if the condition is true.
 type Edge struct {
-	From string `json:"from"`
-	To   string `json:"to"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Filter string `json:"filter,omitempty"`
+	Else   bool   `json:"else,omitempty"` // taken if no other route of the step was
+	Label  string `json:"label,omitempty"`
 }
 
 type Graph struct {
@@ -87,18 +99,9 @@ func (p *Program) OK() bool {
 	return !slices.ContainsFunc(p.Issues, func(i rocket.Issue) bool { return i.Level == "error" })
 }
 
-// base signals every rocket has
-var base = []struct {
-	id, lua, unit string
-	name          rocket.Text
-}{
-	{"height", "height", "m", rocket.Text{DE: "Höhe", EN: "Height"}},
-	{"speed", "speed", "m/s", rocket.Text{DE: "Steiggeschwindigkeit", EN: "Climb speed"}},
-	{"load", "load", "g", rocket.Text{DE: "Beschleunigung", EN: "Acceleration"}},
-	{"battery", "volts", "V", rocket.Text{DE: "Akkuspannung", EN: "Battery voltage"}},
-}
-
 var phases = []string{"BOOST", "BOOST2", "COAST", "FALL", "BRAKE", "LAND", "DONE", "EMERGENCY", "RELEASE", "UNFOLD", "FLIP"}
+
+var okName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
 
 const (
 	maxOutputs = 4 // servo functions Script3 to Script6
@@ -145,8 +148,8 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 
 	signals, outputs := map[string]string{}, map[string]int{}
 	var defs, tell strings.Builder
-	for _, s := range base {
-		signals[s.id] = s.lua
+	for _, v := range Values {
+		signals[v.ID] = v.lua
 	}
 	counts := map[string]int{}
 	n := 0
@@ -194,7 +197,7 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			}
 			n++
 			name := fmt.Sprintf("S%d", n)
-			signals[pl.UID+"."+s.ID] = fmt.Sprintf("value[%d]", n)
+			signals[pl.UID+"."+s.ID] = fmt.Sprintf("(value[%d] or NONE)", n)
 			p.Channels = append(p.Channels, Channel{name, pl.UID + "." + s.ID, rocket.Text{DE: title.DE + suffix + ": " + s.Name.DE, EN: title.EN + suffix + ": " + s.Name.EN}, s.Unit})
 			fmt.Fprintf(&defs, "  { name = %q, key = %q, from = %s, age = %g, base = %g, slope = %g, noise = %g, offset = %g },\n", name, prefix+s.ID, quote(title.EN+suffix), age, s.Sim.Base, s.Sim.PerMetre, s.Sim.Noise, a.Offset)
 		}
@@ -237,7 +240,12 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		}
 	}
 
-	index, incoming, out := map[string]int{}, map[string]int{}, map[string][]string{}
+	// What concerns one step carries its id
+	at := func(id, level, de, en string) {
+		add(level, de, en)
+		p.Issues[len(p.Issues)-1].Node = id
+	}
+	index, incoming, out := map[string]int{}, map[string]int{}, map[string][]Edge{}
 	for i, nd := range g.Nodes {
 		if _, dup := index[nd.ID]; dup {
 			add("error", "Ein Baustein ist doppelt.", "A block exists twice.")
@@ -252,10 +260,10 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 			add("error", "Eine Linie endet im Leeren.", "A line leads nowhere.")
 			return p
 		}
-		if slices.Contains(out[e.From], e.To) {
+		if slices.ContainsFunc(out[e.From], func(o Edge) bool { return o.To == e.To }) {
 			continue
 		}
-		out[e.From] = append(out[e.From], e.To)
+		out[e.From] = append(out[e.From], e)
 		incoming[e.To]++
 	}
 	// Order from causes to effects. What is left over forms a loop.
@@ -270,9 +278,9 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		id := queue[0]
 		queue = queue[1:]
 		order = append(order, id)
-		for _, t := range out[id] {
-			if left[t]--; left[t] == 0 {
-				queue = append(queue, t)
+		for _, e := range out[id] {
+			if left[e.To]--; left[e.To] == 0 {
+				queue = append(queue, e.To)
 			}
 		}
 	}
@@ -281,107 +289,257 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 		return p
 	}
 
-	next := func(id string) string {
-		var s strings.Builder
-		for _, t := range out[id] {
-			fmt.Fprintf(&s, " fire[%d]()", index[t]+1)
+	// Variables come into being where a step sets them. A counter starts at 0, all others are empty at first.
+	vars, starts := []string{}, map[string]string{}
+	for _, nd := range g.Nodes {
+		if !slices.Contains([]string{"set", "count", "aggregate", "repeat"}, nd.Type) {
+			continue
 		}
-		return s.String()
+		if !okName.MatchString(nd.Name) {
+			at(nd.ID, "error", "Der Name einer Variable besteht aus höchstens 16 kleinen Buchstaben, Ziffern und _.", "The name of a variable has at most 16 small letters, digits and _.")
+			continue
+		}
+		if starts[nd.Name] == "" {
+			vars, starts[nd.Name] = append(vars, nd.Name), "NONE"
+			signals["var."+nd.Name] = fmt.Sprintf("var[%q]", nd.Name)
+			p.Channels = append(p.Channels, Channel{fmt.Sprintf("V%d", len(vars)), "var." + nd.Name, rocket.Text{DE: "Variable " + nd.Name, EN: "Variable " + nd.Name}, ""})
+		}
+		if nd.Type == "count" {
+			starts[nd.Name] = "0.0"
+		}
 	}
-	number := func(v, lo, hi float64) (string, bool) {
-		return fmt.Sprintf("%g", v), !math.IsNaN(v) && v >= lo && v <= hi
+	if len(vars) > 20 {
+		add("error", "Zu viele Variablen, höchstens 20.", "Too many variables, 20 at most.")
+	}
+
+	calculates, reads := false, map[string]bool{}
+	formula := func(id, text string, want kind) string {
+		lua, err := Formula(text, want, func(name string) (string, bool) {
+			v, ok := signals[name]
+			reads[name] = true
+			return v, ok
+		})
+		if err != nil {
+			t := err.(formulaError)
+			at(id, "error", t.DE, t.EN)
+		}
+		calculates = true
+		return lua
+	}
+	mark := func(what string, k int, more string) string { // leaves a trace in simulated flights
+		if !simulated {
+			return ""
+		}
+		return fmt.Sprintf(" trace(%q, %d, %s)", what, k, more)
+	}
+	edgeNo := make(map[[2]string]int)
+	for i, e := range g.Edges {
+		edgeNo[[2]string{e.From, e.To}] = i + 1
+	}
+	// next continues with everything a step is connected to
+	next := func(id string) string {
+		var plain, checked, other strings.Builder
+		first := g.Nodes[index[id]].Type == "router" && g.Nodes[index[id]].Mode == "first"
+		filters := 0
+		for _, e := range out[id] {
+			k := edgeNo[[2]string{e.From, e.To}]
+			run := fmt.Sprintf("%s fire[%d]()", mark("route", k, "true"), index[e.To]+1)
+			switch {
+			case e.Else:
+				other.WriteString(run)
+			case e.Filter == "" && !first:
+				plain.WriteString(run)
+			default:
+				c := "true"
+				if e.Filter != "" {
+					c = formula(id+">"+e.To, e.Filter, truth)
+				}
+				filters++
+				guard := ""
+				if first {
+					guard = "not hit and "
+				}
+				fmt.Fprintf(&checked, " if %s%s then hit = true;%s", guard, c, run)
+				if t := mark("route", k, "false"); t != "" {
+					fmt.Fprintf(&checked, " else%s", t)
+				}
+				checked.WriteString(" end")
+			}
+		}
+		if other.Len() > 0 && filters == 0 {
+			at(id, "warning", "Der Weg für den Rest braucht einen anderen Weg mit Filter.", "The route for the rest needs another route with a filter.")
+		}
+		s := plain.String()
+		if checked.Len() > 0 || other.Len() > 0 {
+			s += " do local hit = false;" + checked.String()
+			if other.Len() > 0 {
+				s += " if not hit then" + other.String() + " end"
+			}
+			s += " end"
+		}
+		return s
+	}
+	fine := func(id string, v, lo, hi float64, de, en string) (string, bool) {
+		if math.IsNaN(v) || v < lo || v > hi {
+			at(id, "error", de, en)
+			return "", false
+		}
+		return decimal(v), true
 	}
 	used := map[int]bool{}
-	var fires, watch strings.Builder
+	var fires, watch, hist strings.Builder
 	for _, id := range order {
 		nd := g.Nodes[index[id]]
 		k := index[id] + 1
-		trigger := slices.Contains([]string{"phase", "value", "timer"}, nd.Type)
+		trigger := slices.Contains([]string{"phase", "value", "timer", "when"}, nd.Type)
 		switch {
+		case trigger && incoming[id] > 0:
+			at(id, "error", "Ein Auslöser steht am Anfang, nichts kann zu ihm führen.", "A trigger comes first, nothing can lead to it.")
 		case trigger && len(out[id]) == 0:
-			add("warning", "Ein Auslöser ist mit nichts verbunden.", "A trigger is not connected to anything.")
+			at(id, "warning", "Ein Auslöser ist mit nichts verbunden.", "A trigger is not connected to anything.")
 		case !trigger && incoming[id] == 0:
-			add("warning", "Ein Baustein wird nie ausgelöst, weil kein Auslöser davor hängt.", "A block never runs because no trigger leads to it.")
+			at(id, "warning", "Ein Baustein wird nie ausgelöst, weil kein Auslöser davor hängt.", "A block never runs because no trigger leads to it.")
 		}
 		compare := func() (string, bool) {
 			src, ok := signals[nd.Signal]
-			v, fine := number(nd.Value, -100000, 100000)
 			if !ok {
-				add("error", "Ein Messwert ist ausgeschaltet oder sein Modul ist nicht mehr im Nutzlastfach.", "A value is switched off or its module is no longer in the payload bay.")
+				at(id, "error", fmt.Sprintf("Den Messwert %q gibt es nicht. Vielleicht ist er ausgeschaltet oder sein Modul ist nicht mehr im Nutzlastfach.", nd.Signal), fmt.Sprintf("There is no value %q. Perhaps it is switched off or its module is no longer in the payload bay.", nd.Signal))
 				return "", false
 			}
-			if !fine || (nd.Op != ">" && nd.Op != "<") {
-				add("error", "Ein Vergleich hat keinen gültigen Wert.", "A comparison has no valid value.")
+			reads[nd.Signal] = true
+			if nd.Op != ">" && nd.Op != "<" {
+				at(id, "error", "Ein Vergleich hat keinen gültigen Wert.", "A comparison has no valid value.")
 				return "", false
 			}
-			return fmt.Sprintf("(%s or 0/0) %s %s", src, nd.Op, v), true
+			v, ok := fine(id, nd.Value, -100000, 100000, "Ein Vergleich hat keinen gültigen Wert.", "A comparison has no valid value.")
+			return fmt.Sprintf("%s %s %s", src, nd.Op, v), ok
 		}
+		start := func(more string) string { return mark("step", k, more) + next(id) } // a trigger begins a route
+		do := func(format string, a ...any) {
+			fmt.Fprintf(&fires, "fire[%d] = function() %s end\n", k, fmt.Sprintf(format, a...))
+		}
+		seen := mark("step", k, "nil")
 		switch nd.Type {
 		case "phase":
 			if !slices.Contains(phases, nd.Phase) {
-				add("error", "Ein Flugereignis ist nicht ausgewählt.", "A flight event is not selected.")
+				at(id, "error", fmt.Sprintf("Das Flugereignis %q gibt es nicht. Möglich sind: %s", nd.Phase, strings.Join(phases, ", ")), fmt.Sprintf("There is no flight event %q. Possible are: %s", nd.Phase, strings.Join(phases, ", ")))
 				continue
 			}
-			fmt.Fprintf(&watch, "  if phase == %d and before ~= %d then%s end\n", slices.Index(onboard.Phases, nd.Phase), slices.Index(onboard.Phases, nd.Phase), next(id))
+			fmt.Fprintf(&watch, "  if phase == %d and before ~= %d then%s end\n", slices.Index(onboard.Phases, nd.Phase), slices.Index(onboard.Phases, nd.Phase), start("nil"))
 		case "value":
-			c, ok := compare()
-			if !ok {
-				continue
+			if c, ok := compare(); ok {
+				fmt.Fprintf(&watch, "  do local is = flying and %s; if is and not was[%d] then%s end; was[%d] = is end\n", c, k, start(signals[nd.Signal]), k)
 			}
-			fmt.Fprintf(&watch, "  do local is = flying and %s; if is and not was[%d] then%s end; was[%d] = is end\n", c, k, next(id), k)
+		case "when":
+			c := formula(id, nd.Expr, truth)
+			if v, ok := fine(id, nd.Value, 0, 60, "Eine Bedingung kann höchstens 60 Sekunden lang geprüft werden.", "A condition can be watched for 60 seconds at most."); ok && c != "" {
+				fmt.Fprintf(&watch, "  if not (flying and %s) then was[%d], last[%d] = false, nil elseif not was[%d] then last[%d] = last[%d] or now; if now - last[%d] >= %s then was[%d] = true;%s end end\n", c, k, k, k, k, k, k, v, k, start("nil"))
+			}
 		case "timer":
-			v, ok := number(nd.Value, .2, 600)
-			if !ok {
-				add("error", "Der Zeitgeber braucht 0,2 bis 600 Sekunden.", "The timer needs 0.2 to 600 seconds.")
-				continue
+			if v, ok := fine(id, nd.Value, .2, 600, "Der Zeitgeber braucht 0,2 bis 600 Sekunden.", "The timer needs 0.2 to 600 seconds."); ok {
+				fmt.Fprintf(&watch, "  if flying and now - (last[%d] or -1e9) >= %s then last[%d] = now;%s end\n", k, v, k, start("nil"))
 			}
-			fmt.Fprintf(&watch, "  if flying and now - (last[%d] or -1e9) >= %s then last[%d] = now;%s end\n", k, v, k, next(id))
 		case "if":
-			c, ok := compare()
-			if !ok {
+			if c, ok := compare(); ok {
+				do("if %s then%s%s end", c, seen, next(id))
+			}
+		case "router":
+			if nd.Mode != "" && nd.Mode != "all" && nd.Mode != "first" {
+				at(id, "error", "Der Router weiß nicht, welche Wege er nehmen soll.", "The router does not know which routes to take.")
 				continue
 			}
-			fmt.Fprintf(&fires, "fire[%d] = function() if %s then%s end end\n", k, c, next(id))
+			do("%s%s", seen, next(id))
 		case "delay":
-			v, ok := number(nd.Value, 0, 600)
-			if !ok {
-				add("error", "Die Wartezeit muss zwischen 0 und 600 Sekunden liegen.", "The delay must be between 0 and 600 seconds.")
-				continue
+			if v, ok := fine(id, nd.Value, 0, 600, "Die Wartezeit muss zwischen 0 und 600 Sekunden liegen.", "The delay must be between 0 and 600 seconds."); ok {
+				do("if #later < 40 then later[#later + 1] = { now + %s, function()%s%s end } end", v, seen, next(id))
 			}
-			fmt.Fprintf(&fires, "fire[%d] = function() if #later < 40 then later[#later + 1] = { now + %s, function()%s end } end end\n", k, v, next(id))
+		case "repeat":
+			if nd.Count != math.Trunc(nd.Count) {
+				nd.Count = math.NaN()
+			}
+			n, ok := fine(id, nd.Count, 1, 1000, "Wiederholen geht 1 bis 1000 Mal.", "A repeater runs 1 to 1000 times.")
+			v, ok2 := fine(id, nd.Value, .1, 600, "Zwischen zwei Wiederholungen liegen 0,1 bis 600 Sekunden.", "There are 0.1 to 600 seconds between two repeats.")
+			if ok && ok2 {
+				// Started again while still running, it begins from the front
+				do("last[%[1]d] = (last[%[1]d] or 0) + 1; local mine = last[%[1]d]; local function go(i) if last[%[1]d] ~= mine then return end var[%[2]q] = i;%[3]s%[4]s if i < %[5]s and #later < 40 then later[#later + 1] = { now + %[6]s, function() go(i + 1.0) end } end end go(1.0)",
+					k, nd.Name, mark("step", k, "i"), next(id), n, v)
+			}
 		case "once":
-			fmt.Fprintf(&fires, "fire[%d] = function() if not was[%d] then was[%d] = true;%s end end\n", k, k, k, next(id))
+			do("if not was[%d] then was[%d] = true;%s%s end", k, k, seen, next(id))
+		case "limit":
+			if v, ok := fine(id, nd.Value, .1, 600, "Der Mindestabstand muss zwischen 0,1 und 600 Sekunden liegen.", "The shortest interval must be between 0.1 and 600 seconds."); ok {
+				do("if now - (last[%d] or -1e9) >= %s then last[%d] = now;%s%s end", k, v, k, seen, next(id))
+			}
+		case "set":
+			do("var[%q] = %s;%s%s", nd.Name, formula(id, nd.Expr, number), mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+		case "count":
+			do("var[%[1]q] = var[%[1]q] + 1;%[2]s%[3]s", nd.Name, mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+		case "aggregate":
+			c := formula(id, nd.Expr, number)
+			v, ok := fine(id, nd.Value, .5, 60, "Der Zeitraum muss zwischen 0,5 und 60 Sekunden liegen.", "The period must be between 0.5 and 60 seconds.")
+			if !slices.Contains([]string{"average", "min", "max", "median", "sum", "stdev", "slope", "count"}, nd.Mode) {
+				at(id, "error", "Die Auswertung ist nicht ausgewählt.", "The function is not selected.")
+				ok = false
+			}
+			if ok {
+				fmt.Fprintf(&hist, "hist[%d] = { get = function() return %s end, span = %s, t = {}, v = {} }\n", k, c, v)
+				do("var[%q] = gather(hist[%d], %q);%s%s", nd.Name, k, nd.Mode, mark("step", k, fmt.Sprintf("var[%q]", nd.Name)), next(id))
+			}
 		case "switch":
 			o, ok := outputs[nd.Output]
 			if !ok {
-				add("error", "Ein Schaltausgang gehört zu einem Modul, das nicht mehr im Nutzlastfach ist.", "An output belongs to a module that is no longer in the payload bay.")
+				at(id, "error", fmt.Sprintf("Den Schaltausgang %q gibt es nicht. Vielleicht ist sein Modul nicht mehr im Nutzlastfach.", nd.Output), fmt.Sprintf("There is no output %q. Perhaps its module is no longer in the payload bay.", nd.Output))
 				continue
 			}
 			if o >= maxOutputs {
-				add("error", "Die Rakete hat nur 4 Schaltausgänge.", "The rocket has only 4 switched outputs.")
+				at(id, "error", "Die Rakete hat nur 4 Schaltausgänge.", "The rocket has only 4 switched outputs.")
 				continue
 			}
-			if used[o] = true; nd.Mode == "pulse" {
-				v, ok := number(nd.Value, .05, 60)
-				if !ok {
-					add("error", "Ein Impuls muss zwischen 0,05 und 60 Sekunden dauern.", "A pulse must last 0.05 to 60 seconds.")
-					continue
+			used[o] = true
+			switch nd.Mode {
+			case "pulse":
+				if v, ok := fine(id, nd.Value, .05, 60, "Ein Impuls muss zwischen 0,05 und 60 Sekunden dauern.", "A pulse must last 0.05 to 60 seconds."); ok {
+					do("put(%d, true, %s)%s if #later < 40 then later[#later + 1] = { now + %s, function() put(%d, false) end } end", o, quote(nd.Output), seen, v, o)
 				}
-				fmt.Fprintf(&fires, "fire[%d] = function() put(%d, true, %s) if #later < 40 then later[#later + 1] = { now + %s, function() put(%d, false) end } end end\n", k, o, quote(nd.Output), v, o)
-			} else if nd.Mode == "on" || nd.Mode == "off" {
-				fmt.Fprintf(&fires, "fire[%d] = function() put(%d, %t, %s) end\n", k, o, nd.Mode == "on", quote(nd.Output))
-			} else {
-				add("error", "Ein Schaltausgang weiß nicht, was er tun soll.", "An output does not know what to do.")
+			case "on", "off":
+				do("put(%d, %t, %s)%s", o, nd.Mode == "on", quote(nd.Output), seen)
+			case "level":
+				do("local x = %s; level(%d, x, %s)%s", formula(id, nd.Expr, number), o, quote(nd.Output), mark("step", k, "x"))
+			default:
+				at(id, "error", "Ein Schaltausgang weiß nicht, was er tun soll.", "An output does not know what to do.")
 			}
 		case "record":
-			fmt.Fprintf(&fires, "fire[%d] = function() record(%t) end\n", k, nd.Mode != "stop")
+			do("record(%t)%s", nd.Mode != "stop", seen)
 		case "message":
 			if strings.TrimSpace(nd.Text) == "" {
-				add("warning", "Eine Meldung ist leer.", "A message is empty.")
+				at(id, "warning", "Eine Meldung ist leer.", "A message is empty.")
 			}
-			fmt.Fprintf(&fires, "fire[%d] = function() gcs:send_text(6, \"PL> \" .. %s) end\n", k, quote(nd.Text))
+			parts, rest := []string{}, nd.Text
+			if len(rest) > maxFormula {
+				at(id, "error", "Eine Meldung ist zu lang.", "A message is too long.")
+				continue
+			}
+			for {
+				i := strings.Index(rest, "{{")
+				j := strings.Index(rest, "}}")
+				if i < 0 || j < i {
+					break
+				}
+				if i > 0 {
+					parts = append(parts, quote(rest[:i]))
+				}
+				parts = append(parts, "say("+formula(id, rest[i+2:j], number)+")")
+				rest = rest[j+2:]
+			}
+			if rest != "" || len(parts) == 0 {
+				parts = append(parts, quote(rest))
+			}
+			do("local text = %s; gcs:send_text(6, \"PL> \" .. string.sub(text, 1, 46))%s", strings.Join(parts, " .. "), mark("step", k, "text"))
 		default:
-			add("error", "Unbekannter Baustein.", "Unknown block.")
+			at(id, "error", "Unbekannter Baustein.", "Unknown block.")
+		}
+		if !trigger && slices.Contains([]string{"switch", "record", "message"}, nd.Type) && len(out[id]) > 0 {
+			fmt.Fprintf(&fires, "do local act = fire[%d]; fire[%d] = function() act();%s end end\n", k, k, next(id)) // actions can be followed by more
 		}
 	}
 	if !p.OK() {
@@ -416,11 +574,54 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
     end
   end
 `
+	tools := ""
+	if calculates {
+		tools = helpers[strings.Index(helpers, "local F"):]
+		tools += "local function say(x) if x ~= x then return \"-\" end if x == math.floor(x) and math.abs(x) < 1e9 then return string.format(\"%d\", math.floor(x)) end return (string.gsub(string.format(\"%.2f\", x), \"0$\", \"\")) end\n"
+	}
+	if hist.Len() > 0 {
+		tools += gather + hist.String()
+	}
+	if len(vars) > 0 {
+		for _, v := range vars {
+			tools += fmt.Sprintf("var[%q] = %s\n", v, starts[v])
+		}
+	}
+	read := ""
+	for _, r := range [][2]string{
+		{"distance", "do local p = ahrs:get_relative_position_NED_home(); distance = p and math.sqrt(p:x() ^ 2 + p:y() ^ 2) or NONE end"},
+		{"tilt", "tilt = math.deg(math.acos(math.max(-1, math.min(1, math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad())))))"},
+		{"spin", "spin = math.deg(ahrs:get_gyro():z())"},
+		{"pressure", "pressure = baro:get_pressure() / 100"},
+		{"satellites", "satellites = gps:num_sats(0) + 0.0"},
+		{"range", "range = rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) or NONE"},
+		{"current", "current = battery:current_amps(0) or NONE"},
+		{"used", "used = battery:consumed_mah(0) or NONE"},
+	} {
+		if reads[r[0]] {
+			read += "  " + r[1] + "\n"
+		}
+	}
+	varNames := []string{}
+	for _, v := range vars {
+		varNames = append(varNames, strconv.Quote(v))
+	}
+	sample := ""
+	if hist.Len() > 0 {
+		sample = `  if now - sampled >= 0.2 then
+    sampled = now
+    for _, h in pairs(hist) do
+      local x = h.get()
+      if x == x then h.t[#h.t + 1], h.v[#h.v + 1] = now, x end
+      while h.t[1] and now - h.t[1] > h.span do table.remove(h.t, 1); table.remove(h.v, 1) end
+    end
+  end`
+	}
 	setup := "local port, line = serial:find_serial(0), \"\"\nif port then port:begin(115200) end\n" +
 		"local settings, told, heard, asked = { " + strings.TrimSuffix(sensors+tell.String(), ", ") + " }, -10, {}, false\n"
 	loop := "local function loop() step() return loop, 50 end\n"
 	if simulated {
-		setup = ""
+		setup = "local lines, log = 0, nil\nlocal function trace(what, k, x)\n  lines = lines + 1; if lines > 5000 then return end\n  log = log or io.open(\"trace.txt\", \"w\")\n  if log then log:write(string.format(\"%.2f\\t%.2f\\t%s\\t%d\\t%s\\n\", since == since and since or -1, height, what, k, tostring(x))); log:flush() end\nend\n"
 		// Batch flights have no telemetry, so leave traces in files
 		loop = `local function note(name, text) local f = io.open(name, "w"); if f then f:write(text); f:close() end end
 note("payload.ok", "1")
@@ -435,15 +636,24 @@ end
 	p.Lua = fmt.Sprintf(`-- Payload program, generated by HopLab. Changes made here are lost.
 local signals = {
 %s}
-local value, fire, was, last, later = {}, {}, {}, {}, {}
+local NONE = 0/0
+local value, fire, was, last, later, var, hist = {}, {}, {}, {}, {}, {}, {}
 local now, phase, before, flying, sent = 0, 0, 0, false, 0
-local height, speed, load, volts = 0, 0, 1, 0
+local height, speed, load, volts = 0.0, 0.0, 1.0, 0.0
+local distance, tilt, spin, pressure, satellites, range, current, used, since = NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE
+local names, moved = { %s }, {}
 local PHASE = Parameter()
-local file, row = nil, 0
+local file, row, sampled = nil, 0, 0
 %s
 local function put(channel, on, name)
   SRV_Channels:set_output_pwm(96 + channel, on and 2000 or 1000)
   if name then gcs:send_text(6, "PL " .. name .. (on and " on" or " off")) end
+end
+local function level(channel, x, name)
+  if x ~= x then return end
+  x = math.max(0, math.min(100, x))
+  SRV_Channels:set_output_pwm(96 + channel, math.floor(1000 + 10 * x + 0.5))
+  if now - (moved[channel] or -9) > 1 then moved[channel] = now; gcs:send_text(6, "PL " .. name .. string.format(" %%d", math.floor(x + 0.5))) end
 end
 local function record(on)
   if on and not file then
@@ -451,12 +661,14 @@ local function record(on)
     if file then
       file:write("time,phase,height,speed,load,battery")
       for _, s in ipairs(signals) do file:write("," .. s.key .. "_" .. s.name) end
+      for _, n in ipairs(names) do file:write(",var_" .. n) end
       file:write("\n"); gcs:send_text(6, "PL recording on")
     end
   elseif not on and file then file:close(); file = nil; gcs:send_text(6, "PL recording off") end
 end
 
 %s
+local fired = nil
 local function step()
   now = millis():tofloat() * 0.001
   before, phase = phase, math.floor(PHASE:get() + 0.5)
@@ -465,8 +677,10 @@ local function step()
   height = d
   if v then speed = -v:z() end
   load = ahrs:get_accel():length() / 9.81
-  volts = battery:voltage(0) or 0
-%s
+  volts = battery:voltage(0) or 0.0
+  if phase == 3 and before ~= 3 then fired = fired or now end
+  since = fired and now - fired or NONE
+%s%s%s
 %s
   for i = #later, 1, -1 do
     if now >= later[i][1] then local f = later[i][2]; table.remove(later, i); f() end
@@ -475,11 +689,13 @@ local function step()
     row = now
     local cells = { string.format("%%.2f,%%d,%%.2f,%%.2f,%%.2f,%%.2f", now, phase, height, speed, load, volts) }
     for i in ipairs(signals) do cells[#cells + 1] = value[i] and string.format("%%.3f", value[i]) or "" end
+    for _, n in ipairs(names) do cells[#cells + 1] = var[n] == var[n] and string.format("%%.3f", var[n]) or "" end
     file:write(table.concat(cells, ",") .. "\n")
   end
   if now - sent > 0.25 then
     sent = now
     for i, s in ipairs(signals) do if value[i] then gcs:send_named_float(s.name, value[i]) end end
+    for i, n in ipairs(names) do if var[n] == var[n] then gcs:send_named_float("V" .. i, var[n]) end end
   end
   if phase == 8 and before ~= 8 then later[#later + 1] = { now + 3, function() record(false) end } end
 end
@@ -490,9 +706,26 @@ end
   return loop()
 end
 return start, 500
-`, defs.String(), setup, fires.String(), source, watch.String(), loop)
+`, defs.String(), strings.Join(varNames, ", "), setup+tools, fires.String(), read, source, sample, watch.String(), loop)
 	return p
 }
+
+// gather turns the values an aggregator has kept into one number.
+const gather = `local function gather(h, how)
+  local v, n = {}, 0
+  for i, x in ipairs(h.v) do if now - h.t[i] <= h.span then n = n + 1; v[n] = x end end
+  if how == "count" then return n + 0.0 end
+  if n == 0 then return NONE end
+  local total = 0.0
+  for i = 1, n do total = total + v[i] end
+  if how == "sum" then return total elseif how == "average" then return total / n end
+  if how == "stdev" then local s = 0.0; for i = 1, n do s = s + (v[i] - total / n) ^ 2 end return (s / n) ^ 0.5 end
+  if how == "slope" then local t = h.t[#h.t] - h.t[#h.t - n + 1]; return t > 0 and (v[n] - v[1]) / t or NONE end
+  table.sort(v)
+  if how == "min" then return v[1] elseif how == "max" then return v[n] end
+  return n % 2 == 1 and v[n // 2 + 1] or (v[n // 2] + v[n // 2 + 1]) / 2
+end
+`
 
 func join(list []rocket.Text, german bool) string {
 	var s []string

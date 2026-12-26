@@ -203,7 +203,8 @@ type Part struct {
 type Issue struct {
 	Level string `json:"level"`
 	Text  Text   `json:"text"`
-	Area  string `json:"area"` // build, wire, flight
+	Area  string `json:"area"`           // build, wire, flight
+	Node  string `json:"node,omitempty"` // step of the wiring it is about, or from>to for a route
 }
 
 type Report struct {
@@ -371,7 +372,7 @@ func Compute(c Config, k Kit, loads []Load) Report {
 }
 
 func (r *Report) add(level, area, de, en string) {
-	r.Issues = append(r.Issues, Issue{level, Text{EN: en, DE: de}, area})
+	r.Issues = append(r.Issues, Issue{Level: level, Text: Text{EN: en, DE: de}, Area: area})
 }
 
 func (r *Report) untested(pack Battery) {

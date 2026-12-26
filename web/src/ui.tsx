@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Issue } from './api'
-import { SENSORS, type Origin } from './sources'
+import { sensor, type Origin } from './wire/catalog'
 import { useLang } from './lang'
 
 export function Issues({ list, empty }: { list: Issue[]; empty?: string }) {
@@ -41,7 +41,7 @@ type Pt = { t: number; v: number }
 /** Which sensors an event or value comes from, and by which rule */
 export function From({ origin }: { origin?: Origin }) {
   const { L } = useLang()
-  return origin ? <div className="from"><p>{origin.from.map(s => <span key={s} className={s === 'program' ? 'order' : ''} title={L(SENSORS[s].where)}>{L(SENSORS[s].name)}</span>)}</p><small>{L(origin.rule)}</small></div> : null
+  return origin ? <div className="from"><p>{origin.from.map(s => <span key={s} className={s === 'program' ? 'order' : ''} title={L(sensor(s).where)}>{L(sensor(s).name)}</span>)}</p><small>{L(origin.rule)}</small></div> : null
 }
 
 /** One measured value over time, with flight phases and a crosshair. */

@@ -60,6 +60,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "hybrid" {
 		os.Exit(hop(ctx, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "blueprint" {
+		os.Exit(blueprint(ctx, os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "sensors" {
 		os.Exit(sensors(ctx, os.Args[2:]))
 	}
@@ -71,7 +74,7 @@ func main() {
 	show := flag.Bool("version", false, "print the version")
 	terms := flag.Bool("licence", false, "print the licences of HopLab and of everything inside it")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab hybrid  experiment: hops with a throttled engine, simulated\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB")
+		fmt.Fprintln(flag.CommandLine.Output(), "hoplab         open the control centre\nhoplab sim -h  fly test series on the command line\nhoplab hybrid  experiment: hops with a throttled engine, simulated\nhoplab part X  check a part folder, .zip or .eng file\nhoplab esp32   pretend to be a rocket with Wi-Fi, to test the connection\nhoplab wind    pretend to be a wind sensor\nhoplab sensors show and record the values of a sensor board on USB\nhoplab blueprint  check and try out payload blueprints (XML), with a guide for agents")
 		flag.PrintDefaults()
 	}
 	flag.Parse()

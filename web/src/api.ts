@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { Catalog } from './wire/catalog'
+
 export type Text = { de: string; en: string }
-export type Issue = { level: 'error' | 'warning' | 'info'; text: Text; area: string }
+export type Issue = { level: 'error' | 'warning' | 'info'; text: Text; area: string; node?: string }
 export type Part = { name: Text; mass: number; height: number; place: string }
 export type Report = {
   parts: Part[]; mass: number; payloadMass: number; payloadUsed: number; cg: number; thrustRatio: number; gap?: number; tipAngle: number
@@ -24,6 +26,7 @@ export type Setting = {
   options?: { value: string; name: Text }[]; default: number | boolean | string
 }
 export type Info = {
+  wiring: Catalog
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
   faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
 }
@@ -37,9 +40,10 @@ export type Placed = {
 }
 export type Block = {
   id: string; type: string; x: number; y: number
-  phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string
+  phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string; expr?: string; name?: string; count?: number; label?: string
 }
-export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] }; make?: Partial<MakeSettings>; station?: Layout[] }
+export type Route = { from: string; to: string; filter?: string; else?: boolean; label?: string }
+export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: Route[] }; make?: Partial<MakeSettings>; station?: Layout[] }
 /** Windows of the ground station that the team shares, see station/layout.ts */
 export type Pane = { id: string; type: string; x: number; y: number; w: number; h: number; ids?: string[]; span?: number }
 export type Layout = { id: string; name: string; by?: string; panes: Pane[] }

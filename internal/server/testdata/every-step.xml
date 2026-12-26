@@ -1,0 +1,26 @@
+<blueprint format="hoplab-blueprint/0.1" name="Everything once">
+  <module id="cam" part="camera-xiao-sense"/>
+  <module id="air" part="air"/>
+  <step id="only" use="once"/>
+  <step id="slow" use="limit" value="1"/>
+  <step id="n" use="count" name="n"/>
+  <step id="wait" use="delay" value="0.5"/>
+  <step id="twenty" use="value" signal="height" op="above" value="20"/>
+  <step id="light" use="switch" output="cam.video" mode="level" expr="height * 2"/>
+  <step id="go" use="phase" event="BOOST"/>
+  <step id="rec" use="record"/>
+  <step id="often" use="timer" value="0.5"/>
+  <step id="best" use="set" name="top" expr="max(var.top; height)"/>
+  <step id="turn" use="when" expr="speed &lt; -2 and height &gt; 5" value="0.3"/>
+  <step id="mean" use="aggregate" expr="speed" mode="slope" value="1" name="acc"/>
+  <step id="way" use="router" mode="first"/>
+  <step id="high" use="message" text="top {{round(var.top;1)}} m, {{round(var.acc;1)}} m/s2, {{satellites}} sats"/>
+  <step id="low" use="message" text="low"/>
+  <step id="shots" use="repeat" count="3" value="0.4" name="i"/>
+  <step id="snap" use="switch" output="cam.shutter" mode="pulse" value="0.2"/>
+  <step id="info" use="message" text="{{var.i}}: {{round(tilt)}} deg {{pressure}} hPa {{range}} {{current}} {{used}} {{air.temp}} {{spin}} {{distance}}"/>
+  <route from="go" to="rec"/><route from="often" to="best"/><route from="turn" to="mean"/><route from="mean" to="way"/>
+  <route from="way" to="high" filter="var.top > 20"/><route from="way" to="low"/>
+  <route from="high" to="shots"/><route from="shots" to="snap"/><route from="snap" to="info"/>
+  <route from="twenty" to="only"/><route from="only" to="wait"/><route from="wait" to="slow"/><route from="slow" to="n"/><route from="n" to="light"/>
+</blueprint>

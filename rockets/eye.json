@@ -40,37 +40,37 @@
           "type": "phase",
           "phase": "BOOST",
           "x": 40,
-          "y": 40
+          "y": 125
         },
         {
           "id": "n2",
           "type": "record",
           "mode": "start",
-          "x": 400,
-          "y": 0
+          "x": 250,
+          "y": 40
         },
         {
           "id": "n3",
           "type": "switch",
           "output": "cam.video",
           "mode": "on",
-          "x": 400,
-          "y": 130
+          "x": 250,
+          "y": 210
         },
         {
           "id": "n4",
           "type": "phase",
           "phase": "DONE",
           "x": 40,
-          "y": 300
+          "y": 380
         },
         {
           "id": "n5",
           "type": "switch",
           "output": "cam.video",
           "mode": "off",
-          "x": 400,
-          "y": 300
+          "x": 250,
+          "y": 380
         }
       ],
       "edges": [

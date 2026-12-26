@@ -40,51 +40,51 @@
           "type": "phase",
           "phase": "BOOST",
           "x": 40,
-          "y": 40
+          "y": 125
         },
         {
           "id": "n2",
           "type": "record",
           "mode": "start",
-          "x": 400,
-          "y": 0
+          "x": 250,
+          "y": 40
         },
         {
           "id": "n3",
           "type": "phase",
           "phase": "FALL",
           "x": 40,
-          "y": 240
+          "y": 380
         },
         {
           "id": "n4",
           "type": "message",
           "text": "Falling",
-          "x": 400,
-          "y": 220
+          "x": 250,
+          "y": 380
         },
         {
           "id": "c1",
           "type": "switch",
           "output": "cam.video",
           "mode": "on",
-          "x": 400,
-          "y": 110
+          "x": 250,
+          "y": 210
         },
         {
           "id": "c2",
           "type": "phase",
           "phase": "DONE",
           "x": 40,
-          "y": 440
+          "y": 550
         },
         {
           "id": "c3",
           "type": "switch",
           "output": "cam.video",
           "mode": "off",
-          "x": 400,
-          "y": 440
+          "x": 250,
+          "y": 550
         }
       ],
       "edges": [

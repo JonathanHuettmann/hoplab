@@ -13,6 +13,17 @@ import (
 
 var bay = []Placed{{UID: "m1", Module: "camera"}, {UID: "m2", Module: "air"}}
 
+// line connects steps: "a b c" leads from a to b to c
+func line(routes ...string) (out []Edge) {
+	for _, r := range routes {
+		s := strings.Fields(r)
+		for i := 1; i < len(s); i++ {
+			out = append(out, Edge{From: s[i-1], To: s[i]})
+		}
+	}
+	return out
+}
+
 func sample() Graph {
 	return Graph{Nodes: []Node{
 		{ID: "a", Type: "phase", Phase: "FALL"}, {ID: "b", Type: "switch", Output: "m1.shutter", Mode: "pulse", Value: .5},
@@ -20,7 +31,7 @@ func sample() Graph {
 		{ID: "e", Type: "value", Signal: "height", Op: ">", Value: 15}, {ID: "f", Type: "delay", Value: 1},
 		{ID: "g", Type: "message", Text: "15 m \"erreicht\"\n os.execute() ü"}, {ID: "h", Type: "timer", Value: 1}, {ID: "i", Type: "if", Signal: "m2.temp", Op: "<", Value: 50},
 		{ID: "j", Type: "once"}, {ID: "k", Type: "switch", Output: "m1.video", Mode: "on"},
-	}, Edges: []Edge{{"a", "b"}, {"c", "d"}, {"e", "f"}, {"f", "g"}, {"h", "i"}, {"i", "j"}, {"j", "k"}}}
+	}, Edges: line("a b", "c d", "e f g", "h i j k")}
 }
 
 func TestCompile(t *testing.T) {
@@ -86,14 +97,14 @@ func TestModules(t *testing.T) {
 func TestReject(t *testing.T) {
 	mods, _ := parts.Load("")
 	for name, g := range map[string]Graph{
-		"loop":    {[]Node{{ID: "a", Type: "delay", Value: 1}, {ID: "b", Type: "once"}}, []Edge{{"a", "b"}, {"b", "a"}}},
+		"loop":    {[]Node{{ID: "a", Type: "delay", Value: 1}, {ID: "b", Type: "once"}}, line("a b a")},
 		"output":  {[]Node{{ID: "a", Type: "switch", Output: "m9.x", Mode: "on"}}, nil},
 		"signal":  {[]Node{{ID: "a", Type: "value", Signal: "os.exit()", Op: ">", Value: 1}}, nil},
 		"op":      {[]Node{{ID: "a", Type: "value", Signal: "height", Op: "or os.exit() >", Value: 1}}, nil},
 		"phase":   {[]Node{{ID: "a", Type: "phase", Phase: "x"}}, nil},
 		"type":    {[]Node{{ID: "a", Type: "ignite"}}, nil},
 		"mode":    {[]Node{{ID: "a", Type: "switch", Output: "m1.shutter", Mode: "x"}}, nil},
-		"edge":    {[]Node{{ID: "a", Type: "once"}}, []Edge{{"a", "z"}}},
+		"edge":    {[]Node{{ID: "a", Type: "once"}}, line("a z")},
 		"timer 0": {[]Node{{ID: "a", Type: "timer"}}, nil},
 	} {
 		if p := Compile(g, bay, mods, true); p.OK() || p.Lua != "" {
