@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { post, type Info, type Plan, type Project } from './api'
 import { OUTCOMES, useLang } from './lang'
 import { useLive } from './live'
-import { faultsOf, HIGH, towerOf, variant } from './project'
+import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
+import { ThrustSource } from './ThrustSource'
 import { Choice, Figure, Issues, Mark, Slider } from './ui'
 
 /** The last series of each drive, to compare them. Kept in this browser. */
@@ -15,6 +16,7 @@ const series = (): Partial<Record<typeof KINDS[number], Series>> => { try { retu
 export function Check({ project, info, plan, fresh, send, go }: { project: Project; info: Info; plan: Plan | null; fresh: boolean; send: () => Promise<void>; go: () => void }) {
   const { L, N } = useLang(), c = useLive(l => l.check), outside = useLive(l => l.wind)
   const [flights, setFlights] = useState(10), [wind, setWind] = useState(4), [error, setError] = useState('')
+  const used = kitOf(info.parts, project.rocket).drive
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])], blocked = issues.some(i => i.level === 'error')
   const start = async () => { setError(''); try { await send(); await post('check/start', { flights, wind }) } catch (e) { setError((e as Error).message) } }
   const list = c?.flights ?? [], done = list.filter(f => f.done), normal = done.filter(f => !f.fault && f.result), shown = c && (list.length > 0 || c.error)
@@ -42,6 +44,7 @@ export function Check({ project, info, plan, fresh, send, go }: { project: Proje
       {error && <p className="problem">{error}</p>}
       <h2>{L('Aufbau und Verschaltung', 'Build and wiring')}</h2>
       <Issues list={issues} empty={L('Konstruktionsregeln eingehalten, Verschaltung vollständig.', 'Design rules met, wiring complete.')} />
+      {!project.rocket.engine && used && <ThrustSource drive={used} />}
       <p className="quiet"><a href="#engine">{L('Experiment: Landen mit einem regelbaren Triebwerk', 'Experiment: landing on a throttled engine')}</a></p>
     </section>
     <section className="check-main" aria-live="polite">

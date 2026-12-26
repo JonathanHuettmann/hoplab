@@ -438,3 +438,4 @@ span.pick { display: grid; flex: 1 }
 .then { flex: 1 1 100%; margin: 0; background: var(--paper); border: 1px solid var(--edge); border-left: 4px solid var(--accent); padding: 6px 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center }
 .fixed .more, .fixed .route.empty { display: none }
 .replay-bar .live { display: inline-flex; align-items: center; gap: 6px; font-weight: 700 }.replay-bar .live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent) }
+.thrust-source { display: flex; gap: 8px; align-items: flex-start }.thrust-source > :first-child { flex: none; margin-top: 2px }
