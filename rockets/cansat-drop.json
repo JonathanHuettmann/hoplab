@@ -15,12 +15,12 @@
   ],
   "tested": {
     "flights": 40,
-    "landed": 40,
+    "landed": 38,
     "wind": 4,
     "height": [
-      838,
-      956,
-      1141
+      837,
+      954,
+      1140
     ]
   },
   "project": {

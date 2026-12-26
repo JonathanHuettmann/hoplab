@@ -61,7 +61,7 @@ The only part of this rocket you can build today. **Make** has the files to prin
 | Satellite touches down | 7.7 m/s, 460 m away | 32 to 957 m away |
 | Closest distance between satellite and rocket | 6.8 m | from 4.7 m |
 
-The three [ready-made kilometre rockets](ready-made-rockets.md) carry cameras too. With wind up to 4 m/s, 118 of their 120 flights landed, 2 ended under the parachute.
+The three [ready-made kilometre rockets](ready-made-rockets.md) carry cameras too. With wind up to 4 m/s, 116 of their 120 flights landed, 4 ended under the parachute.
 
 **This depends on a straight motor.** We assume that the thrust points 0.25° away from the axis (standard deviation in each direction), and nobody has measured it. With 0.5° only 32 of 40 flights landed, the other 8 came down under the parachute. The reason: a crooked motor tilts the climb, the rocket is then fast sideways at the top, and above roughly 20 m/s its fins hold it like an arrow. The propellers are too weak to turn it upright against that. More in [launch tower](launch-tower.md#does-the-tower-make-launches-cleaner).
 
