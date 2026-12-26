@@ -40,7 +40,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700 }
 #pause, .hold { position: absolute; z-index: 2; right: var(--gut); bottom: 22px; color: #fff; background: #000000b0; border: 2px solid #ffffff80; padding: 9px; width: 46px; height: 46px; cursor: pointer }#pause:hover, .hold:hover { background: #fff; color: #000 }.stopped > .i:first-child, :not(.stopped) > .i + .i:last-child:is(#pause *, .hold *) { display: none }
 
 /* The words come with the film, the last ones after the crash. If the script fails they appear anyway */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hero [data-at] { opacity: 0; animation: words .01s 16s forwards }.hero [data-at].on { opacity: 1; translate: 0 0; animation: none; transition: opacity .5s, translate .5s cubic-bezier(.2, .7, .2, 1) }.hero [data-at]:not(.on) { translate: 0 14px }.hero .say:focus-within [data-at] { opacity: 1; translate: 0 0 } }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hero [data-at] { opacity: 0; animation: words .01s 22s forwards }.hero [data-at].on { opacity: 1; translate: 0 0; animation: none; transition: opacity .5s, translate .5s cubic-bezier(.2, .7, .2, 1) }.hero [data-at]:not(.on) { translate: 0 14px }.hero .say:focus-within [data-at] { opacity: 1; translate: 0 0 } }
 @keyframes words { to { opacity: 1; translate: 0 0 } }
 
 .wide { min-height: min(100svh, 56vw) }.wide .say { width: min(100%, calc(var(--gut) + min(500px, 38vw))); align-self: end; padding-block: 72px }
