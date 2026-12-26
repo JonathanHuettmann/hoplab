@@ -10,7 +10,7 @@ import Module from 'manifold-3d'
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-cad-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
-const { design, forPrint, stl, defaults, offsets } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
+const { design, forPrint, stl, defaults, offsets, film, FILM } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
 const wasm = await Module(); wasm.setup()
 
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
@@ -19,6 +19,7 @@ const cases = {
   'two 24 mm motors': { motor: { diameter: 24, length: 70 }, n: 2 }, 'three 18 mm motors': { n: 3 }, 'two pairs of 18 mm': { n: 2, stages: 2 }, 'two pairs of 24 mm': { motor: { diameter: 24, length: 70 }, n: 2, stages: 2 }, 'long motor': { motor: { diameter: 24, length: 80 } }, 'short motor': { motor: { diameter: 18, length: 50 } },
   'large battery': { battery: { height: 110, width: 50, depth: 34 } }, 'small propellers': { propeller: 89 }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
   'tall bay': { tallBay: true, modules: [] },
+  'clear bay': { clearBay: true }, 'clear tall bay with cameras': { clearBay: true, tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
   'cameras': { camera: { width: 17.8, height: 21, depth: 15 } }, 'cameras above a tall bay': { tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
   'other tube, printed': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true } },
 }
@@ -48,6 +49,11 @@ for (const [name, change] of Object.entries(cases)) {
   for (const a of [0, 90, 180, 270]) placed.push(['arm', wasm.Manifold.cube([armRadius - 26, 10, 10]).translate(12, -5, 326).rotate(0, 0, a)])
   for (const d of drill) for (const a of d.angles) placed.push(['screw at ' + d.z, wasm.Manifold.cylinder(14, 1.2, 1.2, 24).rotate(0, 90, 0).translate(s.tube / 2 - 6, 0, d.z).rotate(0, 0, a)])
   if (c.tallBay) placed.push(['can satellite', wasm.Manifold.cylinder(115, 33, 33, 96).translate(0, 0, 699.1)])
+  if (c.clearBay) {
+    const { height, length } = film(c, s), r = s.tube / 2 - 1
+    if (length > 2 * Math.PI * (r - FILM / 2)) fail('film is too long')
+    placed.push(['film', wasm.Manifold.cylinder(height, r - 0.02, r - 0.02, 96).subtract(wasm.Manifold.cylinder(height, r - FILM, r - FILM, 96)).translate(0, 0, 699.5)])
+  }
   if (c.camera) for (const a of [45, 225]) { const { width: w, height: h, depth: d } = c.camera, x = Math.sqrt((s.tube / 2 - 1.8) ** 2 - (w / 2 + 0.3) ** 2); placed.push(['camera at ' + a, wasm.Manifold.cube([d, w, h]).translate(x - d, -w / 2, 790 + (c.tallBay ? 40 : 0) + 0.3).rotate(0, 0, a)]) }
   if (!s.printTube) placed.push(['tube', drill.reduce((t, d) => d.angles.reduce((u, a) => u.subtract(wasm.Manifold.cylinder(60, d.size / 2, d.size / 2, 24).rotate(0, 90, 0).translate(0, 0, d.z).rotate(0, 0, a)), t), tube).subtract(wasm.Manifold.union([0, 90].map(a => wasm.Manifold.cube([200, 10.6, 10.6], true).translate(0, 0, 331).rotate(0, 0, a))))])
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {

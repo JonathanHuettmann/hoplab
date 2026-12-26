@@ -314,6 +314,7 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .charge { border-top: 1px solid rgb(0 0 0 / .14); padding-top: 10px; margin: 0 }.charge button { min-height: 30px; padding: 2px 10px; margin-left: 6px }
 
 /* Choosing a ready-made rocket */
+.ready-made { width: 100%; justify-content: center; margin-bottom: 14px }
 dialog.wide { width: min(980px, calc(100vw - 32px)) }
 .filters { display: flex; flex-wrap: wrap; gap: 14px 28px }.filters .choice > div { display: flex; flex-wrap: wrap }.filters .choice label { white-space: nowrap }
 .scroll { overflow-x: auto }.ready { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }

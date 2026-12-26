@@ -24,6 +24,17 @@ We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure
 | Outside, Wall | the body tube |
 | Play | gap between parts that slide into each other, on each side. 0.2 mm suits most printers |
 
+## Payload bay with windows
+
+A printer cannot make a clear wall: even transparent PETG turns milky, because light scatters at every layer. So the bay can be printed as a frame with three struts, and a rolled sheet of clear film closes it from inside. Switch it on in Build, "Payload bay". The film springs outwards against the struts, floor and nose hold it, and it can be replaced without glue.
+
+- **Film:** PETG or polycarbonate, 0.3 mm. The shopping list gives the size to cut. Acrylic splinters in a hard landing
+- **Print:** supports below the upper ring, slowly
+- **Sun:** a clear bay warms up. Do not trust a temperature sensor in it, and keep the rocket in the shade before launch
+- **Radio:** film and frame let radio through, carbon and metallic coatings do not
+
+Drawn and checked for fit on the computer, not printed yet. The kilometre rocket does not have this option.
+
 ## Material
 
 - **PETG** for most parts, 0.2 mm layers, 3 walls, 25 % infill

@@ -20,6 +20,7 @@ const (
 	BayFloor     = 699.0 // mm above ground
 	BayHeight    = 85.0  // mm
 	BayMass      = 100.0 // g
+	ClearSaves   = 9.0   // g less with windows, from the printed volumes in web/src/make/cad.ts
 
 	// The taller bay takes a can satellite: 66 mm wide, 115 mm high, up to 350 g
 	TallBay       = 40.0  // mm more
@@ -140,8 +141,9 @@ type Config struct {
 	Count  int     `json:"count"`            // solid motors that fire together
 	Stages int     `json:"stages,omitempty"` // 2: a second group fires after the first has burnt out
 	Fins   bool    `json:"fins"`
-	Tall   bool    `json:"tallBay,omitempty"` // payload bay for a can satellite
-	Assist float64 `json:"assist"`            // propeller thrust while climbing, multiple of the weight
+	Tall   bool    `json:"tallBay,omitempty"`  // payload bay for a can satellite
+	Clear  bool    `json:"clearBay,omitempty"` // payload bay with windows of clear film, standard rocket only
+	Assist float64 `json:"assist"`             // propeller thrust while climbing, multiple of the weight
 
 	// Airframe is empty for the standard rocket or High, see high.go
 	Airframe string `json:"airframe,omitempty"`
@@ -290,6 +292,13 @@ func Compute(c Config, k Kit, loads []Load) Report {
 				p.Mass, p.Height, p.length = p.Mass+11, p.Height+TallBay/2, p.length+TallBay/1000
 			case p.Height > BayFloor: // nose and GPS
 				p.Height += TallBay
+			}
+		}
+	}
+	if c.Clear { // the frame and its film weigh less than the closed tube
+		for i := range r.Parts {
+			if r.Parts[i].Place == "bay" {
+				r.Parts[i].Mass -= ClearSaves
 			}
 		}
 	}

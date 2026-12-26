@@ -4,7 +4,7 @@ import type { HopPart, Project, Text } from '../api'
 import type { Kit } from '../project'
 import type { Rocket, Rod, Settings } from './cad'
 import type { Part } from './workshop'
-import { offsets } from './cad'
+import { film, FILM, offsets } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
 export type Hole = { z: number; angles: number[]; size: number; what: Text }
@@ -19,7 +19,7 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
   const m = kit.motor?.motor, b = kit.battery, d = kit.drive?.drive, l = kit.legs?.legs
   if (!m || !b?.battery || !d || !l) return null
   return {
-    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, tallBay: !!p.rocket.tallBay, camera: kit.camera?.camera,
+    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
     legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite').map(x => x.height),
   }
 }
@@ -58,6 +58,10 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   if (kit.legs?.legs && kit.legs.legs.damping > 10) add('leg-spring', 'body', 4, T('Compression spring, 11 mm wide, 45 mm long', 'Druckfeder, 11 mm breit, 45 mm lang'), { note: T(`For the dampers. Goal: about ${kit.legs.legs.stiffness} N/m per leg.`, `Für die Dämpfer. Ziel: etwa ${kit.legs.legs.stiffness} N/m je Bein.`) })
   add('shield', 'body', 1, T(`Aluminium sheet 0.5 mm, disc of ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`, `Alublech 0,5 mm, Scheibe mit ${mm(2 * (s.tube / 2 - s.wall) - 1)} mm`), { note: T('Heat shield above the solid motor.', 'Hitzeschott über dem Feststoffmotor.') })
 
+  if (printed.some(x => x.id === 'bay-frame')) {
+    const c = film(p.rocket, s)
+    add('film', 'payload', 1, T(`Clear film, PETG or polycarbonate, ${FILM} mm, cut to ${c.length} x ${c.height} mm`, `Klare Folie, PETG oder Polycarbonat, ${String(FILM).replace('.', ',')} mm, Zuschnitt ${c.length} x ${c.height} mm`), { note: T('Windows of the payload bay. Buy a sheet that gives a spare. Not acrylic, it splinters.', 'Fenster des Nutzlastfachs. Einen Bogen kaufen, der für ein Ersatzstück reicht. Kein Acryl, das splittert.') })
+  }
   modules.forEach(({ part: m, name }, i) => add(`${m.id}-${i}`, 'payload', 1, { en: name, de: name }, { price: m.price, url: m.source }))
   if (kit.camera) {
     part('payload', kit.camera, 2, { note: T('One looks to the horizon, one down.', 'Eine schaut zum Horizont, eine nach unten.') })
@@ -139,7 +143,8 @@ export function steps(p: Project, s: Settings, printed: Part[], outputs: { modul
     { title: T('Payload and nose', 'Nutzlast und Spitze'), text: [
       ...(has('module-plate') ? [T('Stack the modules on three threaded rods, with a plate below each and the spacers in between, in the order shown in Build.', 'Die Module auf drei Gewindestangen stapeln, unter jedem eine Platte, dazwischen die Abstandshalter, in der Reihenfolge aus Bauen.')] : []),
       ...(has('camera-ring') ? [T(`Glue the mirror into ${f('mirror-hood')} and the clear sheet into ${f('camera-hood')}, then both hoods over the openings of ${f('camera-ring')}. Put the cameras back to back into ${f('camera-tray')}, lenses outwards, and set it into the ring. Check both pictures before you go on. The one from the mirror is reversed, flip it on the computer.`, `Den Spiegel in ${f('mirror-hood')} und die klare Scheibe in ${f('camera-hood')} kleben, dann beide Hauben über die Öffnungen von ${f('camera-ring')}. Die Kameras Rücken an Rücken in ${f('camera-tray')} stellen, Linsen nach außen, und in den Ring setzen. Beide Bilder prüfen, bevor es weitergeht. Das Bild aus dem Spiegel ist seitenverkehrt, am Rechner spiegeln.`), T('Screw the ring between bay and nose.', 'Den Ring zwischen Fach und Spitze schrauben.')] : []),
-      T(`Screw ${f('bay')} on the floor. Press the GPS into ${f('gps-plate')} and screw nose, bay and plate together.`, `${f('bay')} auf den Boden schrauben. GPS in ${f('gps-plate')} drücken und Spitze, Fach und Platte zusammenschrauben.`)] },
+      ...(has('bay-frame') ? [T(`Cut the clear film, roll it up and put it into ${f('bay-frame')} from above. It springs outwards against the struts. Turn it until the gap is behind a strut. Floor and nose hold it, no glue is needed.`, `Die klare Folie zuschneiden, einrollen und von oben in ${f('bay-frame')} stecken. Sie drückt von selbst nach außen an die Streben. So drehen, dass der Spalt hinter einer Strebe liegt. Boden und Spitze halten sie, Kleber ist nicht nötig.`)] : []),
+      T(`Screw ${f(has('bay-frame') ? 'bay-frame' : 'bay')} on the floor. Press the GPS into ${f('gps-plate')} and screw nose, bay and plate together.`, `${f(has('bay-frame') ? 'bay-frame' : 'bay')} auf den Boden schrauben. GPS in ${f('gps-plate')} drücken und Spitze, Fach und Platte zusammenschrauben.`)] },
     { title: T('Legs', 'Beine'), text: [
       T(`Glue a ${f('strut-end')} on each open end of the struts. ${has('damper') ? `Glue the upper struts into ${f('damper')} and ${f('damper-piston')}, with a spring in between and ${f('damper-cap')} at the end.` : ''}`, `Auf jedes offene Strebenende ein ${f('strut-end')} kleben. ${has('damper') ? `Die oberen Streben in ${f('damper')} und ${f('damper-piston')} kleben, dazwischen die Feder, am Ende ${f('damper-cap')}.` : ''}`),
       T(`Screw struts and feet together and clamp ${f('sensor-holder')} on a lower strut, 100 mm above the ground.`, `Streben und Füße verschrauben und ${f('sensor-holder')} an eine untere Strebe klemmen, 100 mm über dem Boden.`)] },

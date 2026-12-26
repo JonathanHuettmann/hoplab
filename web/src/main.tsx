@@ -95,7 +95,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     {dialog === 'team' && <TeamDialog people={people} lan={!!info?.lan} close={() => setDialog('')} />}
     <main>
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
-      {info && project && step === 'build' && <Build {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
+      {info && project && step === 'build' && <Build readyMade={() => setDialog('start')} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
       {info && project && step === 'wire' && <Wire key={id} {...{ project, change, info, plan }} />}
       {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}

@@ -30,7 +30,7 @@ export type Info = {
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
-export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; camera?: string; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number; rail?: number; toward?: number }
+export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; tallBay?: boolean; clearBay?: boolean; camera?: string; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number; rail?: number; toward?: number }
 export type Placed = {
   uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>

@@ -8,7 +8,7 @@ import { CAMERA_RING, HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
 import { cameraRing } from './cameraModel'
 import { highRocket, makeSatellite } from './highModel'
-import { offsets } from './make/cad'
+import { HOLES, offsets, STRUT } from './make/cad'
 import { makeTower } from './towerModel'
 import { towerOf } from './project'
 
@@ -297,10 +297,16 @@ export class RocketScene {
       part = 'electronics'; box(0.036, 0.493, 0.5, 0.036, '#2f8f56'); box(0.04, 0.302, 0.309, 0.04, '#2f8f56'); box(0.024, 0.8 + E + K, 0.808 + E + K, 0.024, '#2f8f56')
     } else {
       add(new THREE.CylinderGeometry(R, R, 0.004, 48), mat('#30363a'), 0.152)
-      part = 'bay'; cyl(R + 0.0003, 0.69, 0.79 + E, mat(white), true)
+      part = 'bay'
+      if (config.clearBay) { // frame of make/cad.ts with clear film, the modules inside are drawn below
+        const both = { side: THREE.DoubleSide }, w = STRUT / 1000 / R
+        cyl(R + 0.0003, 0.69, 0.704, mat(white, both), true); cyl(R + 0.0003, 0.774 + E, 0.79 + E, mat(white, both), true); cyl(R - 0.002, 0.694, 0.699, mat(white))
+        for (const a of HOLES) add(new THREE.CylinderGeometry(R + 0.0003, R + 0.0003, 0.07 + E, 8, 1, true, Math.PI - (a * Math.PI) / 180 - w / 2, w), mat(white, both), 0.739 + E / 2)
+        cyl(R - 0.0012, 0.704, 0.774 + E, mat('#dfeaf0', { transparent: true, opacity: 0.16, roughness: 0.08, depthWrite: false, ...both }), true)
+      } else cyl(R + 0.0003, 0.69, 0.79 + E, mat(white), true)
       for (const h of [0.689, 0.788 + E]) cyl(R + 0.0006, h, h + 0.002, mat('#30363a'), true)
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
-      modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
+      if (!config.clearBay) modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
     if (kit.camera) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, cutaway })
     // Pointed arch nose
@@ -312,7 +318,7 @@ export class RocketScene {
     let y = 0.699
     modules.forEach((m, i) => {
       const h = m.height / 1000
-      if (cutaway) {
+      if (cutaway || config.clearBay) {
         part = ids?.[i] ?? 'bay'
         const own = m.model ? this.model(m) : undefined
         own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(m.category === 'satellite' ? 0.033 : 0.03, m.category === 'satellite' ? 0.033 : 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)

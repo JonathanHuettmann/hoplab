@@ -19,7 +19,7 @@ const CATEGORIES: Record<string, Text> = {
   measure: { de: 'Messtechnik', en: 'Measuring' }, camera: { de: 'Kameras', en: 'Cameras' }, signal: { de: 'Licht- und Tonsignal', en: 'Beacons and beepers' }, experiment: { de: 'Experimente', en: 'Experiments' }, satellite: { de: 'Kleinsatelliten', en: 'Small satellites' },
 }
 
-export function Build({ project, change, info, plan, reload, flown }: { flown: { done: number; passed: number; running: boolean } | null; project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
+export function Build({ readyMade, project, change, info, plan, reload, flown }: { flown: { done: number; passed: number; running: boolean } | null; readyMade: () => void; project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay'), [open, setOpen] = useState(false)
   const c = project.rocket, r = plan?.report, kind = variant(c), high = kind === HIGH, bay = high ? info.highBay : c.tallBay ? info.tallBay : info.bay
@@ -69,6 +69,7 @@ export function Build({ project, change, info, plan, reload, flown }: { flown: {
       {(folds || high) && <label className="switch"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} /><span>{high ? L('Ausgeklappt', 'Unfolded') : L('Beine ausgeklappt', 'Legs open')}</span></label>}</div>
 
     <Panel title={L('Aufbau', 'Structure')} className="left">
+      <button className="ready-made" onClick={readyMade}>{L('Fertige Raketen', 'Ready-made rockets')}</button>
       <Choice label={L('Bauart', 'Airframe')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-160 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: '1 km' }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: '10-100 m' }]} />
       <ul className="tree" ref={tree}>
         <li>{row('body', L('Rumpf und Spitze', 'Body and nose'), mass('body'))}</li>
@@ -116,6 +117,7 @@ export function Build({ project, change, info, plan, reload, flown }: { flown: {
       </div>
       <p className="usage"><span className={usedM > bay.mass ? 'over' : ''}>{N(usedM)} {L('von', 'of')} {N(bay.mass)} g</span><span className={usedH > bay.height ? 'over' : ''}>{N(usedH)} {L('von', 'of')} {N(bay.height)} mm</span></p>
       {high ? <p>{L('Ein Kleinsatellit (CanSat) verlässt das Fach kurz vor dem Gipfel durch die Seitenklappe. Die Spitze bleibt an der Rakete.', 'A small satellite (CanSat) leaves the bay through the side hatch just before the top. The nose stays on the rocket.')}</p> : <label className="switch"><input type="checkbox" checked={!!project.rocket.tallBay} onChange={e => change({ rocket: { ...project.rocket, tallBay: e.target.checked } })} /><span>{L(`Hohes Fach für Kleinsatelliten (CanSat), bis ${N(info.tallBay.mass)} g`, `Tall bay for small satellites (CanSat), up to ${N(info.tallBay.mass)} g`)}</span></label>}
+      {!kind && <label className="switch"><input type="checkbox" checked={!!c.clearBay} onChange={e => change({ rocket: { ...c, clearBay: e.target.checked || undefined } })} /><span>{L('Fenster aus klarer Folie, die Nutzlast bleibt sichtbar', 'Windows of clear film, the payload stays visible')}</span></label>}
       <h3>{L('Modul hinzufügen', 'Add a module')}</h3>
       <div className="find">
         <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label={L('Module durchsuchen', 'Search modules')} placeholder={L(`${modules.length} Module durchsuchen`, `Search ${modules.length} modules`)} />

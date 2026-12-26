@@ -11,7 +11,7 @@ export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: fals
 export type Rocket = {
   motor: { diameter: number; length: number }; offsets: [number, number][]
   battery: { height: number; width: number; depth: number }
-  propeller: number; fins: boolean; tallBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
+  propeller: number; fins: boolean; tallBay?: boolean; clearBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
   modules: number[] // heights of modules that need a carrier plate
 }
 export type Name = { de: string; en: string }
@@ -28,6 +28,10 @@ export type Rod = { name: Name; count: number; length: number }
 export const HOLES = [15, 135, 255] // directions of the screws that hold the decks
 export const RING = 34 // height of the camera ring, as in internal/rocket/camera.go
 export const TALL = 40 // mm more in the bay for can satellites, as in internal/rocket
+/** Windows of the clear bay: struts of this width between them, film of this thickness, in mm */
+export const STRUT = 16, FILM = 0.3
+/** Film for the windows, cut flat. It lies inside against the struts, between the floor and the part above, and springs outwards. */
+export const film = (r: Pick<Rocket, 'tallBay'>, s: Pick<Settings, 'tube'>) => ({ height: 78 + (r.tallBay ? TALL : 0), length: Math.floor(2 * Math.PI * (s.tube / 2 - 1 - FILM / 2)) - 1 })
 const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
 
 /** The same layout as rocket.Layout, in mm. */
@@ -102,7 +106,11 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   }
 
   // Payload bay: a tube on a floor. The floor closes the body tube and is held by the release cord of the parachute
-  add('bay', 'Payload bay', 'Nutzlastfach', ring(ro, ro - BAY, 694, 790 + E).subtract(radial(1.6, 784 + E)).subtract(radial(1.6, 696.5)))
+  const wall = ring(ro, ro - BAY, 694, 790 + E).subtract(radial(1.6, 784 + E)).subtract(radial(1.6, 696.5))
+  if (r.clearBay) {
+    const struts = M.union(HOLES.map(a => box(0, 60, -STRUT / 2, STRUT / 2, 0, 2000).rotate(0, 0, a)))
+    add('bay-frame', 'Payload bay with windows', 'Nutzlastfach mit Fenstern', wall.subtract(cyl(60, 704, 774 + E).subtract(struts)), { note: { en: 'Needs supports below the upper ring. Print it slowly, the struts are thin. Clear film goes inside, see the building steps.', de: 'Braucht Stützmaterial unter dem oberen Ring. Langsam drucken, die Streben sind dünn. Innen kommt klare Folie hinein, siehe Bauschritte.' } })
+  } else add('bay', 'Payload bay', 'Nutzlastfach', wall)
   const rods3 = (rad: number) => M.union([30, 150, 270].map(a => cyl(rad, 0, 1000, 26, 0, rad, 24).rotate(0, 0, a)))
   add('bay-floor', 'Bay floor', 'Fachboden', M.union([cyl(inBay, 697.4, 699).subtract(light(6, 18, 4.5)), ring(inBay, inBay - 1.2, 692, 699), ring(ro, rin - 1.2, 690, 692), ring(ro, inBay - 1.2, 691, 694), domes(690, 699, HOLES, inBay), ring(rin, rin - 1.2, 680, 690.01)]).subtract(cyl(8, 600, 800))
     .subtract(rods3(1.6)).subtract(cyl(1.5, 600, 800, 12, 0, 1.5, 24)).subtract(cyl(1.5, 600, 800, -12, 0, 1.5, 24)).subtract(radial(1.3, 696.5)),
