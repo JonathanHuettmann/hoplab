@@ -8,6 +8,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 
 - Design a rocket in 3D, wire its payload like building blocks, fly test flights with the original ArduPilot software, export STL files, a shopping list and building steps, watch live data
 - Standard rocket: 94 cm high, 70 mm wide, 1.09 kg, 100 g payload, two cameras behind the nose (one looks down through a mirror). Simulated median height 33 m on one Klima D9-P motor, 160 m on two pairs that fire one after the other
+- Plans for the workshop, made from the design: STL files, shopping list, a 3D building guide (33 steps for the standard rocket, [PDF](https://hoplab.space/building-guide.pdf)), a wiring plan from pad to pad ([SVG](https://hoplab.space/wiring-plan.svg)) and a settings file for ArduPilot. Draft, nobody has built it yet
 - 100 of 100 simulated flights land with wind up to 6 m/s. If a propeller fails, a parachute opens
 - Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated
 - Kilometre rocket: 1.9 m high, releases a can satellite near 1 km, falls in a controlled way and lands on its propellers. Simulated only, needs a licensed motor and a launch tower
