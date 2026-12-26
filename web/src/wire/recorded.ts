@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, get, type FlightResult, type Project } from '../api'
 import { same } from '../merge'
 import { Clock } from '../playhead'
-import type { Moment, Ran, Trial } from './replay'
+import type { Moment, Ran, Trial } from './trace'
 
 export type Recorded = { id: string; project: Project; trial: Trial; clock: Clock }
 type Part = { project?: Project; ran: Ran[]; curve: Moment[]; at: [number, number]; live: boolean; result: FlightResult | null }

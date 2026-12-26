@@ -1,7 +1,7 @@
 // Walks through the record of a trial flight: what started what, and why a filter held something back.
 import assert from 'node:assert/strict'
 import { build } from 'vite'
-const out = await build({ logLevel: 'silent', configFile: false, define: { 'process.env.NODE_ENV': '"production"' }, build: { write: false, lib: { entry: new URL('../src/wire/replay.ts', import.meta.url).pathname, formats: ['es'] } } })
+const out = await build({ logLevel: 'silent', configFile: false, define: { 'process.env.NODE_ENV': '"production"' }, build: { write: false, lib: { entry: new URL('../src/wire/trace.ts', import.meta.url).pathname, formats: ['es'] } } })
 const R = await import('data:text/javascript,' + encodeURIComponent(out[0].output[0].code))
 const step = (time, run, step, value) => ({ time, height: 0, run, step, passed: true, ...(value !== undefined ? { value } : {}) }), route = (time, run, from, to, passed = true, seen) => ({ time, height: 0, run, from, to, passed, seen })
 const ran = [step(0, 1, 'a'), route(0, 1, 'a', 'w'), step(2, 2, 'b'), route(2, 2, 'b', 'c', false, [{ id: 'height', value: '12.5' }]), step(5, 1, 'w'), route(5, 1, 'w', 'c'), step(5, 1, 'c', '7')]

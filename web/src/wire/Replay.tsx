@@ -8,7 +8,7 @@ import { variant } from '../project'
 import { Mark } from '../ui'
 import { colorOf, describe, eventOrigin, moduleOf, sayCondition, sayValue, sensor, step, type Origin, type Scope } from './catalog'
 import { Icon, signOf } from './icons'
-import { causeOf, indexAt, usedIn, verdicts, type Flow, type Ran, type Run, type Seen, type Trial } from './replay'
+import { causeOf, indexAt, usedIn, verdicts, type Flow, type Ran, type Run, type Seen, type Trial } from './trace'
 
 type Common = { scope: Scope; blocks: Map<string, Block>; routes: Map<string, Route>; trial: Trial }
 export type Player = { k: number; t: number; playing: boolean; fast: number; follow: boolean; live: () => void; seek: (t: number) => void; go: (k: number) => void; play: (on: boolean) => void; speed: (x: number) => void }
