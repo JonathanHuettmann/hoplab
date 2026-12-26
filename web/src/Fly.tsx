@@ -98,6 +98,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
   const shown = replay !== null || moving ? sampleAt(track, until) : null
   const v = shown ?? (s && status ? { ...s, t: status.t } : null), over = stage === 'finished' || stage === 'failed', res = status?.result
   const list = events.filter(e => worthSaying(e, !!engine))
+  const payload = status?.flight && !real && project.wiring.nodes.length > 0 && <a className="button" id="follow-payload" href={'#wire/' + status.flight}>{over ? L('Was die Nutzlast getan hat', 'What the payload did') : L('Nutzlast live verfolgen', 'Follow the payload live')}</a>
   const box = useRef<HTMLOListElement>(null)
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length])
 
@@ -129,7 +130,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         {count === null ? mine && <button className="big go" disabled={stage !== 'ready'} onClick={() => run(() => post('session/count'))}>{L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => run(() => post('session/hold'))}>{L('Countdown anhalten', 'Hold countdown')}</button>}
         {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</>}
 
-      {stage === 'flying' && s && <><h1>{name(s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button></>}
+      {stage === 'flying' && s && <><h1>{name(s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button>{payload}</>}
       {real && s && <><h1>{s.connected ? L('Rakete verbunden', 'Rocket connected') : s.age < 0 ? L('Warte auf die Rakete', 'Waiting for the rocket') : L('Verbindung verloren', 'Connection lost')}</h1>
         {s.age < 0 ? <><p>{L('Prüfe der Reihe nach:', 'Check in this order:')}</p><ol className="steps"><li>{L('Ist die Rakete eingeschaltet?', 'Is the rocket switched on?')}</li><li>{L('Bei WLAN: Ist dieser Computer im WLAN der Rakete?', 'Wi-Fi: is this computer in the Wi-Fi of the rocket?')}</li><li>{L('Stimmt die Adresse oder die Geschwindigkeit?', 'Is the address or the speed correct?')}</li></ol></>
           : <ul className="list"><li><Mark kind={!s.connected ? 'bad' : s.loss > 20 ? 'warn' : 'good'} />{s.connected ? `${L('Empfang', 'Reception')}: ${N(100 - s.loss)} %` : L(`Letzte Daten vor ${N(s.age)} s`, `Last data ${N(s.age)} s ago`)}</li>
@@ -149,7 +150,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         {track.length > 1 && <div className="replay"><button onClick={() => { if (!playing && (replay ?? 0) >= end) setReplay(0); setPlaying(!playing) }}>{playing ? L('Pause', 'Pause') : L('Flug ansehen', 'Watch flight')}</button>
           <input id="replay" type="range" min={0} max={end} step={0.05} value={replay ?? end} onChange={e => { setPlaying(false); setReplay(+e.target.value) }} aria-label={L('Zeitpunkt', 'Time')} /></div>}
         {mine && <button className="big go" disabled={busy || issues.length > 0} onClick={prepare}>{L('Noch einmal fliegen', 'Fly again')}</button>}
-        <div className="actions"><a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>
+        <div className="actions">{payload}<a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>
           {now().events.some(e => e.text === 'recording on') && <a className="button" href="/api/session/payload.csv" download>{L('Messwerte (CSV)', 'Recorded values (CSV)')}</a>}
           {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</div></>}
       {status && !mine && <p className="charge">{L(`Startberechtigung: ${inCharge}`, `Launch control: ${inCharge}`)} <button onClick={() => { if (confirm(L(`Die Startberechtigung von ${inCharge} übernehmen?`, `Take launch control from ${inCharge}?`))) run(() => post('space/control')) }}>{L('Übernehmen', 'Take over')}</button></p>}

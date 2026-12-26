@@ -25,13 +25,13 @@ import { setCatalog } from './wire/catalog'
 
 type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'station' | 'measure' | 'engine'
 const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
-const step0 = (): Step => location.hash === '#engine' ? 'engine' : location.hash === '#stand' ? 'measure' : STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build'
+const step0 = (): Step => location.hash === '#engine' ? 'engine' : location.hash === '#stand' ? 'measure' : STEPS.find(([s]) => '#' + s === location.hash.split('/')[0])?.[0] ?? 'build'
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
   const { L, lang } = useLang()
   const [step, setStep] = useState<Step>(step0), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
   const { project, id, change, send, enter, replace, error: lost } = useProject(lang === 'de'), [plan, setPlan] = useState<Plan | null>(null)
-  const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected)
+  const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected), flying = useLive(l => l.status?.stage === 'flying')
   const file = useRef<HTMLInputElement>(null)
   const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), space = useLive(l => l.space)
   const [dialog, setDialog] = useState<'' | 'projects' | 'start' | 'team'>(''), [note, setNote] = useState('')
@@ -88,7 +88,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       </div>
     </header>
     {!online && <p className="offline" role="alert">{L('HopLab läuft nicht mehr. Starte das Programm neu, die Seite verbindet sich dann von selbst.', 'HopLab is no longer running. Restart the program and this page reconnects by itself.')}</p>}
-    {online && kind && linked && step !== 'fly' && step !== 'station' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
+    {online && kind && linked && step !== 'fly' && step !== 'station' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : flying ? L('Rakete fliegt', 'Rocket is flying') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
     {online && space?.real && <p className="onpad">{L(`Echte Rakete verbunden im Projekt „${space.real.name}“.`, `Real rocket connected in the project "${space.real.name}".`)} <button onClick={() => openId(space.real!.project)}>{L('Öffnen', 'Open it')}</button></p>}
     {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
@@ -98,7 +98,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     <main>
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
       {info && project && step === 'build' && <Build readyMade={() => setDialog('start')} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
-      {info && project && step === 'wire' && <Wire key={id} {...{ project, change, info, plan }} />}
+      {info && project && step === 'wire' && <Wire key={id} {...{ id, project, change, info, plan }} />}
       {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}

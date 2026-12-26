@@ -3,17 +3,22 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/JonathanHuettmann/hoplab/internal/flightlog"
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
 	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 	"github.com/JonathanHuettmann/hoplab/internal/sim"
@@ -95,7 +100,21 @@ func (p *Project) Try(ctx context.Context, fault string) (Trial, error) {
 	}
 	f.Auto = true
 	t.Result = f.Run(ctx)
-	for _, l := range strings.Split(t.Result.Steps, "\n") {
+	t.Ran, t.Curve = p.ran(t.Result.Steps), moments(t.Result.Curve)
+	t.Cut = len(t.Ran) >= 20000
+	if t.Result.Outcome == "error" {
+		return t, errors.New(t.Result.Error)
+	}
+	if t.Result.Payload != "" {
+		return t, errors.New("payload program: " + t.Result.Payload)
+	}
+	return t, nil
+}
+
+// ran reads what the payload program has written down. It counts steps and connections, the project knows their names.
+func (p *Project) ran(text string) []Ran {
+	out := []Ran{}
+	for _, l := range strings.Split(text, "\n") {
 		c := strings.Split(l, "\t")
 		if len(c) < 6 {
 			continue
@@ -123,24 +142,87 @@ func (p *Project) Try(ctx context.Context, fault string) (Trial, error) {
 		default:
 			continue
 		}
-		t.Ran = append(t.Ran, r)
+		out = append(out, r)
 	}
-	for _, l := range strings.Split(t.Result.Curve, "\n") {
+	return out
+}
+
+func moments(text string) []Moment {
+	out := []Moment{}
+	for _, l := range strings.Split(text, "\n") {
 		var m Moment
 		var k int
 		if n, _ := fmt.Sscan(l, &m.Time, &m.Height, &m.Speed, &m.Load, &k); n == 5 && k >= 0 && k < len(onboard.Phases) {
 			m.Phase = onboard.Phases[k]
-			t.Curve = append(t.Curve, m)
+			out = append(out, m)
 		}
 	}
-	t.Cut = len(t.Ran) >= 20000
-	if t.Result.Outcome == "error" {
-		return t, errors.New(t.Result.Error)
+	return out
+}
+
+// Steps is a part of what the payload program did in a flight that goes on or was recorded.
+type Steps struct {
+	Project json.RawMessage `json:"project,omitempty"` // as it was flown, only with the first part
+	Ran     []Ran           `json:"ran"`
+	Curve   []Moment        `json:"curve"`
+	At      [2]int64        `json:"at"`   // where the next part begins
+	Live    bool            `json:"live"` // more may come
+	Result  json.RawMessage `json:"result"`
+}
+
+func (s *Server) steps(id string, at [2]int64) (Steps, error) {
+	out := Steps{At: at, Live: s.Flights.Live(id) != nil, Result: json.RawMessage("null")} // first, so that nothing is missed when the flight ends right now
+	m, err := s.Flights.Get(id)
+	if err != nil {
+		return out, err
 	}
-	if t.Result.Payload != "" {
-		return t, errors.New("payload program: " + t.Result.Payload)
+	kept := filepath.Join(s.Flights.Dir, id)
+	raw, err := os.ReadFile(filepath.Join(kept, "project.json"))
+	if err != nil || m.Kind != "sim" || !out.Live && !m.Steps {
+		return out, errors.New("this flight has no record of its steps")
 	}
-	return t, nil
+	if at == [2]int64{} {
+		out.Project = raw
+	}
+	dir := kept
+	if out.Live {
+		dir = s.folder(id)
+	}
+	if b, err := os.ReadFile(filepath.Join(kept, flightlog.Result)); err == nil && json.Valid(b) {
+		dir, out.Result = kept, b
+	}
+	p := parse(raw)
+	var steps, curve string
+	if dir != "" {
+		steps, out.At[0] = part(filepath.Join(dir, flightlog.Steps), at[0])
+		curve, out.At[1] = part(filepath.Join(dir, flightlog.Curve), at[1])
+	}
+	out.Ran, out.Curve = p.ran(steps), moments(curve)
+	return out, nil
+}
+
+// folder is where the simulated flight with this recording writes right now.
+func (s *Server) folder(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, x := range s.spaces {
+		if n := x.session; n != nil && n.rec != nil && n.rec.ID == id && n.flight != nil {
+			return n.flight.Folder()
+		}
+	}
+	return ""
+}
+
+// part reads the whole lines of a growing file from a position on.
+func part(path string, from int64) (string, int64) {
+	f, err := os.Open(path)
+	if err != nil || from < 0 {
+		return "", max(0, from)
+	}
+	defer f.Close()
+	b, _ := io.ReadAll(io.NewSectionReader(f, from, 8<<20))
+	b = b[:bytes.LastIndexByte(b, '\n')+1]
+	return string(b), from + int64(len(b))
 }
 
 // Guide is what an agent needs to know to write a blueprint for this project.

@@ -8,7 +8,8 @@ export type Seen = { id: string; value: string }
 /** One step that ran, or one connection that was taken or not. Everything with the same run goes back to one trigger. */
 export type Ran = { time: number; height: number; run: number; step?: string; value?: string; from?: string; to?: string; passed: boolean; seen?: Seen[] }
 export type Moment = { time: number; height: number; speed: number; load: number; phase: string }
-export type Trial = { result: FlightResult; ran: Ran[]; curve: Moment[]; cut?: boolean }
+/** `live` while the rocket still flies: then more comes and there is no result yet. */
+export type Trial = { result: FlightResult | null; ran: Ran[]; curve: Moment[]; cut?: boolean; live?: boolean }
 
 /** How much of the record lies before a time. */
 export const indexAt = (ran: Ran[], t: number) => { let a = 0, b = ran.length; while (a < b) { const m = (a + b) >> 1; if (ran[m].time <= t) a = m + 1; else b = m } return a }

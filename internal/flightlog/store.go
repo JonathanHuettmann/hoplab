@@ -39,6 +39,7 @@ type Meta struct {
 	Size    int64     `json:"size"`
 	Board   bool      `json:"board"` // recording of the flight controller, not of the radio link
 	HopLab  string    `json:"hoplab"`
+	Steps   bool      `json:"steps,omitempty"` // with a record of what the payload program did
 }
 
 // Store keeps the flights, each in a folder of its own.
@@ -199,6 +200,29 @@ func (r *Recorder) Height(h float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.Meta.Height = max(r.Meta.Height, h)
+}
+
+// Files of a flight that show what the payload program did: every step, the flight as the program saw it, and how it ended.
+const (
+	Steps  = "trace.txt"
+	Curve  = "curve.txt"
+	Result = "result.json"
+)
+
+// Keep stores files next to the recording.
+func (r *Recorder) Keep(files map[string][]byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.failed != nil {
+		return r.failed
+	}
+	for name, b := range files {
+		if err := os.WriteFile(filepath.Join(r.store.Dir, r.ID, name), b, 0o644); err != nil {
+			return err
+		}
+	}
+	r.Meta.Steps = len(files) > 0
+	return nil
 }
 
 // Close ends the recording.

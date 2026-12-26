@@ -285,6 +285,14 @@ func (s *Server) flightRoutes(mux *http.ServeMux) {
 		}
 		reply(w, map[string]any{"now": now, "from": from, "to": to, "curves": curves})
 	})
+	mux.HandleFunc("GET /api/flights/{id}/steps", func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.steps(r.PathValue("id"), [2]int64{int64(number(r, "steps", 0)), int64(number(r, "curve", 0))})
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		reply(w, v)
+	})
 	mux.HandleFunc("GET /api/flights/{id}/file", func(w http.ResponseWriter, r *http.Request) {
 		path, name, err := s.Flights.File(r.PathValue("id"))
 		if err != nil {

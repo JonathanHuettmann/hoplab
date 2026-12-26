@@ -6,7 +6,7 @@ import { useLive } from '../live'
 import { Clock } from '../playhead'
 import { resolve, type Latest } from './quantities'
 
-export type FlightMeta = { id: string; name: string; project: string; kind: 'sim' | 'real' | 'file'; by: string; note: string; started: string; seconds: number; height: number; open: boolean; size: number; board: boolean; hoplab: string }
+export type FlightMeta = { id: string; name: string; project: string; kind: 'sim' | 'real' | 'file'; by: string; note: string; started: string; seconds: number; height: number; open: boolean; size: number; board: boolean; hoplab: string; steps?: boolean }
 export type Recorded = { meta: FlightMeta; track: Sample[]; events: FlightEvent[]; seconds: number; settings: Record<string, number>; origin: [number, number] | null; project: Project | null }
 
 export type Station = {

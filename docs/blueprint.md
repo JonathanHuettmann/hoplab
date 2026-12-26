@@ -54,13 +54,17 @@ An import adds modules that are missing in the payload bay and uses those that a
 
 Flows that are not connected stand in numbered frames, in the order of the flight. Before the first trial flight the order of triggers like "height above 20 m" is a guess, afterwards it is the real one. **Arrange** puts them below each other in that order.
 
-After a trial flight:
+After a trial flight, and during and after a flight from the launch pad:
 
 - **Timeline:** height over time with the parts of the flight, and one row per frame with a mark for every run. Drag to any moment. Flight time pauses while a run is shown step by step. The arrow keys go on by one step.
 - **On the canvas:** the run at that moment is green. Each step shows how often it ran and its last result, each filter how often it let something through, and the value it met.
 - **What happened, in order:** every run with its steps, results and filters. A filter that held something back is an entry of its own.
 - **A selected step** shows what started it, what it got and what it returned, one time after the other.
 - **A selected connection** shows every condition with the measured value beside the limit, so you see which one failed.
+
+**Flights in real time:** while a simulated rocket is on the pad or flies, **Follow the flight live** in Wire, or **Follow the payload live** in Fly, shows every step as it happens. Pause, go back and return to live at any time; the rocket flies on. Everybody who has the project open can do this. The record is kept with the recording of the flight: choose it under **Flights from the pad**, or in the list of recorded flights in the ground station.
+
+If the blueprint has changed since that flight, Wire shows the steps as they were flown. They cannot be edited, and your blueprint stays as it is.
 
 All of this comes from a record the payload program writes in simulated flights. On a real rocket it does not write one yet.
 

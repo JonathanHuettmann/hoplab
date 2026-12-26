@@ -141,11 +141,11 @@ type Flight struct {
 	Values   map[string]float64
 	Params   map[string]float64
 	Realtime atomic.Bool           // follow the wall clock
-	Dir      string                // filled while running
 	Trace    []Point               // of a flight with a throttled engine
 	Now      atomic.Pointer[Point] // the same while flying in real time
 
-	instance int // selects the network ports
+	folder   atomic.Pointer[string] // while running
+	instance int                    // selects the network ports
 	conn     *net.UDPConn
 	probe    func(*body) // for tests
 }
@@ -206,7 +206,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		return fail(err)
 	}
 	defer os.RemoveAll(dir)
-	f.Dir = dir
+	f.folder.Store(&dir)
 	share := 1.
 	if c.Hybrid == nil {
 		share = c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
@@ -320,6 +320,14 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		res.OK = res.OK && res.Payload == ""
 	}
 	return res
+}
+
+// Folder is where the onboard programs write while the flight goes on, empty before. It is gone after the flight.
+func (f *Flight) Folder() string {
+	if d := f.folder.Load(); d != nil {
+		return *d
+	}
+	return ""
 }
 
 func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{}, res *Result) {

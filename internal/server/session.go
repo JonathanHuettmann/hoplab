@@ -309,6 +309,10 @@ func (s *session) runSim(ctx context.Context) {
 		s.mu.Unlock()
 	}
 	r := <-done
+	if s.rec != nil && r.Curve != "" { // before the recording is closed: then everything is there
+		result, _ := json.Marshal(r)
+		s.rec.Keep(map[string][]byte{flightlog.Steps: []byte(r.Steps), flightlog.Curve: []byte(r.Curve), flightlog.Result: result})
+	}
 	time.Sleep(200 * time.Millisecond) // last messages
 	s.mu.Lock()
 	s.result = &r
