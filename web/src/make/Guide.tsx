@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The building guide on the page, and the same as a booklet to print or to take to the workshop.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import type { Text } from '../api'
+import { useLang } from '../lang'
+import { FIX, type Guide } from './assembly'
+import { Model } from './Model'
+import type { Design, Made } from './workshop'
+
+type L = (de: string | Text, en?: string) => string
+export type Pictures = { steps: string[]; icons: Map<string, string> }
+
+const webgl = () => { const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); return r }
+
+/** What goes into the box of a step: parts with number, then screws */
+const box = (g: Guide, n: number) => g.steps[n].add.filter(a => !a.done).map(a => ({ id: a.id, name: g.things.get(a.id)!.name, count: a.n ?? g.things.get(a.id)!.count }))
+
+/** All pictures at once, for the booklet: parts half way to their place */
+export function pictures(g: Guide, d: Design, made: (Made | undefined)[]): Pictures {
+  const r = webgl(); r.setPixelRatio(1)
+  const m = new Model(r, g, d, made, false)
+  try {
+    m.size(1000, 760)
+    const steps = g.steps.map((s, i) => { if (s.plan) return ''; m.show(i); m.at(0.32); return m.picture() })
+    return { steps, icons: icons(g, m) }
+  } finally { m.dispose(); r.forceContextLoss() }
+}
+function icons(g: Guide, m: Model) {
+  const out = new Map<string, string>(); m.size(160, 160)
+  for (const s of g.steps) for (const a of s.add) if (!a.done && !out.has(a.id)) out.set(a.id, m.icon(a.id))
+  return out
+}
+
+export function GuideView({ guide, design, made, circuit }: { guide: Guide; design: Design; made: (Made | undefined)[]; circuit: string }) {
+  const { L } = useLang(), [n, setN] = useState(0), host = useRef<HTMLDivElement>(null), strip = useRef<HTMLOListElement>(null), model = useRef<Model | null>(null), [broken, setBroken] = useState(false)
+  const step = guide.steps[n], list = box(guide, n), go = (i: number) => setN(Math.max(0, Math.min(guide.steps.length - 1, i)))
+  const small = useMemo(() => {
+    try { const r = webgl(); r.setPixelRatio(1); const m = new Model(r, guide, design, made, false); const all = icons(guide, m); m.dispose(); r.forceContextLoss(); return all } catch { return new Map<string, string>() }
+  }, [guide])
+  useEffect(() => {
+    const at = host.current!
+    let r: THREE.WebGLRenderer
+    try { r = webgl() } catch { setBroken(true); return }
+    r.setPixelRatio(Math.min(2, devicePixelRatio)); at.append(r.domElement)
+    const m = model.current = new Model(r, guide, design, made, true), fit = () => { if (at.clientWidth && at.clientHeight) m.size(at.clientWidth, at.clientHeight) }
+    const seen = new ResizeObserver(fit); seen.observe(at); fit()
+    return () => { model.current = null; seen.disconnect(); m.dispose(); r.domElement.remove() }
+  }, [guide])
+  // On a narrow screen the row of chapters follows
+  useEffect(() => { const row = strip.current, now = row?.querySelector<HTMLElement>('[aria-current]'); if (row && now) row.scrollTo({ left: now.offsetLeft - row.offsetLeft - 12, behavior: 'smooth' }) }, [n])
+  useEffect(() => { if (!step.plan) { model.current?.show(n); model.current?.play() } }, [n, guide])
+  const chapters = guide.steps.reduce<{ title: Text; first: number; last: number }[]>((all, s, i) => { const c = all.at(-1); if (c && c.title.en === s.chapter.en) c.last = i; else all.push({ title: s.chapter, first: i, last: i }); return all }, [])
+  return <div className="guide" tabIndex={0} onKeyDown={e => { if (e.key === 'ArrowRight') { go(n + 1); e.preventDefault() } if (e.key === 'ArrowLeft') { go(n - 1); e.preventDefault() } }}>
+    <ol className="chapters" ref={strip}>{chapters.map(c => <li key={c.first}><button aria-current={n >= c.first && n <= c.last ? 'step' : undefined} onClick={() => go(c.first)}>{L(c.title)}<small>{c.first === c.last ? c.first + 1 : `${c.first + 1}-${c.last + 1}`}</small></button></li>)}</ol>
+    <div className="guide-stage">
+      <div className="guide-view" ref={host} hidden={!!step.plan} role="img" aria-label={L('Bild zum Schritt: ', 'Picture of the step: ') + L(step.title)} />
+      {step.plan && <div className="circuit" dangerouslySetInnerHTML={{ __html: circuit }} />}
+      {broken && !step.plan && <p className="problem">{L('Dieser Browser zeigt kein 3D. Der Text darunter reicht zum Bauen.', 'This browser shows no 3D. The text below is enough to build.')}</p>}
+      <b className="guide-number" aria-hidden="true">{n + 1}</b>
+      {(list.length > 0 || step.fix) && <ul className="guide-parts" aria-label={L('Dafür brauchst du', 'You need')}>
+        {list.map(p => <li key={p.id}>{small.get(p.id) && <img src={small.get(p.id)} alt="" />}<span><b>{p.count} ×</b> {L(p.name)}</span></li>)}
+        {step.fix?.map(([id, count]) => <li key={id} className="screw"><span><b>{count} ×</b> {L(FIX[id])}</span></li>)}</ul>}
+      {!step.plan && step.add.some(a => a.from || a.out) && <button className="guide-again" onClick={() => model.current?.play()}>{L('Noch einmal zeigen', 'Show again')}</button>}
+    </div>
+    <div className="guide-text"><h3>{n + 1}. {L(step.title)}</h3>{step.warn && <p className="warning">{L(step.warn)}</p>}{step.text.map((t, i) => <p key={i}>{L(t)}</p>)}</div>
+    <div className="guide-steps"><button onClick={() => go(n - 1)} disabled={n === 0}>{L('Zurück', 'Back')}</button><span>{L(`Schritt ${n + 1} von ${guide.steps.length}`, `Step ${n + 1} of ${guide.steps.length}`)}</span><button className="primary" onClick={() => go(n + 1)} disabled={n === guide.steps.length - 1}>{L('Weiter', 'Next')}</button></div>
+  </div>
+}
+
+export const markdown = (name: string, g: Guide, L: L) => `# ${name}\n\n${g.steps.map((s, i) => `## ${i + 1}. ${L(s.title)}\n\n${[...box(g, i).map(p => `- ${p.count} x ${L(p.name)}`), ...(s.fix ?? []).map(([id, n]) => `- ${n} x ${L(FIX[id])}`)].join('\n')}\n\n${s.warn ? `**${L(s.warn)}**\n\n` : ''}${s.text.map(t => L(t)).join('\n\n')}`).join('\n\n')}\n`
+
+const safe = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+/** One file with everything in it. Opens in any browser, two steps on a page of paper. */
+export function booklet(name: string, g: Guide, p: Pictures, circuit: string, L: L, lang: string) {
+  const t = (x: Text) => safe(L(x))
+  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(name)}: ${L('Bauanleitung', 'Building guide')}</title><style>
+@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11pt/1.4 "Archivo Variable",Archivo,Helvetica,Arial,sans-serif;color:#15191b;margin:0 auto;max-width:190mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:28pt;line-height:1.05;margin:0 0 4mm}h2{font-size:14pt;margin:0 0 2mm}p{margin:0 0 2mm}section{break-inside:avoid;border-top:.5mm solid #15191b;padding:4mm 0 7mm}
+.stage{position:relative}.stage>img{display:block;width:100%;height:72mm;object-fit:contain}.n{position:absolute;left:0;top:0;font-size:30pt;line-height:1;font-weight:750}
+ul{list-style:none;margin:0 0 3mm;padding:2mm;border:.3mm solid #15191b;display:flex;flex-wrap:wrap;gap:1mm 5mm;font-size:9pt}li{display:flex;align-items:center;gap:2mm}li img{width:13mm;height:13mm}
+.w{background:#fff0ea;border-left:1.2mm solid #fe3a04;padding:2mm 3mm;font-weight:600}.plan{break-before:page}.plan svg{width:100%;height:auto}.q{color:#566065;font-size:9.5pt}</style>
+<h1>${safe(name)}</h1><p>${L('Bauanleitung', 'Building guide')}. ${L(`${g.steps.length} Schritte. Orange ist neu, grau ist schon eingebaut.`, `${g.steps.length} steps. Orange is new, grey is already in place.`)}</p>
+<p class="w">${L('Entwurf: Diese Rakete hat noch niemand gebaut. Prüfe jeden Schritt, und schreib uns, was nicht passt.', 'Draft: nobody has built this rocket yet. Check every step, and tell us what does not fit.')} github.com/JonathanHuettmann/hoplab</p>
+${g.steps.map((s, i) => { const need = box(g, i); return `<section><h2>${i + 1}. ${t(s.title)}</h2>${need.length || s.fix ? `<ul>${need.map(x => `<li>${p.icons.get(x.id) ? `<img src="${p.icons.get(x.id)}" alt="">` : ''}<span><b>${x.count} ×</b> ${t(x.name)}</span></li>`).join('')}${(s.fix ?? []).map(([id, n]) => `<li><span><b>${n} ×</b> ${t(FIX[id])}</span></li>`).join('')}</ul>` : ''}${s.plan ? `<p class="q">${L('Zeichnung: siehe Verkabelungsplan am Ende.', 'Drawing: see the wiring plan at the end.')}</p>` : `<div class="stage"><img src="${p.steps[i]}" alt=""></div>`}${s.warn ? `<p class="w">${t(s.warn)}</p>` : ''}${s.text.map(x => `<p>${t(x)}</p>`).join('')}</section>` }).join('\n')}
+<section class="plan">${circuit}</section><p class="q">CERN-OHL-S-2.0, Copyright the HopLab contributors</p></html>`
+}

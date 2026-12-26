@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Make: from the project to a shopping list, files for the 3D printer and building steps.
-import { useState } from 'react'
+// Make: from the project to a shopping list, files for the 3D printer, building guide and wiring plan.
+import { useMemo, useState } from 'react'
 import { strToU8 } from 'fflate'
-import type { HopPart, Info, Plan, Project, Text } from '../api'
+import type { HopPart, Info, Plan, Project } from '../api'
 import { useLang } from '../lang'
 import { Num } from '../Inspect'
 import { kitOf, moduleName } from '../project'
 import { Printing } from '../Printing'
 import { Issues } from '../ui'
 import { defaults } from './cad'
-import { antennas, csv, GROUPS, shopping, steps, template, type Group } from './plan'
+import { antennas, csv, GROUPS, guideOf, shopping, template, type Group } from './plan'
+import { booklet, GuideView, markdown, pictures } from './Guide'
+import { parameters, plan as wiringPlan } from './wiring'
 import { Preview } from './Preview'
 import { order, pack, prefer, useJob } from './workshop'
 
@@ -18,6 +20,12 @@ const BOARD = ['sensor-board-qtpy.uf2', 'sensor-board-pico.uf2', 'THIRD-PARTY.tx
 function download(name: string, data: BlobPart, type: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+/** Prints a page of its own, so that only the booklet ends up on the paper */
+function printBooklet(html: string) {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; f.srcdoc = html
+  f.onload = () => { f.contentWindow!.onafterprint = () => f.remove(); f.contentWindow!.focus(); f.contentWindow!.print() }
+  document.body.append(f)
 }
 const HAVE = 'hoplab-have'
 const loadHave = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(HAVE) ?? '[]')) } catch { return new Set<string>() } }
@@ -49,11 +57,11 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const total = ok?.parts.length ?? 0, done = job?.key === wanted.key ? job.done : 0, failed = error || job?.failed
   const grams = ready ? ok!.parts.reduce((s, p) => s + p.made!.grams * p.count, 0) : undefined, pieces = ok?.parts.reduce((s, p) => s + p.count, 0) ?? 0
   const items = ok ? shopping(project, kit, modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), settings, ok.parts, ok.rods, grams) : []
-  // Outputs are numbered through the payload like in wiring.Compile, four at most
-  const outputs = modules.flatMap(m => m.part.outputs.map(o => ({ module: { en: moduleName(project.payload, m.i, m.part, L), de: moduleName(project.payload, m.i, m.part, L) }, output: o.name })))
-    .concat(kit.camera?.outputs.map(o => ({ module: { en: 'Both cameras', de: 'Beide Kameras' }, output: o.name })) ?? []).slice(0, 4)
-  const sensors = modules.filter(m => m.part.driver).map(m => ({ name: moduleName(project.payload, m.i, m.part, L), driver: m.part.driver! }))
-  const guide = ok ? steps(project, settings, ok.parts, outputs, ok.drill, sensors) : []
+  const built = job?.design, named = modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), sensors = modules.filter(m => m.part.driver)
+  // The guide starts over only when the rocket or the payload changes, not with every part that is computed
+  const guideKey = built ? JSON.stringify([job.key, project.rocket, named.map(n => [n.part.id, n.name]), settings, lang]) : ''
+  const made = useMemo(() => built && wanted ? guideOf(project, kit, wanted.rocket, settings, built, named) : null, [guideKey, built])
+  const circuit = made ? wiringPlan(made.payload, made.twoPairs, L, lang === 'de') : ''
   const own = modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
   const missing = items.filter(i => !have.has(i.id) && i.group !== 'launch'), sums = new Map<string, number>()
   for (const i of missing) if (i.price) sums.set(i.price.currency, (sums.get(i.price.currency) ?? 0) + i.price.amount * i.count)
@@ -72,10 +80,15 @@ export function Make({ project, change, info, plan }: { project: Project; change
       for (const m of own) { const r = await fetch(`/api/parts/${m.part.id}/model`); if (r.ok) files[`print/${m.part.id}.stl`] = new Uint8Array(await r.arrayBuffer()) }
       if (sensors.length) for (const f of BOARD) { const r = await fetch('/api/firmware/' + f); if (!r.ok) throw new Error(f); files['sensor-board/' + f] = new Uint8Array(await r.arrayBuffer()) }
       files['shopping-list.csv'] = strToU8(csv(items, have, L))
-      files['drill-template.svg'] = strToU8(template(settings, ok.drill))
+      files['drill-template.svg'] = strToU8(template(settings, ok.drill, ok.door))
       if (settings.antenna) files['antennas.svg'] = strToU8(antennas(settings))
-      files['building-steps.md'] = strToU8(`# ${project.name}\n\n${guide.map((s, i) => `## ${i + 1}. ${L(s.title)}\n\n${s.text.map(t => L(t)).join('\n\n')}`).join('\n\n')}\n\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
-      files['LICENCE.txt'] = strToU8(`Printed parts, drill template and building steps were made with HopLab, https://github.com/JonathanHuettmann/hoplab
+      if (made) {
+        files['building-guide.html'] = strToU8(booklet(project.name, made.guide, pictures(made.guide, job!.design!, job!.made), circuit, L, lang))
+        files['building-guide.md'] = strToU8(markdown(project.name, made.guide, L) + `\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
+        files['wiring-plan.svg'] = strToU8(circuit)
+        files['flight-controller.parm'] = strToU8(parameters(made.payload, made.twoPairs))
+      }
+      files['LICENCE.txt'] = strToU8(`Printed parts, drill template, building guide and wiring plan were made with HopLab, https://github.com/JonathanHuettmann/hoplab
 
 Copyright the HopLab contributors. This source describes Open Hardware and is licensed under the CERN-OHL-S v2.
 You may redistribute and modify it and make products using it under the terms of the CERN-OHL-S v2 (https://cern.ch/cern-ohl).
@@ -97,12 +110,13 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
       <div className="make-actions"><button className="primary" disabled={!ready || busy} onClick={all}>{busy ? L('Wird gepackt ...', 'Packing ...') : ready || failed ? L('Alles herunterladen (ZIP)', 'Download everything (ZIP)') : ok ? L(`Druckdateien: ${done} von ${total}`, `Print files: ${done} of ${total}`) : L('Wird vorbereitet ...', 'Preparing ...')}</button><button onClick={() => print()}>{L('Drucken', 'Print')}</button></div>
     </header>
     <p className="note"><b>{L('Entwurf 0.1: ', 'Draft 0.1: ')}</b>{L('Die Druckteile sind am Rechner auf Passung geprüft, aber noch nie gedruckt oder belastet worden. Druckt zuerst eine Platte zur Probe. Preise vom 24.12.2026.', 'The printed parts have been checked for fit on the computer, but nobody has printed or loaded them yet. Print one deck first as a test. Prices from 24 December 2026.')}</p>
+    {ok && <nav className="jump">{([['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['guide', L('Bauanleitung', 'Building guide')], ['wiring', L('Verkabelungsplan', 'Wiring plan')]] as const).map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}</nav>}
     {errors.length > 0 && <Issues list={errors} />}
     {failed && <p className="problem">{L('Das hat nicht geklappt: ', 'That did not work: ')}{failed}</p>}
     {!ok && !failed && <Printing text={L('Bauplan wird vorbereitet ...', 'Preparing the build plan ...')} />}
 
     {ok && <>
-      <section className="make-print"><h2>{L('3D-Druck', '3D printing')}</h2>
+      <section className="make-print" id="print"><h2>{L('3D-Druck', '3D printing')}</h2>
         <div className="print-grid">
           <ul className="print-list">{ok.parts.map(p => <li key={p.id}><button aria-pressed={p === current} onClick={() => setChosen(p.id)}><b>{p.count} × {L(p.name)}</b><small>{p.made ? `${p.made.size.map(v => N(v)).join(' × ')} mm, ${N(p.made.grams, p.made.grams < 10 ? 1 : 0)} g` : L('wird berechnet ...', 'being computed ...')}</small></button>
             <button className="icon" disabled={!p.made} onClick={() => download(p.id + '.stl', p.made!.file as Uint8Array<ArrayBuffer>, 'model/stl')} aria-label={L('STL laden: ', 'Download STL: ') + L(p.name)}>STL</button></li>)}
@@ -116,11 +130,11 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
             <label className="switch"><input type="checkbox" checked={settings.printTube} onChange={e => set({ printTube: e.target.checked })} /><span>{L('Rohr auch drucken', 'Print the tube too')}</span></label>
             <label className="field" htmlFor="antenna">{L('Antennen auf dem Rohr', 'Antennas on the tube')}<select id="antenna" value={settings.antenna ?? ''} onChange={e => set({ antenna: (e.target.value || undefined) as typeof settings.antenna })}><option value="">{L('keine', 'none')}</option><option value="868">868 MHz</option><option value="2440">2.4 GHz</option></select></label>
             <p className="quiet">{L('Miss dein Rohr nach, alle Teile passen sich an. Ein gedrucktes Rohr ist rund doppelt so schwer wie Pappe.', 'Measure your tube, all parts follow. A printed tube is about twice as heavy as cardboard.')}</p>
-            <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
+            <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill, ok.door), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
             {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</div>
         </div></section>
 
-      <section><h2>{L('Einkaufsliste', 'Shopping list')}</h2>
+      <section id="shop"><h2>{L('Einkaufsliste', 'Shopping list')}</h2>
         <button className="csv" onClick={() => download(file + ' shopping list.csv', csv(items, have, L), 'text/csv')}>{L('Als Tabelle (CSV)', 'As a table (CSV)')}</button>
         <table className="shop"><thead><tr><th>{L('Da', 'Have')}</th><th>{L('Menge', 'Number')}</th><th>{L('Teil', 'Item')}</th><th>{L('Preis', 'Price')}</th></tr></thead>
           {(Object.keys(GROUPS) as Group[]).map(g => { const list = items.filter(i => i.group === g); return list.length > 0 && <tbody key={g}><tr className="group"><th colSpan={4}>{L(GROUPS[g])}</th></tr>
@@ -128,9 +142,15 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
               <td>{i.url ? <a href={i.url} target="_blank" rel="noreferrer">{L(i.name)}</a> : L(i.name)}{i.note && <small>{L(i.note)}</small>}</td><td>{i.price ? money(i.price.amount * i.count, i.price.currency) : ''}</td></tr>)}</tbody> })}
         </table></section>
 
-      <section><h2>{L('Zusammenbau', 'Building steps')}</h2>
-        <ol className="steps">{guide.map((s, i) => <li key={i}><h3>{L(s.title)}</h3>{s.text.map((t: Text, k) => <p key={k}>{L(t)}</p>)}
-          {s.title.en === 'Sensor board' && <p className="files">{BOARD.slice(0, 2).map(f => <a key={f} href={'/api/firmware/' + f} download={f}>{f}</a>)}</p>}</li>)}</ol></section>
+      {made && job?.design && <section id="guide"><div className="section-head"><h2>{L('Bauanleitung', 'Building guide')}</h2>
+        <button disabled={!ready || busy} onClick={() => printBooklet(booklet(project.name, made.guide, pictures(made.guide, job.design!, job.made), circuit, L, lang))}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button></div>
+        {ready ? <GuideView key={guideKey} guide={made.guide} design={job.design} made={job.made} circuit={circuit} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}
+        {sensors.length > 0 && <p className="files">{BOARD.slice(0, 2).map(f => <a key={f} href={'/api/firmware/' + f} download={f}>{f}</a>)}</p>}</section>}
+
+      {made && <section id="wiring"><div className="section-head"><h2>{L('Verkabelungsplan', 'Wiring plan')}</h2><span><button onClick={() => download('wiring-plan.svg', circuit, 'image/svg+xml')}>{L('Zeichnung laden (SVG)', 'Download drawing (SVG)')}</button> <button onClick={() => download('flight-controller.parm', parameters(made.payload, made.twoPairs), 'text/plain')}>{L('Einstellungen für ArduPilot', 'Settings for ArduPilot')}</button></span></div>
+        <p className="warning"><b>{L('Achtung: ', 'Careful: ')}</b>{L('Bei den 8-poligen Steckern von Motorregler und Flugregler sind Plus und Minus vertauscht. Nie mit einem geraden Kabel verbinden.', 'On the 8-pin plugs of motor controller and flight controller plus and minus are swapped. Never join them with a straight cable.')}</p>
+        <div className="circuit" dangerouslySetInnerHTML={{ __html: circuit }} />
+        <p className="quiet">{L('Gelesen aus Fotos und Anleitungen der Hersteller, noch nicht nachgebaut. Vor dem ersten Strom jede Leitung mit dem Multimeter prüfen.', 'Read from photos and manuals of the makers, not built yet. Check every line with a multimeter before the first power-up.')}</p></section>}
     </>}
   </div>
 }

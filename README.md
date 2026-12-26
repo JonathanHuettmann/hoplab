@@ -14,7 +14,7 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 Two ways to use it:
 
 - **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed.
-- **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list and building steps.
+- **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list, a step-by-step building guide in 3D and a wiring plan.
 
 ![The Measure page: live curves of a simulated sensor board](docs/images/measure.png)
 
@@ -102,7 +102,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 
 ## From the screen to the workshop
 
-**Make** turns the project into a [build plan](docs/build-plan.md): STL files for all printed parts, a shopping list with prices and shops, a drill template and the building steps. Everything follows the project, so another battery or motor changes the parts too.
+**Make** turns the project into a [build plan](docs/build-plan.md): STL files for all printed parts, a shopping list with prices and shops, a drill template, a building guide with a moving 3D picture for every step, and a wiring plan with settings for ArduPilot. Everything follows the project, so another battery or motor changes the parts too.
 
 ## How it is built
 
@@ -111,7 +111,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 | `internal/rocket` | parts, mass, balance, estimates and build checks |
 | `internal/sim` | flight model, ArduPilot simulator, batch flights, failure cases |
 | `internal/onboard` | flight script and parameters that run on the flight controller |
-| `web/src/make` | printed parts, shopping list and building steps |
+| `web/src/make` | printed parts, shopping list, building guide and wiring plan |
 | `internal/hybrid`, `engines` | experiment with a [throttled, steerable engine](engines/hybrid-80n), simulation only |
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
 | `internal/measure` | sensor board without a rocket: live values, recordings, export |
@@ -161,7 +161,7 @@ Using HopLab in research or teaching? [CITATION.cff](CITATION.cff) says how to c
 | What | Licence |
 |---|---|
 | Programs: everything that is code, including the code that shapes the printed parts | [GPL-3.0-or-later](LICENSE) |
-| Hardware: printed parts, drill templates, building steps and other designs HopLab produces from it | [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt) |
+| Hardware: printed parts, drill templates, building guides, wiring plans and other designs HopLab produces from it | [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt) |
 | Documents in `docs`, including the part format | [CC-BY-4.0](LICENSES/CC-BY-4.0.txt) |
 | Parts | the `license` in their `part.json`; the library is CC0 |
 | Name and logo ([`design`](design)) | use them to point to this project. Changed versions and kits of others need their own name |

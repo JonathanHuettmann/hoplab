@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shopping list and building steps, derived from the project and its printed parts.
+// Shopping list, drill template and what the building guide needs, derived from the project and its printed parts.
 import type { HopPart, Project, Text } from '../api'
 import type { Kit } from '../project'
 import type { Rocket, Rod, Settings } from './cad'
-import type { Part } from './workshop'
+import type { Design, Part } from './workshop'
+import { guide, type Guide } from './assembly'
+import type { Output, Payload } from './wiring'
 import { film, FILM, offsets } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
+/** Opening for the battery: height above ground and width, straight across */
+export type Door = { from: number; to: number; width: number }
 export type Hole = { z: number; angles: number[]; size: number; what: Text }
 export type Group = 'drive' | 'electronics' | 'body' | 'payload' | 'small' | 'launch' | 'tools'
 export const GROUPS: Record<Group, Text> = {
@@ -38,7 +42,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   part('drive', kit.battery, 1)
   add('esc', 'drive', 1, T('Motor controller 4-in-1, 55 A, GEPRC Taker E55', 'Motorregler 4-in-1, 55 A, GEPRC Taker E55'), { price: eur(56.9), url: FPV + 'geprc/geprc-taker-e55-96k-bl32-4in1-55a-36s-esc' })
 
-  add('fc', 'electronics', 1, T('Flight controller H743, OddityRC', 'Flugregler H743, OddityRC'), { price: eur(104.9), url: FPV + 'oddityrc/oddityrc-h743-fc-flight-controller', note: T('Needs ArduPilot, five free serial ports and 10 outputs, 14 to use all payload outputs. Check its pin plan before buying.', 'Braucht ArduPilot, fünf freie serielle Anschlüsse und 10 Ausgänge, 14 für alle Nutzlastausgänge. Vor dem Kauf den Anschlussplan prüfen.') })
+  add('fc', 'electronics', 1, T('Flight controller H743, OddityRC', 'Flugregler H743, OddityRC'), { price: eur(104.9), url: FPV + 'oddityrc/oddityrc-h743-fc-flight-controller', note: T('Runs ArduPilot as MatekH743. The wiring plan is drawn for this board. Another one needs five free serial ports and at least 10 outputs.', 'Läuft mit ArduPilot als MatekH743. Der Verkabelungsplan ist für diese Platine gezeichnet. Eine andere braucht fünf freie serielle Anschlüsse und mindestens 10 Ausgänge.') })
   add('gps', 'electronics', 1, T('GPS with compass, HGLRC M100 Pro', 'GPS mit Kompass, HGLRC M100 Pro'), { price: eur(24.9), url: FPV + 'hglrc/hglrc-m100-pro-gps-qmc5883l-compass-fpv' })
   add('range', 'electronics', 1, T('Range and flow sensor MicoAir MTF-01', 'Abstands- und Driftsensor MicoAir MTF-01'), { price: eur(26.69), url: 'https://www.rotorama.com/product/micoair-mtf-01-optical-flow-a-range-sensor' })
   add('esp32', 'electronics', 1, T('ESP32 board with antenna connector for live data', 'ESP32-Platine mit Antennenanschluss für Livedaten'), { note: T('S3, C3, C5, C6 or S2. See docs/live-data.md.', 'S3, C3, C5, C6 oder S2. Siehe docs/live-data.md.') })
@@ -75,16 +79,18 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   if (plugs) add('stemma', 'payload', plugs, T('Cable STEMMA QT / Qwiic, 50 or 100 mm', 'Kabel STEMMA QT / Qwiic, 50 oder 100 mm'), { price: { amount: 0.95, currency: 'USD' }, url: 'https://www.adafruit.com/product/4210', note: T('From sensor to sensor, no soldering.', 'Von Sensor zu Sensor, ohne Löten.') })
 
   const decks = printed.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
-  add('m3x8', 'small', decks * 3 + 6 + 16 + 2 + (kit.camera ? 3 : 0), T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
+  add('m3x8', 'small', decks * 3 + 6 + 16 + 2 + 16 + (kit.camera ? 3 : 0), T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, spacers, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Abstandsbolzen, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
   add('m3x20', 'small', 8, T('Screw M3 x 20 with lock nut', 'Schraube M3 x 20 mit Stoppmutter'), { note: T('Propeller arms.', 'Ausleger.') })
-  add('m3x18', 'small', 8, T('Screw M3 x 18 with lock nut', 'Schraube M3 x 18 mit Stoppmutter'), { note: T('Struts at the body.', 'Streben am Rumpf.') })
+  add('m3x18', 'small', 9, T('Screw M3 x 18 with lock nut', 'Schraube M3 x 18 mit Stoppmutter'), { note: T('Struts at the body, range sensor.', 'Streben am Rumpf, Abstandssensor.') })
   add('m3x30', 'small', 4, T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'), { note: T('Struts at the feet.', 'Streben an den Füßen.') })
   add('m3-spacer', 'small', 8, T('Spacer M3 x 20, nylon', 'Abstandsbolzen M3 x 20, Nylon'), { note: T('Flight controller and motor controller.', 'Flugregler und Motorregler.') })
   if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 90 mm, nylon, with nuts', 'Gewindestange M3, 90 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
   add('cord', 'small', 1, T('Thin cord 1 m and shock cord 2 m', 'Dünne Schnur 1 m und Fangleine 2 m'), { note: T('Release of the parachute, and to tie nose, bay and body together.', 'Für die Auslösung, und um Spitze, Fach und Rumpf zusammenzuhalten.') })
   add('rubber', 'small', 4, T('Rubber disc, 30 mm', 'Gummischeibe, 30 mm'))
   add('capacitor', 'small', 1, T('Capacitor 1000 µF, 35 V, low ESR', 'Kondensator 1000 µF, 35 V, Low ESR'), { note: T('Solder it to the battery pads of the motor controller, mind the polarity. It absorbs voltage peaks.', 'An die Akkuanschlüsse des Motorreglers löten, auf die Polung achten. Er fängt Spannungsspitzen ab.') })
-  add('cables', 'small', 1, T('XT60 plug with 12 AWG silicone wire, 26 AWG silicone wire, cable ties, battery strap 15 mm', 'XT60-Stecker mit Silikonkabel 12 AWG, Silikonkabel 26 AWG, Kabelbinder, Klettband 15 mm'))
+  add('cables', 'small', 1, T('XT60 plug with 12 AWG silicone wire, 26 AWG silicone wire, heat-shrink tube, cable ties, battery strap 15 mm', 'XT60-Stecker mit Silikonkabel 12 AWG, Silikonkabel 26 AWG, Schrumpfschlauch, Kabelbinder, Klettband 15 mm'))
+  add('motor-wire', 'small', 1, T('Silicone wire 20 AWG, 2.5 m', 'Silikonkabel 20 AWG, 2,5 m'), { note: T('From the motor controller through the arms to the motors: 12 pieces of 170 mm.', 'Vom Motorregler durch die Ausleger zu den Motoren: 12 Stücke mit 170 mm.') })
+  add('loose-plug', 'small', 1, T('Pin header and socket, 2 x 5 pins, 2.54 mm', 'Stiftleiste und Buchse, 2 x 5 Pole, 2,54 mm'), { note: T('Plug between body and payload bay. It comes apart when the parachute opens.', 'Stecker zwischen Rumpf und Nutzlastfach. Er trennt sich, wenn der Fallschirm auslöst.') })
   add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
 
   part('launch', kit.motor, p.rocket.count * (p.rocket.stages ?? 1), { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
@@ -102,60 +108,19 @@ const SOLDERED: Record<string, string> = {
   pa1616d: 'TX - A0, RX - A1', hx711: 'DAT - A2, CLK - A3', max31855: 'CLK - SCK, DO - MI, CS - SDA', max31865: 'CLK - SCK, SDO - MI, SDI - MO, CS - SCL', sph0645: 'BCLK - SDA, LRCL - SCL, DOUT - MI, SEL - GND',
 }
 
-/** Building steps. The names of printed parts match the files. */
-export function steps(p: Project, s: Settings, printed: Part[], outputs: { module: Text; output: Text }[], drill: Hole[], sensors: { name: string; driver: string }[]): { title: Text; text: Text[] }[] {
-  const has = (id: string) => printed.some(x => x.id === id)
-  const f = (id: string) => `${id}.stl`
-  return [
-    { title: T('Print a test fit', 'Passung testen'), text: [
-      T(`Measure the tube and enter its size. Print ${f('controller-deck')} first: it has to slide into the tube without force and without rattling. If not, change the play and load the files again.`, `Rohr messen und das Maß eintragen. Zuerst ${f('controller-deck')} drucken: Die Platte muss ohne Kraft und ohne Klappern ins Rohr gleiten. Passt es nicht, das Spiel ändern und die Dateien neu laden.`),
-      T('Then print the rest. The files already lie the right way up. 0.2 mm layers, 3 walls, 25 % infill, unless a part says otherwise.', 'Dann den Rest drucken. Die Dateien liegen schon richtig herum. 0,2 mm Schichthöhe, 3 Wandlinien, 25 % Füllung, wenn beim Teil nichts anderes steht.')] },
-    { title: T('Prepare the body tube', 'Rumpfrohr vorbereiten'), text: [s.printTube
-      ? T(`Glue ${f('tube-1')}, ${f('tube-2')} and ${f('tube-3')} together with the two couplers. All holes are already there.`, `${f('tube-1')}, ${f('tube-2')} und ${f('tube-3')} mit den zwei Verbindern verkleben. Alle Löcher sind schon drin.`)
-      : T('Print drill-template.svg at 100 %, wrap it around the tube and drill. Cut the four openings for the arms and the battery door.', 'drill-template.svg in 100 % drucken, um das Rohr wickeln und bohren. Die vier Öffnungen für die Ausleger und die Akkuklappe ausschneiden.'),
-      ...(s.printTube ? [] : [T('The template is larger than A4. Print it on several sheets, or measure: distance from the bottom of the tube, and around the tube from a vertical line (propeller 1).', 'Die Schablone ist größer als A4. Auf mehrere Blätter drucken, oder abmessen: Abstand von der Unterkante des Rohrs und auf dem Umfang ab einer senkrechten Linie (Propeller 1).'),
-        ...[...drill].sort((a, b) => a.z - b.z).map(d => { const at = d.angles.map(a => Math.round((a / 360) * Math.PI * s.tube)).join(', '); return T(`${Math.round(d.z - 150)} mm: ${d.what.en}, holes of ${d.size} mm at ${at} mm.`, `${Math.round(d.z - 150)} mm: ${d.what.de}, Löcher mit ${String(d.size).replace('.', ',')} mm bei ${at} mm.`) }),
-        T(`181 mm: arms, four openings of 10.6 x 10.6 mm at ${[0, 1, 2, 3].map(i => Math.round((i * Math.PI * s.tube) / 4)).join(', ')} mm.`, `181 mm: Ausleger, vier Öffnungen mit 10,6 x 10,6 mm bei ${[0, 1, 2, 3].map(i => Math.round((i * Math.PI * s.tube) / 4)).join(', ')} mm.`)])] },
-    ...(s.antenna ? [{ title: T('Antennas on the tube', 'Antennen auf dem Rohr'), text: [
-      T(`Only on cardboard or glass fibre: carbon and metallic paint block the radio. Print antennas.svg at 100 %, put it around the tube, 350 mm above the bottom, and stick the four strips of copper foil below it. One antenna runs along the tube, one around it.`, `Nur auf Pappe oder GFK: Carbon und Metalliclack schirmen den Funk ab. antennas.svg in 100 % drucken, 350 mm über der Unterkante um das Rohr legen und danach die vier Kupferstreifen aufkleben. Eine Antenne läuft am Rohr entlang, eine um das Rohr herum.`),
-      T('Lead a coax cable through each hole. Solder its core to one strip and its shield to the other. Plug both into the receiver.', 'Durch jedes Loch ein Koaxkabel führen. Die Seele an den einen Streifen löten, den Schirm an den anderen. Beide am Empfänger einstecken.'),
-      T(`Measure with an antenna analyser and shorten both ends evenly until the match is best at ${s.antenna === '868' ? 868 : 2442} MHz (SWR below 2). Never switch on the radio without antennas. More in docs/antenna.md.`, `Mit einem Antennenanalysator messen und beide Enden gleichmäßig kürzen, bis die Anpassung bei ${s.antenna === '868' ? 868 : 2442} MHz am besten ist (SWR unter 2). Den Funk nie ohne Antennen einschalten. Mehr in docs/antenna.md.`)] }] : []),
-    { title: T('Tail and motor mount', 'Heck und Motorhalterung'), text: [
-      T(`Glue ${f('tail')} on the tube, level with the holes. The leg brackets point between the arms.`, `${f('tail')} auf das Rohr kleben. Die Beinhalter zeigen zwischen die Ausleger.`),
-      T(`Glue ${f('motor-ring-low')} and ${f('motor-ring-high')} on ${f('motor-tube')}, slide it in and screw it down. Screw the aluminium disc on ${f('shield-ring')} and mount it above.`, `${f('motor-ring-low')} und ${f('motor-ring-high')} auf ${f('motor-tube')} kleben, einschieben und verschrauben. Die Aluscheibe auf ${f('shield-ring')} schrauben und darüber einbauen.`)] },
-    { title: T('Arms', 'Ausleger'), text: [
-      T(`Screw the motor controller below ${f('arm-hub')} with four spacers and slide both into the tube. Put ${f('arm-ring')} on from outside. Push the four carbon arms through ring, tube and hub and secure them with M3 x 20.`, `Den Motorregler mit vier Abstandsbolzen unter ${f('arm-hub')} schrauben und beides einschieben. ${f('arm-ring')} von außen aufsetzen. Die vier Carbonausleger durch Ring, Rohr und Nabe schieben und mit M3 x 20 sichern.`),
-      T(`Mount ${f('motor-plate')} and the motors. Do not mount propellers yet.`, `${f('motor-plate')} und Motoren montieren. Noch keine Propeller.`)] },
-    { title: T('Battery and flight controller', 'Akku und Flugregler'), text: [T(`Screw in ${f('battery-tray')}, then ${f('controller-deck')} with the flight controller on four spacers. Its arrow has to point along the arm of motor 3.`, `${f('battery-tray')} einschrauben, dann ${f('controller-deck')} mit dem Flugregler auf vier Abstandsbolzen. Sein Pfeil zeigt entlang des Auslegers von Motor 3.`), T('Its top side points to the nose.', 'Seine Oberseite zeigt zur Spitze.')] },
-    { title: T('Wiring', 'Verkabelung'), text: [
-      T('Motors seen from above: 1 right, 2 left, 3 front, 4 back. 1 and 2 turn anticlockwise, 3 and 4 clockwise.', 'Motoren von oben gesehen: 1 rechts, 2 links, 3 vorn, 4 hinten. 1 und 2 drehen gegen den Uhrzeigersinn, 3 und 4 im Uhrzeigersinn.'),
-      T('Flight controller and motor controller sit about 15 cm apart, the cable in the box is shorter. Extend it with 26 AWG wire. Compare the pin order of both boards first, it often differs.', 'Flugregler und Motorregler liegen etwa 15 cm auseinander, das beiliegende Kabel ist kürzer. Mit Kabel 26 AWG verlängern. Vorher die Belegung beider Platinen vergleichen, sie ist oft verschieden.'),
-      T('Outputs 1 to 4: motor controller. Output 9: igniter, leave it open. Output 10: parachute servo.', 'Ausgang 1 bis 4: Motorregler. Ausgang 9: Zünder, bleibt frei. Ausgang 10: Servo für den Fallschirm.'),
-      ...outputs.map((o, i) => T(`Output ${11 + i}: ${o.module.en}, ${o.output.en}.`, `Ausgang ${11 + i}: ${o.module.de}, ${o.output.de}.`)),
-      ...(p.rocket.stages === 2 ? [T('Output 15: igniter of the second pair, leave it open. Check that your flight controller has this output.', 'Ausgang 15: Zünder des zweiten Paars, bleibt frei. Prüfe, ob dein Flugregler diesen Ausgang hat.')] : []),
-      T('One serial port each for GPS, range sensor, ESP32, receiver and the payload boards. See docs/live-data.md for the ESP32.', 'Je ein serieller Anschluss für GPS, Abstandssensor, ESP32, Empfänger und die Nutzlastplatinen. Zum ESP32 siehe docs/live-data.md.')] },
-    ...(sensors.length ? [{ title: T('Sensor board', 'Sensorplatine'), text: [
-      T('Hold BOOT on the QT Py while you plug it into the computer. A drive called RPI-RP2 appears. Drag sensor-board-qtpy.uf2 onto it (sensor-board-pico.uf2 for a Raspberry Pi Pico). That is all, there is nothing to program.', 'BOOT auf dem QT Py gedrückt halten und ihn an den Rechner stecken. Ein Laufwerk namens RPI-RP2 erscheint. sensor-board-qtpy.uf2 darauf ziehen (sensor-board-pico.uf2 für einen Raspberry Pi Pico). Das ist alles, programmieren musst du nichts.'),
-      ...(sensors.some(x => !(x.driver in SOLDERED)) ? [T(`Connect these with the plug cables, one after the other, in any order: ${sensors.filter(x => !(x.driver in SOLDERED)).map(x => x.name).join(', ')}.`, `Diese mit den Steckkabeln verbinden, einen an den anderen, Reihenfolge egal: ${sensors.filter(x => !(x.driver in SOLDERED)).map(x => x.name).join(', ')}.`)] : []),
-      ...sensors.filter(x => x.driver in SOLDERED).map(x => T(`Solder ${x.name} to the QT Py: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`, `${x.name} an den QT Py löten: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`)),
-      T('Test it on the desk before you mount it: "hoplab sensors" shows all values over USB.', 'Vor dem Einbau am Schreibtisch testen: „hoplab sensors“ zeigt alle Werte über USB.'),
-      T('To the payload port of the flight controller: TX to RX, RX to TX, GND to GND, 5V to 5V. This port needs SERIALn_PROTOCOL 28 (scripting) in ArduPilot.', 'An den Nutzlastanschluss des Flugreglers: TX an RX, RX an TX, GND an GND, 5V an 5V. Der Anschluss braucht in ArduPilot SERIALn_PROTOCOL 28 (Scripting).')] }] : []),
-    { title: T('Parachute', 'Fallschirm'), text: [
-      T(`Screw the servo on ${f('servo-deck')} and mount it. Then spring, ${f('piston')} and the folded parachute.`, `Servo auf ${f('servo-deck')} schrauben und einbauen. Darauf Feder, ${f('piston')} und der gefaltete Fallschirm.`),
-      T(`Tie the cord to ${f('bay-floor')}, lead it down past the parachute and hook it on the servo. When the servo turns, the spring pushes everything out. Tie body, bay and parachute together with the shock cord. Test it 20 times on the ground.`, `Die Schnur an ${f('bay-floor')} knoten, am Fallschirm vorbei nach unten führen und am Servo einhängen. Dreht das Servo, wirft die Feder alles aus. Rumpf, Fach und Fallschirm mit der Fangleine verbinden. 20 Mal am Boden testen.`)] },
-    { title: T('Payload and nose', 'Nutzlast und Spitze'), text: [
-      ...(has('module-plate') ? [T('Stack the modules on three threaded rods, with a plate below each and the spacers in between, in the order shown in Build.', 'Die Module auf drei Gewindestangen stapeln, unter jedem eine Platte, dazwischen die Abstandshalter, in der Reihenfolge aus Bauen.')] : []),
-      ...(has('camera-ring') ? [T(`Glue the mirror into ${f('mirror-hood')} and the clear sheet into ${f('camera-hood')}, then both hoods over the openings of ${f('camera-ring')}. Put the cameras back to back into ${f('camera-tray')}, lenses outwards, and set it into the ring. Check both pictures before you go on. The one from the mirror is reversed, flip it on the computer.`, `Den Spiegel in ${f('mirror-hood')} und die klare Scheibe in ${f('camera-hood')} kleben, dann beide Hauben über die Öffnungen von ${f('camera-ring')}. Die Kameras Rücken an Rücken in ${f('camera-tray')} stellen, Linsen nach außen, und in den Ring setzen. Beide Bilder prüfen, bevor es weitergeht. Das Bild aus dem Spiegel ist seitenverkehrt, am Rechner spiegeln.`), T('Screw the ring between bay and nose.', 'Den Ring zwischen Fach und Spitze schrauben.')] : []),
-      ...(has('bay-frame') ? [T(`Cut the clear film, roll it up and put it into ${f('bay-frame')} from above. It springs outwards against the struts. Turn it until the gap is behind a strut. Floor and nose hold it, no glue is needed.`, `Die klare Folie zuschneiden, einrollen und von oben in ${f('bay-frame')} stecken. Sie drückt von selbst nach außen an die Streben. So drehen, dass der Spalt hinter einer Strebe liegt. Boden und Spitze halten sie, Kleber ist nicht nötig.`)] : []),
-      T(`Screw ${f(has('bay-frame') ? 'bay-frame' : 'bay')} on the floor. Press the GPS into ${f('gps-plate')} and screw nose, bay and plate together.`, `${f(has('bay-frame') ? 'bay-frame' : 'bay')} auf den Boden schrauben. GPS in ${f('gps-plate')} drücken und Spitze, Fach und Platte zusammenschrauben.`)] },
-    { title: T('Legs', 'Beine'), text: [
-      T(`Glue a ${f('strut-end')} on each open end of the struts. ${has('damper') ? `Glue the upper struts into ${f('damper')} and ${f('damper-piston')}, with ${f('damper-spacer')} and a spring in between and ${f('damper-cap')} at the end.` : ''}`, `Auf jedes offene Strebenende ein ${f('strut-end')} kleben. ${has('damper') ? `Die oberen Streben in ${f('damper')} und ${f('damper-piston')} kleben, dazwischen ${f('damper-spacer')} und die Feder, am Ende ${f('damper-cap')}.` : ''}`),
-      T(`Screw struts and feet together and clamp ${f('sensor-holder')} on a lower strut, 100 mm above the ground.`, `Streben und Füße verschrauben und ${f('sensor-holder')} an eine untere Strebe klemmen, 100 mm über dem Boden.`)] },
-    { title: T('Weigh and compare', 'Wiegen und vergleichen'), text: [T('Weigh the finished rocket and find the point where it balances. Compare both with Build. Enter the weighed mass of the modules there and run Check again.', 'Die fertige Rakete wiegen und den Punkt suchen, an dem sie im Gleichgewicht liegt. Beides mit Bauen vergleichen. Dort die gewogene Masse der Module eintragen und Prüfen noch einmal laufen lassen.')] },
-    { title: T('Test step by step', 'Schritt für Schritt testen'), text: [
-      T('Without propellers: check motor directions, sensors, parachute and the stop switch. Then with propellers on a test bench, then hovering on a tether.', 'Ohne Propeller: Drehrichtungen, Sensoren, Fallschirm und Notstopp prüfen. Dann mit Propellern auf dem Prüfstand, dann schweben an der Leine.'),
-      T('Do not connect an igniter. HopLab does not allow launches with a solid motor on real hardware yet.', 'Keinen Zünder anschließen. HopLab erlaubt Starts mit Feststoffmotor auf echter Hardware noch nicht.')] },
-  ]
+/** Everything the building guide needs to know about this project */
+export function guideOf(p: Project, kit: Kit, rocket: Rocket, s: Settings, d: Design, modules: { part: HopPart; name: string }[]): { guide: Guide; payload: Payload; twoPairs: boolean } {
+  const same = (t: string): Text => ({ en: t, de: t }), sensors = modules.filter(m => m.part.driver).map(m => ({ name: m.name, driver: m.part.driver! })), twoPairs = p.rocket.stages === 2
+  // Outputs are numbered through the payload like in wiring.Compile, four at most. The cameras come last
+  const xiao: Record<string, string> = kit.camera?.id === 'camera-xiao-sense' ? { video: 'D0', shutter: 'D1' } : {}
+  const outputs: Output[] = modules.flatMap(m => m.part.outputs.map(o => ({ module: same(m.name), output: o.name })))
+    .concat(kit.camera?.outputs.map(o => ({ module: T('Both cameras', 'Beide Kameras'), output: o.name, pin: xiao[o.id] })) ?? []).slice(0, 4)
+  const plugged = sensors.filter(x => !(x.driver in SOLDERED)), names = plugged.map(x => x.name).join(', ')
+  const soldered = [...(plugged.length ? [T(`Connect these with the plug cables, one after the other, in any order: ${names}.`, `Diese mit den Steckkabeln verbinden, einen an den anderen, Reihenfolge egal: ${names}.`)] : []),
+    ...sensors.filter(x => x.driver in SOLDERED).map(x => T(`Solder ${x.name} to the QT Py: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`, `${x.name} an den QT Py löten: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`))]
+  const payload: Payload = { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera }
+  const stacked = modules.filter(m => m.part.height > 0 && !m.part.model && m.part.category !== 'satellite').map(m => same(m.name))
+  return { payload, twoPairs, guide: guide({ rocket, settings: s, printed: d.parts, armRadius: d.armRadius, door: d.door, drill: d.drill, payload, modules: stacked, soldered, twoPairs, ownModels: modules.filter(m => m.part.model).map(m => same(m.name)) }) }
 }
 
 /** Drill template to wrap around the tube, 1:1. The bottom edge is the bottom of the tube. */
@@ -174,7 +139,7 @@ export function antennas(s: Settings) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W + 12).toFixed(2)}mm" height="${H + 12}mm" viewBox="-6 -6 ${(W + 12).toFixed(2)} ${H + 12}" font-family="sans-serif">${o.join('')}</svg>`
 }
 
-export function template(s: Settings, drill: Hole[]) {
+export function template(s: Settings, drill: Hole[], door: Door) {
   const W = Math.PI * s.tube, H = 540, x = (a: number) => ((((a % 360) + 360) % 360) / 360) * W, y = (z: number) => 690 - z, o: string[] = []
   const text = (px: number, py: number, t: string, size = 3) => o.push(`<text x="${px.toFixed(2)}" y="${py.toFixed(2)}" font-size="${size}">${t}</text>`)
   o.push(`<rect x="0" y="0" width="${W.toFixed(2)}" height="${H}"/>`)
@@ -184,7 +149,8 @@ export function template(s: Settings, drill: Hole[]) {
   }
   for (const a of [0, 90, 180, 270]) for (const off of a ? [0] : [0, W]) o.push(`<rect x="${(x(a) + off - 5.3).toFixed(2)}" y="${y(331) - 5.3}" width="10.6" height="10.6"/>`)
   text(x(90) + 7, y(331) + 1, 'arms, cut out')
-  o.push(`<rect x="${(x(195) - 20).toFixed(2)}" y="${y(465)}" width="40" height="80"/>`); text(x(195) - 16, y(425), 'battery door')
+  const arc = (Math.asin(door.width / s.tube) * s.tube) // the opening is as wide as the battery, measured along the tube
+  o.push(`<rect x="${(x(195) - arc / 2).toFixed(2)}" y="${y(door.to).toFixed(2)}" width="${arc.toFixed(2)}" height="${(door.to - door.from).toFixed(2)}"/>`); text(x(195) - 16, y((door.from + door.to) / 2), 'battery door')
   text(4, H - 3, 'HopLab drill template, print at 100 %. This edge: bottom of the tube. Width = circumference.')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W + 12).toFixed(2)}mm" height="${H + 12}mm" viewBox="-6 -6 ${(W + 12).toFixed(2)} ${H + 12}" font-family="sans-serif"><g fill="none" stroke="#000" stroke-width=".25">${o.filter(t => !t.startsWith('<text')).join('')}</g>${o.filter(t => t.startsWith('<text')).join('')}</svg>`
 }

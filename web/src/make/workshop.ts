@@ -6,12 +6,14 @@ import wasmUrl from 'manifold-3d/manifold.wasm?url'
 import type { Info, Project } from '../api'
 import { kitOf } from '../project'
 import { defaults, type Printed, type Rocket, type Rod, type Settings } from './cad'
-import { rocketOf, type Hole } from './plan'
+import { rocketOf, type Door, type Hole } from './plan'
 import type { Shape } from './Preview'
 
 export type Part = Omit<Printed, 'solid'>
-export type Made = { grams: number; size: number[]; shape: Shape; file: Uint8Array }
-export type Design = { parts: Part[]; rods: Rod[]; drill: Hole[] }
+/** shift: from the place in the rocket (after spin and turn) to the print bed */
+export type Made = { grams: number; size: number[]; shape: Shape; shift: number[]; file: Uint8Array }
+/** body: the drilled tube, for pictures */
+export type Design = { parts: Part[]; rods: Rod[]; drill: Hole[]; armRadius: number; door: Door; body: Shape }
 export type Job = { key: string; design?: Design; made: (Made | undefined)[]; done: number; failed?: string }
 export type Ask = { do: 'design'; engine: WebAssembly.Module; rocket: Rocket; settings: Settings } | { do: 'build'; part: number } | { do: 'pack'; files: Record<string, Uint8Array> }
 export type Answer = { is: 'designed'; design: Design } | { is: 'built'; part: number; made: Made } | { is: 'packed'; zip: Uint8Array<ArrayBuffer> } | { is: 'failed'; why: string }

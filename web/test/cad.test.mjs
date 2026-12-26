@@ -27,7 +27,7 @@ let bad = 0
 const fail = (...a) => { bad++; console.log('  FAIL', ...a) }
 for (const [name, change] of Object.entries(cases)) {
   const c = { ...base, ...change }, s = { ...defaults, ...c.settings }
-  const { parts, rods, drill, armRadius } = design(wasm, { ...c, offsets: offsets(c.n, c.motor.diameter, c.stages) }, s)
+  const { parts, rods, drill, armRadius, door, body } = design(wasm, { ...c, offsets: offsets(c.n, c.motor.diameter, c.stages) }, s)
   let grams = 0
   const placed = []
   for (const p of parts) {
@@ -43,7 +43,7 @@ for (const [name, change] of Object.entries(cases)) {
     if (!p.apart && p.others.length + 1 !== p.count) fail(p.id, 'count')
   }
   const tube = wasm.Manifold.cylinder(540, s.tube / 2, s.tube / 2, 96).subtract(wasm.Manifold.cylinder(540, s.tube / 2 - s.wall, s.tube / 2 - s.wall, 96)).translate(0, 0, 150)
-  const pack = wasm.Manifold.cube([c.battery.width, c.battery.depth, c.battery.height], true).translate(0, 0, 415)
+  const pack = wasm.Manifold.cube([c.battery.width, c.battery.depth, c.battery.height], true).rotate(0, 0, 15).translate(0, 0, 415)
   const motors = offsets(c.n, c.motor.diameter, c.stages).map(([x, y]) => wasm.Manifold.cylinder(c.motor.length, c.motor.diameter / 2, c.motor.diameter / 2, 48).translate(x, y, 147))
   placed.push(['battery', pack], ...motors.map(m => ['motor', m]))
   for (const a of [0, 90, 180, 270]) placed.push(['arm', wasm.Manifold.cube([armRadius - 26, 10, 10]).translate(12, -5, 326).rotate(0, 0, a)])
@@ -56,6 +56,10 @@ for (const [name, change] of Object.entries(cases)) {
   }
   if (c.camera) for (const a of [45, 225]) { const { width: w, height: h, depth: d } = c.camera, x = Math.sqrt((s.tube / 2 - 1.8) ** 2 - (w / 2 + 0.3) ** 2); placed.push(['camera at ' + a, wasm.Manifold.cube([d, w, h]).translate(x - d, -w / 2, 790 + (c.tallBay ? 40 : 0) + 0.3).rotate(0, 0, a)]) }
   if (!s.printTube) placed.push(['tube', drill.reduce((t, d) => d.angles.reduce((u, a) => u.subtract(wasm.Manifold.cylinder(60, d.size / 2, d.size / 2, 24).rotate(0, 90, 0).translate(0, 0, d.z).rotate(0, 0, a)), t), tube).subtract(wasm.Manifold.union([0, 90].map(a => wasm.Manifold.cube([200, 10.6, 10.6], true).translate(0, 0, 331).rotate(0, 0, a))))])
+  // The battery goes in and out through the door, past everything else that is mounted
+  for (let out = 5; out < 80; out += 5) { const moving = pack.translate(out * Math.cos((195 * Math.PI) / 180), out * Math.sin((195 * Math.PI) / 180), 0)
+    for (const [id, o] of [...placed.filter(p => !['battery', 'battery-door'].includes(p[0]) && !p[0].startsWith('tube')), ['tube', body()]]) { const v = moving.intersect(o).volume(); if (v > 0.5) { fail('battery hits', id, 'on its way out,', v.toFixed(1), 'mm³'); out = 80; break } } }
+  if (door.to - door.from < 60) fail('door', door)
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
     const v = placed[i][1].intersect(placed[j][1]).volume()
     if (v > 0.5) fail(placed[i][0], 'and', placed[j][0], 'overlap by', v.toFixed(1), 'mm³')

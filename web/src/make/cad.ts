@@ -131,15 +131,20 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   // Electronics and battery
   add('controller-deck', 'Flight controller deck', 'Platte für den Flugregler', deck(471, M.union([square(30.5, 1.6), cyl(12, 0, 1000), cables(), light(2, 24, 6)]), { en: 'flight controller deck', de: 'Platte Flugregler' }))
   const b = r.battery, bz = 415 - b.height / 2 - 2, w = b.width / 2 + 0.8, d = b.depth / 2 + 0.8
-  const grip = M.union([box(w, w + 1.4, -d * 0.6, d * 0.6, bz, bz + 28), box(-w - 1.4, -w, -d * 0.6, d * 0.6, bz, bz + 28), box(-w * 0.6, w * 0.6, d, d + 1.4, bz, bz + 28), box(-w * 0.6, w * 0.6, -d - 1.4, -d, bz, bz + 28)]).intersect(cyl(rin, bz, bz + 60))
+  // The battery slides in through a door in the tube, 195 degrees from arm 1. So the tray is turned by 15 degrees and has neither grip nor rim on that side
+  const door = box(20, 60, -d - 2.7, d + 2.7, bz + 2, Math.min(471, bz + b.height + 6)).rotate(0, 0, 195), lead = box(-8.7, 8.7, d + 1.7, d + 11.3, 0, 1000).add(cyl(5, 0, 1000, 0, -d - 6.7, 5, 32)) // for the XT60 plug and for thin cables
+  const grip = M.union([box(w, w + 1.4, -d * 0.6, d * 0.6, bz, bz + 28), box(-w * 0.6, w * 0.6, d, d + 1.4, bz, bz + 28), box(-w * 0.6, w * 0.6, -d - 1.4, -d, bz, bz + 28)]).intersect(cyl(rin, bz, bz + 60))
   const strap = M.union([box(-w - 5.6, -w - 2.2, -9, 9, 0, 1000), box(w + 2.2, w + 5.6, -9, 9, 0, 1000)]).intersect(cyl(rin - 1.5, 0, 1000))
-  add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000)]), { en: 'battery tray', de: 'Akkuhalter' }).add(grip.subtract(radial(1.3, bz + 5))).subtract(box(-w, w, -d, d, bz + 2, bz + 200)))
+  add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000), lead]).rotate(0, 0, 15), { en: 'battery tray', de: 'Akkuhalter' }).add(grip.rotate(0, 0, 15).subtract(radial(1.3, bz + 5))).subtract(box(-w - 40, w, -d, d, bz + 2, bz + 200).rotate(0, 0, 15)))
+  const lid = door.boundingBox(), over = box(20, 60, -d - 6.7, d + 6.7, lid.min[2] - 4, Math.min(478, lid.max[2] + 4)).rotate(0, 0, 195)
+  add('battery-door', 'Battery door', 'Akkuklappe', ring(ro + g + 1, ro + g, 300, 500).intersect(over), { spin: -195, turn: [0, 0, 0], note: { en: 'Covers the opening from outside. Hold it with tape on one side and a strip of hook and loop on the other.', de: 'Deckt die Öffnung von außen ab. Auf einer Seite mit Klebeband, auf der anderen mit Klettband befestigen.' } })
 
   // Propeller arms: square carbon tubes through the body, held by the hub inside and the ring outside
   const rm = ro + r.propeller / 2 + 8.5, AZ = 331, h = (ARM + 0.4) / 2
   const passage = (m: number) => four(box(12, 200, -m, m, AZ - m, AZ + m))
+  const WIRE = 3.2 // half the channel for the three wires of a motor, they run inside the arm
   const sleeve = h + 2, posts = [25, 115, 295] // clear of arms and leg brackets
-  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(square(30.5, 1.6)).subtract(four(cyl(1.6, 0, 1000, 24, 0, 1.6, 24))).subtract(radial(1.3, AZ - 2, posts)),
+  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(four(box(5, 14, -WIRE, WIRE, AZ - WIRE, AZ + WIRE))).subtract(square(30.5, 1.6)).subtract(four(cyl(1.6, 0, 1000, 24, 0, 1.6, 24))).subtract(radial(1.3, AZ - 2, posts)),
     { note: { en: 'Print with 5 walls and 50 % infill. The motor controller hangs below it on four spacers.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken. Der Motorregler hängt mit vier Abstandshaltern darunter.' } })
   drill.push({ z: AZ - 2, angles: posts, size: 3.2, what: { en: 'arm hub', de: 'Auslegernabe' } })
   const lug = (z0: number, z1: number, hole: number, side: number) => {
@@ -149,7 +154,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const collar = (a: number, c: number, t: number) => ring(ro + g + t, ro + g, a, c)
   add('arm-ring', 'Arm ring with leg brackets', 'Auslegerring mit Beinhaltern', collar(316, 342, 2).add(four(lug(317, 331, 325, 1), 45).subtract(cyl(ro + g, 300, 400))).subtract(passage(h)), { note: { en: 'Print with 5 walls and 50 % infill.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken.' } })
   const e = rm - 13, slot = M.union([45, 135, 225, 315].map(a => M.hull([cyl(1.65, 0, 1000, 6.4, 0, 1.65, 24), cyl(1.65, 0, 1000, 11.4, 0, 1.65, 24)]).rotate(0, 0, a))).translate(rm, 0, 0)
-  add('motor-plate', 'Motor plate', 'Motorplatte', M.union([box(e - 22, e + 1, -sleeve, sleeve, AZ - sleeve, AZ + sleeve), M.hull([cyl(14.5, AZ + sleeve - 4, AZ + sleeve, rm), box(e - 8, e, -sleeve, sleeve, AZ + sleeve - 4, AZ + sleeve)])]).subtract(box(e - 40, e, -h, h, AZ - h, AZ + h)).subtract(slot).subtract(cyl(4.6, 0, 1000, rm, 0, 4.6, 32)).subtract(cyl(1.6, 0, 1000, e - 13, 0, 1.6, 24)),
+  add('motor-plate', 'Motor plate', 'Motorplatte', M.union([box(e - 22, e + 1, -sleeve, sleeve, AZ - sleeve, AZ + sleeve), M.hull([cyl(14.5, AZ + sleeve - 4, AZ + sleeve, rm), box(e - 8, e, -sleeve, sleeve, AZ + sleeve - 4, AZ + sleeve)])]).subtract(box(e - 40, e, -h, h, AZ - h, AZ + h)).subtract(box(e - 1, e + 3, -WIRE, WIRE, AZ - WIRE, AZ + WIRE)).subtract(slot).subtract(cyl(4.6, 0, 1000, rm, 0, 4.6, 32)).subtract(cyl(1.6, 0, 1000, e - 13, 0, 1.6, 24)),
     { count: 4, turn: FLIP, others: quarter, note: { en: 'The slots fit motors with 12 x 12 to 16 x 16 mm hole spacing.', de: 'Die Schlitze passen für Motoren mit 12 x 12 bis 16 x 16 mm Lochabstand.' } })
 
   // Solid motor mount: tube with a stop at the top, two centring rings, a carrier for the heat shield
@@ -181,7 +186,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const upper = Math.hypot(foot.r - px, 325 - foot.z), lower = Math.hypot(foot.r - px, 170 - foot.z), damped = r.legs.damping > 10
   const end = M.union([box(0, 24, -END / 2, END / 2, -END / 2, END / 2), along(END / 2, -END / 2, END / 2, 0, 0).rotate(0, 0, 90)]).subtract(along(ROD / 2 + 0.1, 8, 40, 0, 0)).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90))
   add('strut-end', 'Strut end', 'Strebenende', end, { count: 16, apart: true, note: { en: 'Glue the carbon rod in with epoxy, 16 mm deep.', de: 'Das Carbonrohr 16 mm tief mit Epoxid einkleben.' } })
-  add('foot', 'Foot', 'Fuß', M.union([cyl(15, 0, 2.4), box(-5, 5, -2 * SIDE - 1.9, -2 * SIDE + 0.5, 0, 14.5), box(-5, 5, 2 * SIDE - 0.5, 2 * SIDE + 1.9, 0, 14.5)]).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(0, 0, 10)).translate(foot.r, 0, -lift).rotate(0, 0, 45),
+  add('foot', 'Foot', 'Fuß', M.union([cyl(15, 0, 2.4), box(-5, 5, -2 * SIDE - 2.5, -2 * SIDE - 0.1, 0, 14.5), box(-5, 5, 2 * SIDE + 0.1, 2 * SIDE + 2.5, 0, 14.5)]).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(0, 0, 10)).translate(foot.r, 0, -lift).rotate(0, 0, 45),
     { count: 4, others: quarter, note: { en: 'Glue a rubber disc underneath.', de: 'Unten eine Gummischeibe aufkleben.' } })
   const rod: Rod[] = [
     { name: { en: 'Propeller arm, square carbon tube 10 x 10 x 1 mm', de: 'Ausleger, Vierkantrohr Carbon 10 x 10 x 1 mm' }, count: 4, length: e - 12 },
@@ -206,13 +211,15 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   for (const p of parts) if (p.id === 'tail' || p.id === 'arm-ring') p.solid = p.solid.subtract(screws)
 
   // Body tube as three pieces with couplers, for teams that cannot get a tube
-  const tubeHoles = () => M.union([...drill.map(o => radial(o.size / 2, o.z, o.angles)), passage(ARM / 2 + 0.3), box(20, 60, -20, 20, 385, 465).rotate(0, 0, 195)])
+  drill.push({ z: 275, angles: [45], size: 6, what: { en: 'cable of the range sensor', de: 'Kabel des Abstandssensors' } })
+  const tubeHoles = () => M.union([...drill.map(o => radial(o.size / 2, o.z, o.angles)), passage(ARM / 2 + 0.3), door])
+  const body = () => ring(ro, ri, 150, 690).subtract(tubeHoles())
   if (s.printTube) {
-    const body = ring(ro, ri, 150, 690).subtract(tubeHoles()), at = [150, 290, 500, 690]
-    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, body.intersect(cyl(ro + 5, at[i], at[i + 1])), { note: { en: 'Heavier than cardboard. Glue the pieces with the couplers.', de: 'Schwerer als Pappe. Die Stücke mit den Verbindern verkleben.' } })
-    add('coupler', 'Tube coupler', 'Rohrverbinder', ring(rin, rin - 1.2, 278, 302).subtract(box(20, 60, -20, 20, 385, 465).rotate(0, 0, 195)), { count: 2, others: [[0, 0, 210]] })
+    const whole = body(), at = [150, 290, 500, 690]
+    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])), { note: { en: 'Heavier than cardboard. Glue the pieces with the couplers.', de: 'Schwerer als Pappe. Die Stücke mit den Verbindern verkleben.' } })
+    add('coupler', 'Tube coupler', 'Rohrverbinder', ring(rin, rin - 1.2, 278, 302), { count: 2, others: [[0, 0, 210]] })
   }
-  return { parts, rods: rod.map(x => ({ ...x, length: Math.round(x.length) })), drill, armRadius: rm }
+  return { parts, rods: rod.map(x => ({ ...x, length: Math.round(x.length) })), drill, armRadius: rm, door: { from: lid.min[2], to: lid.max[2], width: 2 * d + 5.4 }, body }
 }
 
 /** Turned for printing, on the bed, centred. */

@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Wiring plan for the flight controller of the shopping list (H743, firmware MatekH743) and its settings.
+// Names of pads as printed on the boards, read from photos and manuals of the makers in December 2026. Nobody has built it yet.
+import type { Text } from '../api'
+
+const T = (en: string, de: string): Text => ({ en, de })
+export type Colour = 'plus' | 'minus' | 'battery' | 'to' | 'from' | 'bus' | 'signal'
+export const COLOURS: Record<Colour, { hex: string; name: Text }> = {
+  battery: { hex: '#b3140f', name: T('battery voltage, 14.8 V', 'Akkuspannung, 14,8 V') }, plus: { hex: '#fe3a04', name: T('5 V', '5 V') }, minus: { hex: '#15191b', name: T('ground (GND, G, -)', 'Masse (GND, G, -)') },
+  to: { hex: '#1f6fb2', name: T('data to the flight controller', 'Daten zum Flugregler') }, from: { hex: '#1d7a3e', name: T('data from the flight controller', 'Daten vom Flugregler') },
+  bus: { hex: '#7a3fa0', name: T('compass (I2C)', 'Kompass (I2C)') }, signal: { hex: '#a86400', name: T('switching and motor signals', 'Schalt- und Motorsignale') },
+}
+/** One wire: pin of the device, pad of the flight controller */
+export type Wire = { pin: string; pad: string; colour: Colour }
+export type Device = { id: string; name: Text; side: 'left' | 'right'; wires: Wire[]; note?: Text; plug?: boolean } // plug: comes apart when the parachute pushes the bay off
+export type Output = { module: Text; output: Text; pin?: string }
+
+/** Where the outputs of the program go on this board. It has 13, so 14 and 15 move to free pads. */
+export const PADS: Record<number, { pad: string; channel: number }> = { 9: { pad: 'S9', channel: 9 }, 10: { pad: 'S10', channel: 10 }, 11: { pad: 'S11', channel: 11 }, 12: { pad: 'S12', channel: 12 }, 13: { pad: 'LED', channel: 13 }, 14: { pad: 'S7', channel: 7 }, 15: { pad: 'S8', channel: 8 } }
+
+export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean }
+
+export function devices(p: Payload): Device[] {
+  const power: Wire[] = [{ pin: '5V', pad: '5V', colour: 'plus' }, { pin: 'GND', pad: 'G', colour: 'minus' }]
+  const out: Device[] = [
+    { id: 'gps', side: 'left', plug: true, name: T('GPS with compass, HGLRC M100 Pro', 'GPS mit Kompass, HGLRC M100 Pro'), wires: [{ pin: 'V (5V)', pad: '5V', colour: 'plus' }, { pin: 'G (GND)', pad: 'G', colour: 'minus' }, { pin: 'T (TX)', pad: 'RX2', colour: 'to' }, { pin: 'R (RX)', pad: 'TX2', colour: 'from' }, { pin: 'C (SCL)', pad: 'CL1', colour: 'bus' }, { pin: 'D (SDA)', pad: 'DA1', colour: 'bus' }] },
+    { id: 'receiver', side: 'left', name: T('Radio receiver, Radiomaster XR3 Nano', 'Funkempfänger, Radiomaster XR3 Nano'), wires: [...power, { pin: 'TX', pad: 'RX6', colour: 'to' }, { pin: 'RX', pad: 'TX6', colour: 'from' }] },
+    { id: 'esp32', side: 'left', name: T('Live data, Seeed XIAO ESP32S3', 'Livedaten, Seeed XIAO ESP32S3'), note: T('In DroneBridge: UART TX = 5, RX = 6', 'In DroneBridge: UART TX = 5, RX = 6'), wires: [...power, { pin: 'D4 (GPIO5)', pad: 'RX1', colour: 'to' }, { pin: 'D5 (GPIO6)', pad: 'TX1', colour: 'from' }] },
+    { id: 'range', side: 'left', name: T('Range sensor, MicoAir MTF-01', 'Abstandssensor, MicoAir MTF-01'), wires: [...power, { pin: 'TX', pad: 'RX4', colour: 'to' }, { pin: 'RX', pad: 'TX4', colour: 'from' }] },
+    { id: 'esc', side: 'right', name: T('Motor controller, GEPRC Taker E55', 'Motorregler, GEPRC Taker E55'), note: T('8-pin plugs: + and - are swapped!', '8-polige Stecker: + und - sind vertauscht!'), wires: [{ pin: '+', pad: '+ (Vbat)', colour: 'battery' }, { pin: '-', pad: '- (G)', colour: 'minus' }, ...[1, 2, 3, 4].map(n => ({ pin: String(n), pad: `${n} (S${n})`, colour: 'signal' as const })), { pin: 'C', pad: 'C (Curr)', colour: 'signal' }, { pin: 'T', pad: 'R (RX8)', colour: 'to' }] },
+    { id: 'servo', side: 'right', name: T('Servo for the parachute', 'Servo für den Fallschirm'), wires: [{ pin: 'red', pad: '5V', colour: 'plus' }, { pin: 'brown', pad: 'G', colour: 'minus' }, { pin: 'orange', pad: 'S10', colour: 'signal' }] },
+  ]
+  if (p.sensors.length || p.serial) out.push({
+    id: 'payload', side: 'right', plug: true, name: p.sensors.length ? T('Sensor board, Adafruit QT Py RP2040', 'Sensorplatine, Adafruit QT Py RP2040') : { en: p.serial!, de: p.serial! },
+    note: p.sensors.length ? T('Sensors plug into it: ', 'Daran stecken: ') : undefined, wires: [...power, { pin: 'TX', pad: 'RX7', colour: 'to' }, { pin: 'RX', pad: 'TX7', colour: 'from' }],
+  })
+  // Everything switched: one device per module, in the order of the outputs
+  const by = new Map<string, Device>()
+  p.outputs.forEach((o, i) => {
+    const key = o.module.en
+    const d = by.get(key) ?? { id: 'switched-' + by.size, side: 'right' as const, plug: true, name: o.module, wires: [...power] }
+    d.wires.push({ pin: o.pin ? `${o.pin} (${o.output.en})` : o.output.en, pad: PADS[11 + i].pad, colour: 'signal' }); by.set(key, d)
+  })
+  out.push(...by.values())
+  if (p.cameras && !p.outputs.length) out.push({ id: 'cameras', side: 'right', plug: true, name: T('Both cameras', 'Beide Kameras'), wires: power })
+  return out
+}
+
+const WORDS: Record<string, string> = { red: 'rot', brown: 'braun', orange: 'orange', Shutter: 'Auslöser', Light: 'Licht', 'Switched output': 'Schaltausgang' }
+const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+/** The plan as a drawing. Every wire is a straight line from the device to a pad, so nothing crosses. */
+export function plan(p: Payload, twoPairs: boolean, L: (t: Text) => string, de: boolean): string {
+  const ROW = 22, HEAD = 40, GAP = 22, W = 1120, BOX = 270, FC0 = 430, FC1 = 690, all = devices(p), o: string[] = []
+  const txt = (x: number, y: number, t: string, a: { size?: number; bold?: boolean; end?: boolean; mid?: boolean; fill?: string } = {}) => o.push(`<text x="${x}" y="${y}" font-size="${a.size ?? 13}"${a.bold ? ' font-weight="700"' : ''}${a.end ? ' text-anchor="end"' : a.mid ? ' text-anchor="middle"' : ''} fill="${a.fill ?? '#15191b'}">${esc(t)}</text>`)
+  const word = (pin: string) => de ? pin.replace(/red|brown|orange|Shutter|Light|Switched output/, m => WORDS[m]) : pin
+  const top = 96, y = { left: top, right: top }, body: { d: Device; y: number; h: number }[] = []
+  for (const d of all) { const h = HEAD + (d.note ? 16 : 0) + d.wires.length * ROW + 6; body.push({ d, y: y[d.side], h }); y[d.side] += h + GAP }
+  // Pads that stay empty
+  const rows = [{ pad: 'S9', what: L(T('igniter: leave it open', 'Zünder: bleibt frei')) }, ...(twoPairs ? [{ pad: 'S8', what: L(T('second pair: leave it open', 'zweites Paar: bleibt frei')) }] : [])]
+  const free = y.right; y.right += rows.length * ROW + GAP
+  const bottom = Math.max(y.left, y.right), H = bottom + 262
+  txt(24, 36, L(T('Wiring plan', 'Verkabelungsplan')), { size: 24, bold: true })
+  txt(24, 58, L(T('Names of the pins as printed on the boards. Compare every one with your board before you solder: makers change them.', 'Namen der Anschlüsse wie auf den Platinen aufgedruckt. Vor dem Löten jeden mit deiner Platine vergleichen, Hersteller ändern sie.')), { fill: '#566065' })
+  o.push(`<rect x="${FC0}" y="${top}" width="${FC1 - FC0}" height="${bottom - top - GAP + 4}" fill="#15191b"/>`)
+  const mid = (FC0 + FC1) / 2
+  L(T('Flight controller', 'Flugregler')).split('\n').forEach(t => txt(mid, top + 24, t, { mid: true, bold: true, size: 15, fill: '#fff' }))
+  txt(mid, top + 42, 'OddityRC H743', { mid: true, fill: '#fff' }); txt(mid, top + 58, L(T('Firmware: MatekH743', 'Firmware: MatekH743')), { mid: true, size: 11.5, fill: '#cfd6d9' })
+  for (const { d, y: y0, h } of body) {
+    const left = d.side === 'left', x = left ? 24 : W - 24 - BOX, edge = left ? x + BOX : x, fc = left ? FC0 : FC1
+    o.push(`<rect x="${x}" y="${y0}" width="${BOX}" height="${h}" fill="#f0f2f3" stroke="#aeb6b9"/>`)
+    txt(x + 12, y0 + 22, L(d.name), { bold: true, size: 12.5 })
+    if (d.note) { const list = d.id === 'payload' ? p.sensors.map(s => s.name).join(', ') : ''; txt(x + 12, y0 + 39, (L(d.note) + list).slice(0, 48) + ((L(d.note) + list).length > 48 ? '...' : ''), { size: 11.5, bold: d.id === 'esc', fill: d.id === 'esc' ? '#b3140f' : '#566065' }) }
+    d.wires.forEach((w, i) => {
+      const wy = y0 + HEAD + (d.note ? 16 : 0) + i * ROW + 6, c = COLOURS[w.colour].hex
+      o.push(`<path d="M${edge} ${wy}H${fc}" stroke="${c}" stroke-width="${w.colour === 'battery' ? 4 : 2.5}"/><circle cx="${edge}" cy="${wy}" r="4" fill="${c}"/><circle cx="${fc}" cy="${wy}" r="4" fill="${c}" stroke="#fff"/>`)
+      txt(left ? edge - 12 : edge + 12, wy + 4.5, word(w.pin), { end: left })
+      txt(left ? fc + 12 : fc - 12, wy + 4.5, w.pad, { end: !left, bold: true, fill: '#fff' })
+    })
+    if (d.plug) { const px = (edge + fc) / 2, y1 = y0 + HEAD + (d.note ? 16 : 0) - 6, y2 = y0 + h - 4; o.push(`<rect x="${px - 7}" y="${y1}" width="14" height="${y2 - y1}" fill="#fff" stroke="#566065" stroke-dasharray="3 2"/>`); txt(px, y1 - 4, 'P', { mid: true, bold: true, size: 11.5, fill: '#566065' }) }
+  }
+  rows.forEach((r, i) => { const wy = free + i * ROW + 6; o.push(`<circle cx="${FC1}" cy="${wy}" r="4" fill="#fff" stroke="#15191b"/>`); txt(FC1 - 12, wy + 4.5, r.pad, { end: true, bold: true, fill: '#fff' }); txt(FC1 + 14, wy + 4.5, r.what, { fill: '#b3140f' }) })
+  // Power: battery, motor controller, motors
+  const py = bottom + 8, box = (x: number, w: number, h: number, a: string, b = '') => { o.push(`<rect x="${x}" y="${py + 28}" width="${w}" height="${h}" fill="#f0f2f3" stroke="#aeb6b9"/>`); txt(x + 12, py + 50, a, { bold: true, size: 12.5 }); if (b) txt(x + 12, py + 67, b, { size: 11.5, fill: '#566065' }) }
+  txt(24, py + 14, L(T('Power', 'Antrieb und Akku')), { bold: true, size: 15 })
+  box(24, 170, 84, L(T('Battery, 4 cells', 'Akku, 4 Zellen')), L(T('plug XT60', 'Stecker XT60')))
+  box(430, 200, 84, L(T('Motor controller', 'Motorregler')), L(T('large pads + and -', 'große Pads + und -')))
+  for (const [dy, c, s] of [[58, '#b3140f', '+'], [76, '#15191b', '-']] as const) { o.push(`<path d="M194 ${py + dy + 14}H430" stroke="${c}" stroke-width="5"/>`); txt(206, py + dy + 10, s, { bold: true }); txt(418, py + dy + 10, s, { bold: true, end: true }) }
+  txt(312, py + 52, L(T('12 AWG, as short as possible', '12 AWG, so kurz wie möglich')), { mid: true, size: 11.5, fill: '#566065' })
+  o.push(`<path d="M346 ${py + 72}V${py + 124}M366 ${py + 90}V${py + 124}" stroke="#566065" stroke-width="2"/><rect x="334" y="${py + 124}" width="44" height="26" fill="#fff" stroke="#566065"/>`)
+  txt(390, py + 134, L(T('Capacitor 1000 µF, 35 V, right at the pads', 'Kondensator 1000 µF, 35 V, direkt an den Pads')), { size: 11.5 }); txt(390, py + 149, L(T('Stripe = minus. Wrong way round it bursts.', 'Streifen = Minus. Falsch herum platzt er.')), { size: 11.5, fill: '#b3140f' })
+  const motors = [T('Motor 1, right, anticlockwise', 'Motor 1, rechts, gegen den Uhrzeigersinn'), T('Motor 2, left, anticlockwise', 'Motor 2, links, gegen den Uhrzeigersinn'), T('Motor 3, front, clockwise', 'Motor 3, vorn, im Uhrzeigersinn'), T('Motor 4, back, clockwise', 'Motor 4, hinten, im Uhrzeigersinn')]
+  motors.forEach((m, i) => { const my = py + 38 + i * 21; for (const k of [-3, 0, 3]) o.push(`<path d="M630 ${my + k}H700" stroke="#a86400" stroke-width="1.6"/>`); txt(618, my + 4, 'M' + (i + 1), { end: true, bold: true, size: 12 }); txt(712, my + 4, L(m), { size: 12.5 }) })
+  txt(712, py + 122, L(T('Three wires each, 20 AWG, any order. If one turns the wrong way:', 'Je drei Kabel, 20 AWG, Reihenfolge egal. Dreht einer falsch herum:')), { size: 11.5, fill: '#566065' }); txt(712, py + 137, L(T('swap two of its three wires. Seen from above.', 'zwei seiner drei Kabel tauschen. Von oben gesehen.')), { size: 11.5, fill: '#566065' })
+  // Legend
+  let lx = 24, ly = py + 186
+  for (const c of Object.values(COLOURS)) { const t = L(c.name), w = 34 + t.length * 6.3; if (lx + w > W - 24) { lx = 24; ly += 20 } o.push(`<path d="M${lx} ${ly - 4}h20" stroke="${c.hex}" stroke-width="4"/>`); txt(lx + 26, ly, t, { size: 11.5 }); lx += w + 14 }
+  txt(24, ly + 24, L(T('P = plug that comes apart when the parachute pushes the payload bay off. All 5 V together: 2 A at most.', 'P = Stecker, der sich trennt, wenn der Fallschirm das Nutzlastfach abwirft. Alles an 5 V zusammen: höchstens 2 A.')), { size: 11.5 })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Archivo Variable, Archivo, Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><g fill="none">${o.filter(t => t.startsWith('<path')).join('')}</g>${o.filter(t => !t.startsWith('<path')).join('')}</svg>`
+}
+
+/** Settings of ArduPilot that belong to this wiring, to load in Mission Planner or QGroundControl. */
+export function parameters(p: Payload, twoPairs: boolean): string {
+  const functions: [number, number][] = [[10, 95], ...p.outputs.map((_, i): [number, number] => [PADS[11 + i].channel, 96 + i])], used = new Set(functions.map(f => f[0]))
+  return `# HopLab: settings for the wiring plan. ArduPilot Copter, firmware MatekH743, on the H743 board of the shopping list.
+# Never tried on a real board. Read every line, check each device on its own, propellers off.
+# Pads: ${Object.entries(PADS).filter(([, v]) => used.has(v.channel)).map(([n, v]) => `output ${n} = ${v.pad}`).join(', ')}
+FRAME_CLASS,1
+FRAME_TYPE,0
+# Motors 1 to 4 on S1 to S4, DShot300
+SERVO1_FUNCTION,33
+SERVO2_FUNCTION,34
+SERVO3_FUNCTION,35
+SERVO4_FUNCTION,36
+MOT_PWM_TYPE,5
+# Igniter outputs stay off: HopLab does not launch real rockets with a solid motor yet
+SERVO9_FUNCTION,0
+${twoPairs ? 'SERVO8_FUNCTION,0\n' : ''}# Parachute and payload, switched by the program on board
+SCR_ENABLE,1
+${functions.map(([c, f]) => `SERVO${c}_FUNCTION,${f}\nSERVO${c}_MIN,1000\nSERVO${c}_TRIM,1000\nSERVO${c}_MAX,2000`).join('\n')}
+# UART7: payload board, read by the program
+SERIAL1_PROTOCOL,28
+SERIAL1_BAUD,115
+BRD_SER1_RTSCTS,0
+# UART1: ESP32, live data
+SERIAL2_PROTOCOL,2
+SERIAL2_BAUD,115
+# UART2: GPS
+SERIAL3_PROTOCOL,5
+SERIAL3_BAUD,115
+# UART8: telemetry of the motor controller
+SERIAL5_PROTOCOL,16
+SERIAL5_BAUD,115
+# UART4: range and flow sensor. It has to be set to "mav_apm" with MicoAssistant first.
+SERIAL6_PROTOCOL,1
+SERIAL6_BAUD,115
+FLOW_TYPE,5
+FLOW_ORIENT_YAW,-4500
+RNGFND1_TYPE,10
+RNGFND1_ORIENT,25
+RNGFND1_MIN,0.02
+RNGFND1_MAX,8
+# UART6: radio receiver (CRSF from ELRS)
+BRD_ALT_CONFIG,1
+SERIAL7_PROTOCOL,23
+SERIAL7_OPTIONS,0
+RC_OPTIONS,8224
+# Not in this file because they have to be measured: BATT_VOLT_MULT, BATT_AMP_PERVLT, compass and accelerometer calibration, AHRS_ORIENTATION
+`
+}

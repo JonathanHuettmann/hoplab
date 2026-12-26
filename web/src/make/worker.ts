@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Computes the printed parts beside the page, so that the page stays usable. Also packs the ZIP.
 import { zipSync } from 'fflate'
-import Module from 'manifold-3d'
+import Module, { type Manifold } from 'manifold-3d'
 import { design, forPrint, stl, type Printed } from './cad'
 import type { Ask, Answer } from './workshop'
 
@@ -9,13 +9,18 @@ const DENSITY = 1.27e-3 // PETG, g/mm³
 const say = (a: Answer, move: Transferable[] = []) => (self as unknown as { postMessage: (a: Answer, move: Transferable[]) => void }).postMessage(a, move)
 let parts: Printed[] = []
 
-function build(p: Printed) {
-  const o = forPrint(p), { min, max } = o.boundingBox(), size = max.map((v, i) => v - min[i]), mesh = o.getMesh(), n = mesh.numProp
+function shapeOf(o: Manifold) {
+  const { min, max } = o.boundingBox(), size = max.map((v, i) => v - min[i]), mesh = o.getMesh(), n = mesh.numProp
   const positions = new Float32Array(mesh.vertProperties.length / n * 3)
   for (let i = 0; i < positions.length / 3; i++) for (let k = 0; k < 3; k++) positions[3 * i + k] = mesh.vertProperties[i * n + k]
-  const index = new Uint32Array(mesh.triVerts), file = stl(o, p.id), grams = o.volume() * DENSITY
+  return { positions, index: new Uint32Array(mesh.triVerts), size }
+}
+
+function build(p: Printed) {
+  const o = forPrint(p), shape = shapeOf(o), file = stl(o, p.id), grams = o.volume() * DENSITY
   o.delete()
-  return { grams, size, shape: { positions, index, size }, file }
+  const { min, max } = p.solid.rotate(0, 0, p.spin ?? 0).rotate(p.turn).boundingBox()
+  return { grams, size: shape.size, shape, shift: [-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]], file }
 }
 
 self.onmessage = async ({ data }: MessageEvent<Ask>) => {
@@ -26,7 +31,7 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
       wasm.setup()
       const d = design(wasm, data.rocket, data.settings)
       parts = d.parts
-      say({ is: 'designed', design: { parts: parts.map(({ solid: _, ...p }) => p), rods: d.rods, drill: d.drill } })
+      say({ is: 'designed', design: { parts: parts.map(({ solid: _, ...p }) => p), rods: d.rods, drill: d.drill, armRadius: d.armRadius, door: d.door, body: shapeOf(d.body()) } })
     } else if (data.do === 'build') {
       const made = build(parts[data.part])
       say({ is: 'built', part: data.part, made }, [made.shape.positions.buffer, made.shape.index.buffer, made.file.buffer])
