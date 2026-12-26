@@ -39,7 +39,10 @@ export type Block = {
   id: string; type: string; x: number; y: number
   phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string
 }
-export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] }; make?: Partial<MakeSettings> }
+export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: { from: string; to: string }[] }; make?: Partial<MakeSettings>; station?: Layout[] }
+/** Windows of the ground station that the team shares, see station/layout.ts */
+export type Pane = { id: string; type: string; x: number; y: number; w: number; h: number; ids?: string[]; span?: number }
+export type Layout = { id: string; name: string; by?: string; panes: Pane[] }
 export type MakeSettings = { tube: number; wall: number; gap: number; printTube: boolean; antenna?: '868' | '2440' }
 export type FlightResult = {
   ok: boolean; outcome: string; wind: number; apogee: number; topSpeed: number; touchdown: number; sideways: number; distance: number
@@ -48,11 +51,11 @@ export type FlightResult = {
 }
 export type State = {
   connected: boolean; age: number; loss: number; time: number; phase: string; armed: boolean; height: number; climb: number; north: number; east: number
-  roll: number; pitch: number; yaw: number; volts: number; amps: number; sats: number; fix: number; values: Record<string, number>
+  roll: number; pitch: number; yaw: number; volts: number; amps: number; sats: number; fix: number; values: Record<string, number>; mode?: number; origin?: [number, number]
 }
 export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
-  result: FlightResult | null; error: string; count: number; wind: number; fault: string
+  result: FlightResult | null; error: string; count: number; wind: number; fault: string; flight?: string; recorded?: string
 }
 /** A ready-made rocket to start from, see rockets/ */
 export type ReadyMade = {
@@ -81,7 +84,7 @@ export type Measurement = {
   settings: Record<string, string>; channels: Recorded[]; marks: Remark[]
 }
 export type Curve = Recorded & { points: [number, number][] }
-export type FlightEvent = { time: number; kind: string; text: string; height: number }
+export type FlightEvent = { time: number; at?: number; kind: string; text: string; height: number }
 export type Sample = { t: number; phase: string; height: number; climb: number; north: number; east: number; roll: number; pitch: number; yaw: number; volts: number; amps: number; values?: Record<string, number>; engine?: EnginePoint }
 /** The throttled engine at one moment, see sim.Point */
 export type EnginePoint = { thrust: number; valve: number; tank: number; chamber: number; swing: number; x: number; y: number; legs: number; arms?: number; tilt: number; satellite?: [number, number, number] }
@@ -103,6 +106,14 @@ export const post = <T,>(path: string, body: unknown = {}) => call<T>(path, body
 
 export async function importPart(file: File): Promise<HopPart[]> {
   const r = await fetch('/api/parts/import?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
+  const d = await r.json().catch(() => ({ error: r.statusText }))
+  if (!r.ok) throw new Error(d.error || r.statusText)
+  return d
+}
+
+/** Sends a recorded flight, a .tlog or the .bin of a flight controller. */
+export async function importFlight<T>(file: File): Promise<T> {
+  const r = await fetch('/api/flights/import?name=' + encodeURIComponent(file.name.replace(/\.[^.]+$/, '')), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
   const d = await r.json().catch(() => ({ error: r.statusText }))
   if (!r.ok) throw new Error(d.error || r.statusText)
   return d

@@ -52,6 +52,7 @@ type Event struct {
 	Kind   string  `json:"kind"` // phase, payload, message, warning
 	Text   string  `json:"text"`
 	Height float64 `json:"height"`
+	At     float64 `json:"at"` // s since the start of the recording
 }
 
 // Hooks get what arrives, each one if it is set.

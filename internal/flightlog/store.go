@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bluenviron/gomavlib/v4/pkg/dialects/ardupilotmega"
 	"github.com/bluenviron/gomavlib/v4/pkg/frame"
 )
 
@@ -159,6 +160,16 @@ func (r *Recorder) Frame(f frame.Frame, ours bool) {
 			r.failed = err
 		}
 	}
+}
+
+// Put records a value that does not come over the link, for example of the simulated engine. It looks like a named value of the
+// rocket, so that a real engine can send the same names one day. Names have up to 10 letters.
+func (r *Recorder) Put(system uint8, name string, value float64) {
+	mp := rw.GetMessage(251)
+	f := &frame.V2Frame{SystemID: system, ComponentID: 1, Message: mp.Write(&ardupilotmega.MessageNamedValueFloat{TimeBootMs: uint32(r.Now() * 1000), Name: name, Value: float32(value)}, true)}
+	f.Checksum = f.GenerateChecksum(mp.CRCExtra())
+	f.Message = &ardupilotmega.MessageNamedValueFloat{TimeBootMs: uint32(r.Now() * 1000), Name: name, Value: float32(value)}
+	r.Frame(f, true)
 }
 
 // twin copies a frame, because writing one replaces its message with raw bytes.

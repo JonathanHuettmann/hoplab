@@ -19,6 +19,7 @@ import (
 	"github.com/JonathanHuettmann/hoplab/internal/flightlog"
 	"github.com/JonathanHuettmann/hoplab/internal/link"
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
+	"github.com/JonathanHuettmann/hoplab/internal/sim"
 )
 
 // opened is a recorded flight that somebody looks at.
@@ -108,10 +109,15 @@ func readFlight(path string, board bool) (*opened, error) {
 	}
 	var p pace
 	var start time.Time
-	now := time.Time{}
+	now, before := time.Time{}, 0. // the first sample comes a moment after the start
 	feed := link.Replay(link.Hooks{
 		Event: func(e link.Event) {
-			if e.Time = p.end; len(o.events) < 20000 {
+			if len(o.track) == 0 {
+				e.Time = now.Sub(start).Seconds()
+			} else {
+				e.Time = before + p.end
+			}
+			if e.At = e.Time; len(o.events) < 20000 {
 				o.events = append(o.events, e)
 			}
 		},
@@ -119,8 +125,20 @@ func readFlight(path string, board bool) (*opened, error) {
 			if st.Origin != nil {
 				o.origin = st.Origin
 			}
-			if t := p.next(st.Time, now); len(o.track) == 0 || t > o.track[len(o.track)-1].T {
-				o.track = append(o.track, sampleOf(t, st))
+			if len(o.track) == 0 {
+				before = now.Sub(start).Seconds()
+			}
+			if t := before + p.next(st.Time, now); len(o.track) == 0 || t > o.track[len(o.track)-1].T {
+				x := sampleOf(t, st)
+				if _, ok := st.Values["ENG_THRUST"]; ok {
+					x.Engine = &sim.Point{Legs: 1}
+					for name, v := range engineValues(x.Engine) {
+						if now, ok := st.Values[name]; ok {
+							*v = now
+						}
+					}
+				}
+				o.track = append(o.track, x)
 			}
 		},
 		Frame: func(f frame.Frame, ours bool) {
@@ -140,6 +158,12 @@ func readFlight(path string, board bool) (*opened, error) {
 		feed(f, now)
 	})
 	return o, err
+}
+
+// engineValues are the names under which the state of a throttled engine is recorded, see docs/ground-station.md.
+func engineValues(p *sim.Point) map[string]*float64 {
+	return map[string]*float64{"ENG_THRUST": &p.Thrust, "ENG_TANK": &p.Tank, "ENG_CHAMBR": &p.Chamber, "ENG_VALVE": &p.Valve, "ENG_SWING": &p.Swing, "ENG_X": &p.X, "ENG_Y": &p.Y,
+		"RKT_LEGS": &p.Legs, "RKT_ARMS": &p.Arms, "RKT_TILT": &p.Tilt}
 }
 
 func sampleOf(t float64, st link.State) Sample {
@@ -177,7 +201,7 @@ func fromBoard(l *flightlog.Log, remarks []flightlog.Remark) ([]Sample, []link.E
 					phase, kind = s, "phase"
 				}
 			}
-			events = append(events, link.Event{Time: remarks[i].T, Kind: kind, Text: w, Height: p[0]})
+			events = append(events, link.Event{Time: remarks[i].T, At: remarks[i].T, Kind: kind, Text: w, Height: p[0]})
 		}
 		m, b := move(t), bat(t)
 		rad := func(c int) float64 { return att[c][k] * math.Pi / 180 }

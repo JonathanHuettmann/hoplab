@@ -60,6 +60,7 @@ type session struct {
 	first    int // how many old samples have been dropped, real rockets can stay connected for hours
 	pace     pace
 	rec      *flightlog.Recorder
+	noted    float64 // when the values of the simulated engine were recorded last
 	events   []link.Event
 	result   *sim.Result
 	err      string
@@ -182,7 +183,12 @@ func (s *session) onSample(st link.State) {
 		s.rec.Height(st.Height)
 	}
 	if s.flight != nil {
-		p.Engine = s.flight.Now.Load()
+		if p.Engine = s.flight.Now.Load(); p.Engine != nil && s.rec != nil && t-s.noted >= .1 {
+			s.noted = t
+			for name, v := range engineValues(p.Engine) {
+				s.rec.Put(1, name, *v)
+			}
+		}
 	}
 	if s.wind != nil {
 		if now := time.Now(); now.Sub(s.windAt) > 500*time.Millisecond {
@@ -199,6 +205,9 @@ func (s *session) onSample(st link.State) {
 func (s *session) onEvent(e link.Event) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.rec != nil {
+		e.At = s.rec.Now()
+	}
 	if s.kind == "real" { // display only: no stages, time since connecting
 		if e.Time = s.end(); len(s.events) < 20000 {
 			s.events = append(s.events, e)

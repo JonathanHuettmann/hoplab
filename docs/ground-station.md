@@ -1,0 +1,66 @@
+# Ground station
+
+Everything a team wants to see and set around a flight, in one page of windows. Everybody arranges their own: the launch director sees the state and the countdown, somebody else the battery, a third person the map to find the rocket.
+
+![Ground station with numbers, 3D view, map, events and curves of a recorded flight](images/station.png)
+
+**Tested so far:** with simulated flights, with the original ArduPilot 4.7.3 program running on a computer (also with 10 % lost packets) and with its recordings. **No real flight controller has been connected yet.**
+
+## Windows
+
+| Window | Shows |
+|---|---|
+| Numbers | chosen values, large |
+| Curves | chosen values over time. Values with the same unit share a chart |
+| Map | flight path from above in metres, distance and direction from the pad, last position as a link for a map app |
+| 3D view | the rocket in its attitude |
+| Events | flight phases and messages. In a recording, click a time to jump there |
+| Health | reception, sensors, GPS, battery, objections of the flight controller. It helps to find faults, it is no clearance to launch |
+| All values | everything the rocket sends, under the names of ArduPilot |
+| Settings | read, search, change, save and compare the settings of the flight controller |
+| Calibration | gyroscope, accelerometer, level, compass |
+
+Drag a window by its title, change its size at the corner. With the keyboard: select the title, then arrow keys, with Shift for the size.
+
+**Yours and the team's:** changes to an arrangement are only yours and stay in your browser. **Share with the team** hands it to everybody in the project under a name, for example "Launch director". Whoever changes it then changes their own copy.
+
+## Recordings
+
+Every flight is recorded by itself, simulated or real, with everything the rocket sent. The format is `.tlog`, which Mission Planner and QGroundControl read too.
+
+- **Play:** open **Recorded flights** and choose one. All windows show the same moment. Drag across a curve to enlarge a section.
+- **Open files** from elsewhere: `.tlog` and the `.bin` files ArduPilot writes on the memory card. The latter have far more data and also the settings of that flight.
+- **Load from the memory card** of a connected rocket. By radio this takes minutes, over USB it is faster.
+- The last 20 simulated flights are kept. Those with a note, and all real ones, stay until somebody deletes them. They are in the folder `flights` next to the projects.
+
+Recordings contain the position of the launch site. Think of that before you publish one.
+
+## Settings and calibration
+
+Both work with ArduPilot on USB or Wi-Fi, need launch control in the project, and **are locked while the motors are armed**. HopLab cannot arm, launch or turn a motor from here. Still: propellers off, solid motor out.
+
+**Compare with the HopLab plan** shows where the flight controller differs from the [wiring plan](build-plan.md) of this project and takes over the values if you want. Some settings only appear after others were changed and the flight controller was restarted: compare again then. Save the settings as a file before you change many.
+
+The explanations of the settings come from ArduPilot and are in English.
+
+## Street map
+
+The map works without internet. **Street map** puts pictures of [OpenStreetMap](https://www.openstreetmap.org/copyright) under it. They are loaded only when you switch it on, because the request tells their server where the launch site is. HopLab keeps them for 30 days and uses old ones when there is no internet, so look at the launch site at home before you go.
+
+## Pressures and valves
+
+With the throttled engine the windows also show thrust, tank and chamber pressure, valve and nozzle. For now these values come from the simulation. A real test stand can send the same names as MAVLink `NAMED_VALUE_FLOAT`:
+
+| Name | Unit | | Name | Unit |
+|---|---|---|---|---|
+| `ENG_THRUST` | N | | `ENG_VALVE` | % open |
+| `ENG_TANK` | bar | | `ENG_SWING` | degrees |
+| `ENG_CHAMBR` | bar | | `ENG_X`, `ENG_Y` | degrees, nozzle about both axes |
+
+HopLab only shows them. It does not switch valves.
+
+## Not there yet
+
+Motor test, missions and joystick control are left out on purpose. Signal strength of the radio and notifications by sound are open. [Tell us](https://github.com/JonathanHuettmann/hoplab/issues/new/choose) what your team misses.
+
+The ideas for this page came from ground stations such as Mission Planner, QGroundControl and [nadir](https://github.com/tudsat-rocket/nadir). The code is our own.

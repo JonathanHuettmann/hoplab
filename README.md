@@ -11,10 +11,11 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 ![The Build page: a rocket in 3D with its parts, weight and expected height](docs/images/build.png)
 
-Two ways to use it:
+Three ways to use it:
 
 - **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed.
 - **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list, a step-by-step building guide in 3D and a wiring plan.
+- **[Ground station](docs/ground-station.md):** live values, map, curves, recordings and the settings of an ArduPilot flight controller, in windows that everybody arranges for themselves.
 
 ![The Measure page: live curves of a simulated sensor board](docs/images/measure.png)
 
@@ -116,7 +117,9 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 | `internal/wiring` | turns the wiring diagram into a Lua program for the payload |
 | `internal/measure` | sensor board without a rocket: live values, recordings, export |
 | `internal/wind` | wind sensor at the launch site |
-| `internal/link` | MAVLink connection: simulator, serial, Wi-Fi |
+| `internal/link` | MAVLink connection: simulator, serial, Wi-Fi. Settings and calibration of the flight controller |
+| `internal/flightlog` | records flights and reads `.tlog` and `.bin` files |
+| `web/src/station` | windows of the ground station |
 | `internal/server` | local web server, reachable from this computer only |
 | `firmware` | program of the sensor board, with its tests in a chip emulator |
 | `parts` | the part format, import and the built-in parts |
@@ -169,7 +172,7 @@ Using HopLab in research or teaching? [CITATION.cff](CITATION.cff) says how to c
 
 Apart from the name and the logo you may use, change, build and sell all of it. Whoever passes on a changed version shares the changes under the same terms (not needed for documents and CC0 parts). Your own projects, measurements and recordings belong to you.
 
-`internal/onboard/copter.parm` comes from [ArduPilot](https://github.com/ArduPilot/ardupilot/tree/Copter-4.7.3) (GPL-3.0). Some packages contain its simulator, built from the unchanged version 4.7.3 with `build-sitl.sh`, except for one linker option on macOS.
+`internal/onboard/copter.parm` and the explanations of the settings in `internal/onboard/params` come from [ArduPilot](https://github.com/ArduPilot/ardupilot/tree/Copter-4.7.3) (GPL-3.0). The optional street map comes from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Some packages contain its simulator, built from the unchanged version 4.7.3 with `build-sitl.sh`, except for one linker option on macOS.
 Motor curves come from [ThrustCurve](https://www.thrustcurve.org), where they are marked as public domain. The curve of the AeroTech E20W is our own rough one. HopLab is not affiliated with any of the projects and manufacturers it names.
 
 **No warranty.** This is an experiment. You are responsible for safety, permission and insurance wherever you fly.

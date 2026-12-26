@@ -4,8 +4,9 @@ import { get, post, type FlightEvent, type Info, type Plan, type Project, type S
 import { OUTCOMES, phaseName, useLang } from './lang'
 import { advance, now, useLive } from './live'
 import { sampleAt } from './playhead'
-import { CAMERAS, faultsOf, HIGH, kitOf, moduleName, towerOf, variant, withCameras } from './project'
+import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
 import { nameOf } from './Projects'
+import { sayEvent, worthSaying } from './say'
 import type { RocketScene } from './scene'
 import { Chart, Issues, Mark, Slider } from './ui'
 import { View } from './View'
@@ -92,33 +93,12 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
 
   const count = status && stage === 'ready' && status.count > 0 ? Math.ceil(status.count) : null
   const prepare = async () => { setBusy(true); await run(async () => { await send(); await post('sim/start', { conditions: { ...cond, seed: 1 + Math.floor(Math.random() * 9999) } }) }); setBusy(false) }
-  const say = (e: FlightEvent) => {
-    if (e.kind === 'phase') return name(e.text)
-    if (e.kind === 'payload') {
-      const m = /^(\S+)\.(\S+) (on|off)$/.exec(e.text)
-      if (m) { const all = withCameras(project), i = all.findIndex(p => p.uid === m[1]), mod = info.parts.find(x => x.id === all[i]?.module), o = mod?.outputs?.find(x => x.id === m[2]); if (mod && o) return `${m[1] === CAMERAS ? L('Kameras', 'Cameras') : moduleName(all, i, mod, L)}: ${L(o.name)} ${m[3] === 'on' ? L('an', 'on') : L('aus', 'off')}` }
-      if (e.text === 'recording on') return L('Aufzeichnung läuft', 'Recording')
-      if (e.text === 'recording off') return L('Aufzeichnung beendet', 'Recording stopped')
-    }
-    if (e.text === 'emergency: tilt') return L('Notfall: Rakete kippt', 'Emergency: rocket tipping over')
-    if (e.text === 'satellite out') return L('Satellit ist draußen', 'Satellite is out')
-    if (e.text === 'emergency: an arm stays shut') return L('Notfall: Ein Ausleger klappt nicht aus', 'Emergency: an arm stays shut')
-    if (e.text === 'emergency: position lost') return L('Notfall: Position verloren', 'Emergency: position lost')
-    if (e.text === 'emergency: too fast') return L('Notfall: Rakete fällt zu schnell', 'Emergency: rocket falling too fast')
-    if (e.text === 'emergency: not upright') return L('Notfall: Rakete richtet sich nicht auf', 'Emergency: rocket does not stand up')
-    if (e.text === 'legs open') return L('Landebeine ausgeklappt', 'Landing legs open')
-    if (e.text === 'emergency: a leg stays shut') return L('Notfall: Ein Landebein klappt nicht aus', 'Emergency: a landing leg stays shut')
-    if (e.text === 'emergency: no thrust' || e.text === 'emergency: falling') return L('Notfall: Das Triebwerk trägt nicht mehr', 'Emergency: the engine no longer carries the rocket')
-    if (e.text === 'emergency: too much thrust') return L('Notfall: Zu viel Schub', 'Emergency: too much thrust')
-    if (e.text === 'emergency: spin') return L('Notfall: Rakete dreht sich zu schnell', 'Emergency: rocket spinning too fast')
-    return e.text
-  }
+  const say = (e: FlightEvent) => sayEvent(e, project, info, kind, L)
   const fault = status?.fault && L(info.faults.find(f => f.id === status.fault)?.name ?? { de: status.fault, en: status.fault })
   const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: name(e.text) }))
   const shown = replay !== null || moving ? sampleAt(track, until) : null
   const v = shown ?? (s && status ? { ...s, t: status.t } : null), over = stage === 'finished' || stage === 'failed', res = status?.result
-  // ArduPilot takes the engine for a propeller at its limit
-  const list = events.filter(e => !(e.kind === 'message' && /^((hybrid|high) )?script loaded$/.test(e.text)) && !(engine && e.text.startsWith('Potential Thrust Loss')))
+  const list = events.filter(e => worthSaying(e, !!engine))
   const box = useRef<HTMLOListElement>(null)
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [list.length])
 
@@ -158,6 +138,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
             <li><Mark kind="info" />{s.armed ? L('Motoren scharf', 'Motors armed') : L('Motoren gesichert', 'Motors disarmed')}</li>
             {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
+        <a className="button" href="#station">{L('Zur Bodenstation', 'Open the ground station')}</a>
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}
         {mine && <button onClick={() => { if (people.length < 2 || confirm(L('Die Verbindung für alle trennen?', 'Disconnect the rocket for everybody?'))) run(() => post('session/end')) }}>{L('Trennen', 'Disconnect')}</button>}</>}
 

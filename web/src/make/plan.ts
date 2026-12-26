@@ -108,17 +108,23 @@ const SOLDERED: Record<string, string> = {
   pa1616d: 'TX - A0, RX - A1', hx711: 'DAT - A2, CLK - A3', max31855: 'CLK - SCK, DO - MI, CS - SDA', max31865: 'CLK - SCK, SDO - MI, SDI - MO, CS - SCL', sph0645: 'BCLK - SDA, LRCL - SCL, DOUT - MI, SEL - GND',
 }
 
-/** Everything the building guide needs to know about this project */
-export function guideOf(p: Project, kit: Kit, rocket: Rocket, s: Settings, d: Design, modules: { part: HopPart; name: string }[]): { guide: Guide; payload: Payload; twoPairs: boolean } {
-  const same = (t: string): Text => ({ en: t, de: t }), sensors = modules.filter(m => m.part.driver).map(m => ({ name: m.name, driver: m.part.driver! })), twoPairs = p.rocket.stages === 2
+/** What the payload needs from the flight controller */
+export function payloadOf(kit: Kit, modules: { part: HopPart; name: string }[]): Payload {
+  const same = (t: string): Text => ({ en: t, de: t }), sensors = modules.filter(m => m.part.driver).map(m => ({ name: m.name, driver: m.part.driver! }))
   // Outputs are numbered through the payload like in wiring.Compile, four at most. The cameras come last
   const xiao: Record<string, string> = kit.camera?.id === 'camera-xiao-sense' ? { video: 'D0', shutter: 'D1' } : {}
   const outputs: Output[] = modules.flatMap(m => m.part.outputs.map(o => ({ module: same(m.name), output: o.name })))
     .concat(kit.camera?.outputs.map(o => ({ module: T('Both cameras', 'Beide Kameras'), output: o.name, pin: xiao[o.id] })) ?? []).slice(0, 4)
+  return { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera }
+}
+
+/** Everything the building guide needs to know about this project */
+export function guideOf(p: Project, kit: Kit, rocket: Rocket, s: Settings, d: Design, modules: { part: HopPart; name: string }[]): { guide: Guide; payload: Payload; twoPairs: boolean } {
+  const same = (t: string): Text => ({ en: t, de: t }), sensors = modules.filter(m => m.part.driver).map(m => ({ name: m.name, driver: m.part.driver! })), twoPairs = p.rocket.stages === 2
   const plugged = sensors.filter(x => !(x.driver in SOLDERED)), names = plugged.map(x => x.name).join(', ')
   const soldered = [...(plugged.length ? [T(`Connect these with the plug cables, one after the other, in any order: ${names}.`, `Diese mit den Steckkabeln verbinden, einen an den anderen, Reihenfolge egal: ${names}.`)] : []),
     ...sensors.filter(x => x.driver in SOLDERED).map(x => T(`Solder ${x.name} to the QT Py: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`, `${x.name} an den QT Py löten: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`))]
-  const payload: Payload = { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera }
+  const payload = payloadOf(kit, modules)
   const stacked = modules.filter(m => m.part.height > 0 && !m.part.model && m.part.category !== 'satellite').map(m => same(m.name))
   return { payload, twoPairs, guide: guide({ rocket, settings: s, printed: d.parts, armRadius: d.armRadius, door: d.door, drill: d.drill, payload, modules: stacked, soldered, twoPairs, ownModels: modules.filter(m => m.part.model).map(m => same(m.name)) }) }
 }

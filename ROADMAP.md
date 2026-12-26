@@ -19,6 +19,7 @@ Nothing here has flown for real, and heights from 3 km on are not even simulated
 
 - Flight program, simulator, failure tests, and the way from the 3D model to printed parts, shopping list and building steps
 - Live data over USB and Wi-Fi, wind sensor, team access
+- [Ground station](docs/ground-station.md) with recordings, map, settings and calibration, in windows everybody arranges
 - Sensor board for 50 sensors, tested in a chip emulator
 - Tall payload bay for can satellites (CanSat)
 - One project for the whole team: design, launch pad, countdown and results are the same on every computer
@@ -33,6 +34,7 @@ Nothing here has flown for real, and heights from 3 km on are not even simulated
 |---|---|
 | Print one set of parts and check the fit | 3D printer |
 | Measure one motor with propeller on a scale | motor, ESC, load cell |
+| Connect a real flight controller to the [ground station](docs/ground-station.md): read settings, calibrate, load a recording | any board with ArduPilot Copter |
 | Read real sensors with the sensor board | QT Py RP2040 and any sensor of the library |
 | Range of the Wi-Fi link in an open field | ESP32 with external antenna |
 | Measure the foil antenna on a printed or cardboard tube | antenna analyser for 868 MHz or 2.4 GHz |

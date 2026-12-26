@@ -17,12 +17,13 @@ import { StartDialog } from './Start'
 import { Make } from './make/Make'
 import { order, prepare } from './make/workshop'
 import { Measure } from './Measure'
+import { Station } from './station/Station'
 import { Printing } from './Printing'
 import { Mark } from './ui'
 import { Wire } from './Wire'
 
-type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'measure' | 'engine'
-const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['measure', 'Messen', 'Measure']]
+type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'station' | 'measure' | 'engine'
+const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
 const step0 = (): Step => location.hash === '#engine' ? 'engine' : STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build'
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
@@ -68,7 +69,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
   const fresh = !!space?.fresh, passed = fresh && check?.verdict === 'passed'
   const people = space?.people ?? []
-  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', engine: '', measure: recording ? 'busy' : '' }
+  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', station: '', engine: '', measure: recording ? 'busy' : '' }
 
   if (locked) return <><header className="top"><img className="brand" src="/logo-on-dark.svg" alt="HopLab" /><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
@@ -86,7 +87,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       </div>
     </header>
     {!online && <p className="offline" role="alert">{L('HopLab läuft nicht mehr. Starte das Programm neu, die Seite verbindet sich dann von selbst.', 'HopLab is no longer running. Restart the program and this page reconnects by itself.')}</p>}
-    {online && kind && linked && step !== 'fly' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
+    {online && kind && linked && step !== 'fly' && step !== 'station' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
     {online && space?.real && <p className="onpad">{L(`Echte Rakete verbunden im Projekt „${space.real.name}“.`, `Real rocket connected in the project "${space.real.name}".`)} <button onClick={() => openId(space.real!.project)}>{L('Öffnen', 'Open it')}</button></p>}
     {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
@@ -100,6 +101,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}
+      {info && project && step === 'station' && <Station key={id} {...{ project, id, change, info, plan }} />}
       {info && step === 'measure' && <Measure info={info} />}
       {info && project && step === 'fly' && <Fly {...{ project, info, plan, send }} checked={passed} />}
     </main>

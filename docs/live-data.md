@@ -1,7 +1,7 @@
 # Live data from the rocket
 
 HopLab shows height, attitude, position, battery, flight phase and payload values while the rocket flies.
-It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink works.
+It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink works. The [ground station](ground-station.md) shows and records all of it.
 
 | Link | Range as stated by the project | Use it for |
 |---|---|---|
@@ -61,6 +61,7 @@ already uses UDP port 14550 on the same computer, HopLab takes another port and 
 
 ## Other ground stations
 
+HopLab has [its own](ground-station.md). If you prefer another one:
 HopLab speaks plain MAVLink, so other programs can show the same rocket. The ESP32 sends to everyone who has sent something to it.
 
 [nadir](https://github.com/tudsat-rocket/nadir), the ground station of the student rocket team TUDSaT in Darmstadt, listens on port 14550. To try it with a simulated rocket on one computer:

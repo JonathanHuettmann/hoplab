@@ -1,6 +1,6 @@
 # Launching a real rocket
 
-**Not possible yet, on purpose.** The flight program refuses to launch on real hardware, and HopLab never sends a launch command to a real rocket. Everything below is the plan. It only becomes reality step by step, after each test has passed.
+**Not possible yet, on purpose.** The flight program refuses to launch on real hardware, and HopLab never sends a launch command to a real rocket. The [ground station](ground-station.md) can change settings and calibrate sensors on the bench, but it cannot arm or turn a motor. Everything below is the plan. It only becomes reality step by step, after each test has passed.
 
 ## The sequence on launch day
 
