@@ -69,7 +69,7 @@ HopLab speaks plain MAVLink, so other programs can show the same rocket. The ESP
 hoplab esp32 -port 14560 -to 127.0.0.1:14550
 ```
 
-Tested on 26 December 2026: nadir showed height, speed, attitude, battery, motors and flight mode of a simulated HopLab flight. The other way round, HopLab showed height, attitude and battery of the simulator of [zenith](https://github.com/tudsat-rocket/zenith), their flight computer software. Its flight phases are not translated yet.
+Tested on 26 December 2026: nadir showed height, speed, attitude, battery, motors and flight mode of a simulated HopLab flight. The other way round, HopLab's receiver read height, attitude and battery from the simulator of [zenith](https://github.com/tudsat-rocket/zenith), their flight computer software. That was a test of the receiver only, not of the Fly page, and zenith's flight phases are not translated yet.
 
 ## Test without hardware
 
