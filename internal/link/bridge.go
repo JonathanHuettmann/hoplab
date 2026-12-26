@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"math/rand/v2"
 	"net"
@@ -67,6 +68,29 @@ func (b *Bridge) Clients() []netip.AddrPort {
 		list = append(list, c.addr)
 	}
 	return list
+}
+
+// Send starts sending to a ground station that only listens, before it has sent anything itself.
+func (b *Bridge) Send(address string) error {
+	to, err := net.ResolveUDPAddr("udp4", address)
+	if err != nil {
+		return err
+	}
+	way, err := net.DialUDP("udp4", nil, to) // sends nothing, only finds the own address on the way there
+	if err != nil {
+		return err
+	}
+	own := way.LocalAddr().(*net.UDPAddr).IP
+	way.Close()
+	for _, c := range b.conns {
+		if c.LocalAddr().(*net.UDPAddr).IP.Equal(own) {
+			b.mu.Lock()
+			b.clients = append(b.clients, client{c, netip.AddrPortFrom(to.AddrPort().Addr().Unmap(), to.AddrPort().Port())}) // the same form as in uplink
+			b.mu.Unlock()
+			return nil
+		}
+	}
+	return fmt.Errorf("no way to %s", address)
 }
 
 func (b *Bridge) uplink(conn *net.UDPConn) {

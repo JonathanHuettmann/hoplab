@@ -59,6 +59,18 @@ already uses UDP port 14550 on the same computer, HopLab takes another port and 
 - **Record on board.** The log on the memory card of the flight controller is the complete record, the live data is a copy with gaps.
 - HopLab does not launch or steer real rockets in this version. It only asks for data.
 
+## Other ground stations
+
+HopLab speaks plain MAVLink, so other programs can show the same rocket. The ESP32 sends to everyone who has sent something to it.
+
+[nadir](https://github.com/tudsat-rocket/nadir), the ground station of the student rocket team TUDSaT in Darmstadt, listens on port 14550. To try it with a simulated rocket on one computer:
+
+```bash
+hoplab esp32 -port 14560 -to 127.0.0.1:14550
+```
+
+Tested on 26 December 2026: nadir showed height, speed, attitude, battery, motors and flight mode of a simulated HopLab flight. The other way round, HopLab showed height, attitude and battery of the simulator of [zenith](https://github.com/tudsat-rocket/zenith), their flight computer software. Its flight phases are not translated yet.
+
 ## Test without hardware
 
 ```bash

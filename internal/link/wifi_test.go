@@ -184,3 +184,37 @@ func TestLoss(t *testing.T) {
 	go b.Serve(ctx, addr, nil)
 	wait(t, "loss of 30 %", l, func(s State) bool { return s.Connected && s.Height == 12 && s.Loss > 20 && s.Loss < 40 })
 }
+
+// A ground station that only listens gets the data too, when the bridge knows its address.
+func TestSend(t *testing.T) {
+	_, rocket := newController(t)
+	station, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer station.Close()
+	b, err := NewBridge(0, net.IPv4(127, 0, 0, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	if err := b.Send(station.LocalAddr().String()); err != nil {
+		t.Fatal(err)
+	}
+	if b.Send("192.0.2.1:14550") == nil {
+		t.Error("accepted an address that the bridge has no way to")
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	go b.Serve(ctx, rocket, nil)
+	time.Sleep(200 * time.Millisecond)
+	station.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if n, _, err := station.ReadFromUDP(make([]byte, 2048)); err != nil || n == 0 {
+		t.Error("nothing arrived", err)
+	}
+	station.WriteToUDP(hello, b.Addr().(*net.UDPAddr)) // it answers later and must not get everything twice
+	time.Sleep(200 * time.Millisecond)
+	if n := len(b.Clients()); n != 1 {
+		t.Error("receivers:", n)
+	}
+}

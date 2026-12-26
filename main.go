@@ -361,6 +361,7 @@ func pretend(ctx context.Context, args []string) int {
 	n := fs.Int("n", 0, "number of flights, 0 repeats until Ctrl+C")
 	device := fs.String("serial", "", "send to a real ESP32 on this serial port instead, for example /dev/ttyACM0")
 	baud := fs.Int("baud", 115200, "speed of the serial port")
+	to := fs.String("to", "", "also send to a ground station that listens at this address, for example 127.0.0.1:14550 (then choose another -port)")
 	fs.Parse(args)
 	var ips []net.IP
 	list, _ := net.InterfaceAddrs()
@@ -379,6 +380,12 @@ func pretend(ctx context.Context, args []string) int {
 	}
 	defer b.Close()
 	b.Loss = *loss / 100
+	if *to != "" {
+		if err := b.Send(*to); err != nil {
+			fmt.Fprintln(os.Stderr, "hoplab:", err)
+			return 1
+		}
+	}
 	if *device != "" {
 		w, err := serial.Open(*device, &serial.Mode{BaudRate: *baud})
 		if err != nil {

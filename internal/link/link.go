@@ -172,13 +172,19 @@ func (l *Link) handle(f *mav.EventFrame) *Event {
 		}
 		s.Time, s.Roll, s.Pitch, s.Yaw = float64(m.TimeBootMs)/1000, num(m.Roll), num(m.Pitch), num(m.Yaw)
 	case *ardupilotmega.MessageGlobalPositionInt:
-		s.Height, s.Climb = float64(m.RelativeAlt)/1000-l.drift, -float64(m.Vz)/100
+		s.Height = float64(m.RelativeAlt)/1000 - l.drift
+		if m.Vz > -math.MaxInt16 && m.Vz < math.MaxInt16 { // this message ends at 327 m/s
+			s.Climb = -float64(m.Vz) / 100
+		}
 	case *ardupilotmega.MessageDistanceSensor:
 		if m.Orientation == ardupilotmega.MAV_SENSOR_ROTATION_PITCH_270 {
 			l.ground(float64(m.CurrentDistance) / 100)
 		}
 	case *ardupilotmega.MessageLocalPositionNed:
 		s.North, s.East = num(m.X), num(m.Y)
+		if v := num(m.Vz); math.Abs(v) > 327 {
+			s.Climb = -v
+		}
 	case *ardupilotmega.MessageVfrHud:
 		s.Throttle = float64(m.Throttle)
 	case *ardupilotmega.MessageSysStatus:
