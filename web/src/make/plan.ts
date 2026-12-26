@@ -25,7 +25,7 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
   // Of the kilometre rocket only the bay with its hatch is designed. It depends on nothing else
   if (p.rocket.airframe) return { hatch: true, motor: { diameter: 0, length: 0 }, offsets: [], battery: { height: 0, width: 0, depth: 0 }, propeller: 0, fins: true, legs: { radius: 0, clearance: 0, damping: 0 }, modules: [] }
   return {
-    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
+    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, largeFins: !!p.rocket.largeFins, tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
     legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite').map(x => x.height),
   }
 }
@@ -102,6 +102,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   add('motor-wire', 'small', 1, T('Silicone wire 20 AWG, 2.5 m', 'Silikonkabel 20 AWG, 2,5 m'), { note: T('From the motor controller through the arms to the motors: 12 pieces of 170 mm.', 'Vom Motorregler durch die Ausleger zu den Motoren: 12 Stücke mit 170 mm.') })
   add('loose-plug', 'small', 1, T('Pin header and socket, 2 x 5 pins, 2.54 mm', 'Stiftleiste und Buchse, 2 x 5 Pole, 2,54 mm'), { note: T('Plug between body and payload bay. It comes apart when the parachute opens.', 'Stecker zwischen Rumpf und Nutzlastfach. Er trennt sich, wenn der Fallschirm auslöst.') })
   add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
+  add('cleaner', 'small', 1, T('Isopropyl alcohol, a little acetone, lint-free cloths', 'Isopropanol, etwas Aceton, fusselfreie Tücher'))
 
   part('launch', kit.motor, p.rocket.count * (p.rocket.stages ?? 1), { note: T('Only versions without ejection charge, usually marked P. An ejection charge would destroy the rocket.', 'Nur Ausführungen ohne Ausstoßladung, meist mit P gekennzeichnet. Eine Ausstoßladung würde die Rakete zerstören.') })
   out.push(...ignitionItems())

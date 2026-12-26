@@ -128,6 +128,13 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 		}
 	}
 	rep := rocket.Compute(p.Rocket, parts.Kit(list, p.Rocket), loads)
+	if rep.High == nil && rep.Engine == nil && rep.TopSpeed > rep.SpeedLimit {
+		for i := range rep.Issues {
+			if strings.HasPrefix(rep.Issues[i].Text.EN, "Too fast") {
+				rep.Issues[i].Fixes = slower(p.Rocket, list, loads, rep)
+			}
+		}
+	}
 	rep.Issues = append(rep.Issues, missing...)
 	prog := wiring.Compile(p.Wiring, p.placed(list), list, simulated)
 	events := wiring.Events(wiring.Kind(p.Rocket.Airframe, p.Rocket.Engine))

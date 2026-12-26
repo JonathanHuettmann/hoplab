@@ -54,7 +54,7 @@ func TestHighCase(t *testing.T) {
 			f.Change(&v)
 		}
 	}
-	if n != 9 {
+	if n != 10 {
 		t.Errorf("%d failures", n)
 	}
 }
@@ -66,7 +66,7 @@ func TestHighFlight(t *testing.T) {
 	}
 	jobs := []Job{{Flight: &Flight{Case: highFlight(t).Vary(2, 6)}}, {Flight: &Flight{Case: highFlight(t)}}}
 	for i := range HighFaults {
-		if HighFaults[i].ID == "arm-stays" {
+		if id := HighFaults[i].ID; id == "arm-stays" || id == "false-speed" {
 			f := &Flight{Case: highFlight(t).Vary(1, 6)} // in still air the parachute comes straight down on the tower
 			HighFaults[i].Change(&f.Case)
 			jobs = append(jobs, Job{Flight: f, Fault: &HighFaults[i]})

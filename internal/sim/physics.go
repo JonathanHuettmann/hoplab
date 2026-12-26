@@ -28,6 +28,7 @@ type Case struct {
 	Firings    int
 	Gap        float64 // s between two firings
 	Fins       bool
+	Fast       float64 // m/s, above it large fins lead. 0: the rocket has no large fins
 	Drive      rocket.Propulsion
 	Legs       rocket.Legs
 	Cells      int
@@ -73,7 +74,11 @@ func NewCase(c rocket.Config, r rocket.Report) Case {
 	if r.High != nil {
 		return highCase(c, r)
 	}
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
+	fast := 0.
+	if c.Fins && c.Large {
+		fast = r.PropSpeed
+	}
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Fast: fast, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -313,6 +318,9 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 	}
 	if c.Fins {
 		fin = .5 * rocket.Rho * 3.5 * rocket.FinArea * area * math.Abs(va[2])
+		if c.Fast > 0 {
+			fin *= rocket.LargeFinArea / rocket.FinArea
+		}
 	}
 	if b.high != nil {
 		b.airHigh(va, add)

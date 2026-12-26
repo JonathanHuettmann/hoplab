@@ -24,6 +24,7 @@ type High struct {
 	Drag         float64        // factor
 	Shift        float64        // m, centre of pressure from the side higher than calculated
 	HatchJams    bool
+	FalseSpeed   bool // for two seconds of the climb the acceleration sensors report far too much braking
 	ArmStays     bool // one arm does not open
 	LegStays     bool
 }
@@ -275,6 +276,7 @@ var HighFaults = []Fault{
 	{ID: "arm-stays", High: true, Name: rocket.Text{DE: "Ein Ausleger klappt nicht aus", EN: "One arm does not unfold"}, Want: []string{"parachute"}, Change: func(c *Case) { c.High.ArmStays = true }},
 	{ID: "high-leg", High: true, Folding: true, Name: rocket.Text{DE: "Ein Klappbein bleibt zu", EN: "One folding leg stays shut"}, Want: []string{"parachute"}, Change: func(c *Case) { c.High.LegStays = true }},
 	{ID: "propeller-high", High: true, Name: rocket.Text{DE: "Ein Propeller fällt im Fallen aus", EN: "One propeller fails during the fall"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 30 }},
+	{ID: "false-speed", High: true, Name: rocket.Text{DE: "Flugregler hält die Rakete im Steigen für langsam", EN: "Flight controller believes the climbing rocket is slow"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.High.FalseSpeed = true }},
 	{ID: "gps-high", High: true, Name: rocket.Text{DE: "GPS fällt im Fallen aus", EN: "GPS lost during the fall"}, Want: []string{"parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "30000")},
 }
 

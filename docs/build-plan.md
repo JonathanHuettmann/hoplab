@@ -68,6 +68,32 @@ Drawn and checked for fit on the computer, not printed yet. The kilometre rocket
 
 The weights assume solid parts, so real ones come out a little lighter. Weigh the finished rocket and compare it with Build.
 
+## Print plates
+
+**Make** lays all parts out on the bed of your printer. Choose one of more than 50 printers or type in the size of your own, choose the slicer, and download one 3MF file per plate. The parts keep their places, small ones lie inside the rings of large ones. The standard rocket with cameras needs 3 to 4 plates on a bed of 256 x 256 mm.
+
+![All parts of the standard rocket on four plates](images/print-plates.png)
+
+- **Heat:** the solid motor tube gets a plate of its own, because it must not be PETG. Printing everything in ASA, ABS or PC? Then one switch puts it with the others.
+- **Parts with a star** need more walls or supports. PrusaSlicer reads these settings from the file, elsewhere you set them by hand.
+- **One failed print costs the whole plate.** Start with a small part, and use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
+- Models that come with imported parts are not on the plates. Download them from the list of parts.
+
+Checked on 26 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One) and OrcaSlicer 2.5 (Bambu Lab P2S). Bambu Studio is related to OrcaSlicer, but we have not tried it, nor Cura. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** Nobody has printed a plate yet.
+
+The printers are listed in [`printers.ts`](../web/src/make/printers.ts). Yours is missing? Add one line.
+
+## Glued joints
+
+The legs hold on epoxy: carbon rods in printed ends. Joe Barnard of BPS.space broke about 100 epoxy joints on glass fibre ([video](https://www.youtube.com/watch?v=YA1ME6kN2gI)). His own caveat: few samples each, not a laboratory. What he found:
+
+- **Cleaning decides whether joints are alike.** Acetone for 10 seconds, then isopropyl alcohol on a lint-free cloth gave the most even results, with or without sanding before.
+- Sanding alone gave the strongest single joints, but also some of the weakest. Use fresh sandpaper for every part.
+- Air bubbles weaken the glue. Stir slowly.
+- What counts is the strength you reach every time, not the best one.
+
+For our parts that means: roughen and clean the carbon rods this way. **Keep acetone away from printed parts**, it dissolves ASA and ABS and attacks PETG; roughen them and use the alcohol only. Then pull hard on every joint after 24 hours. We have not tested any of these joints ourselves.
+
 ## Licence
 
 The printed parts, the drill template, the building guide and the wiring plan are open hardware under [CERN-OHL-S-2.0](../LICENSES/CERN-OHL-S-2.0.txt). You may build and sell them. If you pass on changed parts, share the changed files too. The ZIP contains a note about this.

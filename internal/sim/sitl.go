@@ -213,6 +213,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		share = c.Mass * rocket.G / (rocket.PropCount * c.Drive.Thrust)
 	}
 	values := map[string]float64{"WEIGHT": share, "STAGES": float64(max(1, c.Firings)), "GAP": c.Gap}
+	if c.Fast > 0 {
+		values["FAST"] = c.Fast
+	}
 	for k, v := range f.Values {
 		values[k] = v
 	}
@@ -469,8 +472,12 @@ func (b *body) message() []byte {
 	if b.c.WeakPack {
 		volts *= .85
 	}
+	acc := b.acc
+	if t := b.t - b.fired; b.c.High != nil && b.c.High.FalseSpeed && b.fired >= 0 && t > 4 && t < 6 {
+		acc[2] += 80
+	}
 	m := map[string]any{
-		"timestamp": b.t, "imu": map[string]any{"gyro": b.w, "accel_body": b.acc}, "position": vec{b.p[0], b.p[1], b.p[2] + b.c.CG}, "velocity": b.v, "quaternion": b.q,
+		"timestamp": b.t, "imu": map[string]any{"gyro": b.w, "accel_body": acc}, "position": vec{b.p[0], b.p[1], b.p[2] + b.c.CG}, "velocity": b.v, "quaternion": b.q,
 		// "attitude" is only needed because ArduPilot 4.7.3 otherwise ignores the range sensor (shifted index in SIM_JSON.cpp)
 		"attitude": vec{math.Atan2(R[2][1], R[2][2]), -math.Asin(math.Max(-1, math.Min(1, R[2][0]))), math.Atan2(R[1][0], R[0][0])},
 		"rng_1":    rng, "battery": map[string]any{"voltage": volts, "current": b.amps},

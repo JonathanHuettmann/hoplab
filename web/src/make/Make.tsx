@@ -14,6 +14,7 @@ import { booklet, GuideView, markdown, pictures } from './Guide'
 import { ignition, parameters, plan as wiringPlan } from './wiring'
 import { hatchGuide, hatchShopping } from './hatchGuide'
 import { Outputs } from './outputs'
+import { Plates } from './Plates'
 import { Preview } from './Preview'
 import { order, pack, prefer, useJob } from './workshop'
 
@@ -59,6 +60,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
   // The guide starts over only when the rocket or the payload changes, not with every part that is computed
   const guideKey = built ? JSON.stringify([job.key, project.rocket, named.map(n => [n.part.id, n.name]), settings, lang]) : ''
   const made = useMemo(() => !built || !wanted ? null : bay ? { guide: hatchGuide(built.parts, built.rods), payload: payloadOf(kit, named), twoPairs: false } : guideOf(project, kit, wanted.rocket, settings, built, named), [guideKey, built])
+  const printed = useMemo(() => ready ? job!.design!.parts.map((p, i) => ({ ...p, made: job!.made[i]! })) : [], [job, ready])
   const circuit = made && !bay ? wiringPlan(made.payload, made.twoPairs, L, lang === 'de') : ''
   const spark = ignition(L), outputs = payloadOf(kit, named).outputs
   const own = bay ? [] : modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
@@ -134,7 +136,9 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
             <p className="quiet">{L('Miss dein Rohr nach, alle Teile passen sich an. Ein gedrucktes Rohr ist rund doppelt so schwer wie Pappe.', 'Measure your tube, all parts follow. A printed tube is about twice as heavy as cardboard.')}</p>
             <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill, ok.door), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
             {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</>}</div>
-        </div></section>
+        </div>
+        {ready ? <Plates parts={printed} file={file} chosen={current?.id} choose={setChosen} /> : null}
+      </section>
 
       <section id="shop"><h2>{L('Einkaufsliste', 'Shopping list')}</h2>
         <button className="csv" onClick={() => download(file + ' shopping list.csv', csv(items, have, L), 'text/csv')}>{L('Als Tabelle (CSV)', 'As a table (CSV)')}</button>

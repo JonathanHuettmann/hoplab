@@ -75,6 +75,20 @@ local function emergency(why)
   enter("EMERGENCY")
 end
 
+-- Climb rate from the barometer alone, over half a second. The estimate of the flight controller mixes many sensors; if one
+-- of them misleads it, opening the hatch at full speed would tear the rocket apart. So the barometer has a say.
+local seen, disagree = {}, nil
+local function rising()
+  local n = #seen
+  if n == 0 or now() - seen[n][1] > 0.05 then
+    seen[n + 1] = { now(), baro:healthy(0) and baro:get_altitude() or nil }
+    if n > 12 then table.remove(seen, 1) end
+  end
+  local a, b = seen[1], seen[#seen]
+  if not a[2] or not b[2] or b[1] - a[1] < 0.4 then return nil end
+  return (b[2] - a[2]) / (b[1] - a[1])
+end
+
 -- Every arm and leg has a switch. All of them come as one signal.
 local function open(n) return rangefinder:has_data_orient(24) and rangefinder:distance_orient(24) > 0.8 * n + 0.6 end
 
@@ -146,7 +160,13 @@ local function step()
     if t > 8 then arming:disarm() end
     return
   elseif phase == "COAST" then
-    if -sink < OPEN:get() then enter(CARGO:get() > 0 and "RELEASE" or "UNFOLD") end
+    local slow, rise = -sink < OPEN:get(), rising()
+    if slow and rise and rise > OPEN:get() + 15 then
+      -- One of the two is wrong. Wait: too late is safer than too fast.
+      if not disagree then disagree = now(); gcs:send_text(3, string.format("HOP climb %.0f or %.0f m/s?", -sink, rise)) end
+      if now() - disagree < 8 then return end
+    end
+    if slow or (rise and rise < -8) then enter(CARGO:get() > 0 and "RELEASE" or "UNFOLD") end
     return
   elseif phase == "RELEASE" then
     -- The fins still hold the rocket steady and the propellers are folded: nothing the satellite could hit.

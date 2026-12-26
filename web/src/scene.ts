@@ -354,7 +354,8 @@ export class RocketScene {
 
       part = 'fins'
       if (config.fins) {
-        const s = new THREE.Shape(); s.moveTo(0, 0.155); s.lineTo(0.05, 0.155); s.lineTo(0.05, 0.193); s.lineTo(0, 0.215)
+        const [wide, tip, root] = config.largeFins ? [0.062, 0.209, 0.233] : [0.05, 0.193, 0.215]
+        const s = new THREE.Shape(); s.moveTo(0, 0.155); s.lineTo(wide, 0.155); s.lineTo(wide, tip); s.lineTo(0, root)
         const f = add(new THREE.ExtrudeGeometry(s, { depth: 0.0015, bevelEnabled: false }), mat(ORANGE), 0, x * R, z * R)
         f.rotation.y = Math.PI / 2 - a
       }

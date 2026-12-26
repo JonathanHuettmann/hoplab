@@ -446,3 +446,16 @@ span.pick { display: grid; flex: 1 }
   .outputs tbody th, .outputs td { display: block; min-width: 0; padding: 2px 0; border: 0 }
   .outputs td { padding-left: 26px }
 }
+.fixes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px }
+.plates { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line) }
+.plate-setup { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 20px; align-items: end; margin: 12px 0 16px }
+.plate-list { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px }
+.plate-list svg { display: block; width: 100%; height: auto }
+.plate-list .bed { fill: #f3f5f5; stroke: #15191b; stroke-width: 1.2 }
+.plate-list .blocked { fill: #c9d0d1 }
+.plate-list path { fill: #5d6b70; cursor: pointer }
+.plate-list path.special { fill: #2c7a80 }
+.plate-list path:hover, .plate-list path.on { fill: #fe3a04 }
+.plate-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 4px }
+.plate-list small { display: block }
+.plate-list .odd { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px }

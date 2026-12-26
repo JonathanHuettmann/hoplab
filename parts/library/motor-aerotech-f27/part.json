@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-aerotech-f27",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#5a4b81",
+  "name": "AeroTech F27",
+  "about": {
+    "en": "Strong motor for the standard rocket. 50 Ns, 29 mm, single use. Needs large tail fins and often a permit. Curve: thrustcurve.org, public domain.",
+    "de": "Starker Motor für die Standardrakete. 50 Ns, 29 mm, Einweg. Braucht große Heckflossen und oft eine Genehmigung. Kurve: thrustcurve.org, gemeinfrei."
+  },
+  "source": "https://www.thrustcurve.org/simfiles/5f923fa81bca58000417170b/",
+  "curve": "motor.eng"
+}

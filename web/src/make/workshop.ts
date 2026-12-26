@@ -8,10 +8,11 @@ import { kitOf } from '../project'
 import { defaults, type Printed, type Rocket, type Rod, type Settings } from './cad'
 import { rocketOf, type Door, type Hole } from './plan'
 import type { Shape } from './Preview'
+import type { Outline } from './plates'
 
 export type Part = Omit<Printed, 'solid'>
 /** shift: from the place in the rocket (after spin and turn) to the print bed */
-export type Made = { grams: number; size: number[]; shape: Shape; shift: number[]; file: Uint8Array }
+export type Made = { grams: number; size: number[]; shape: Shape; outline: Outline; shift: number[]; file: Uint8Array }
 /** body: the drilled tube, for pictures */
 export type Design = { parts: Part[]; rods: Rod[]; drill: Hole[]; armRadius: number; door: Door; body: Shape }
 export type Job = { key: string; design?: Design; made: (Made | undefined)[]; done: number; failed?: string }

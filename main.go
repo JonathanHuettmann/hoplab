@@ -157,6 +157,7 @@ func simulate(ctx context.Context, args []string) int {
 	count := fs.Int("count", 1, "number of solid motors")
 	stages := fs.Int("stages", 1, "2: a second pair of motors fires after the first, needs -count 2")
 	fins := fs.Bool("fins", true, "tail fins")
+	large := fs.Bool("large-fins", false, "larger tail fins for strong motors")
 	tall := fs.Bool("tall-bay", false, "taller payload bay for a can satellite, up to 350 g")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
 	engine := fs.String("engine", "", "experiment: hybrid-80n flies on the throttled engine, without solid motors and propellers")
@@ -186,7 +187,7 @@ func simulate(ctx context.Context, args []string) int {
 		return 2
 	}
 
-	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs, Tall: *tall, Engine: *engine, Hop: *hop, Speed: *speed}
+	cfg := rocket.Config{Motor: *motor, Count: *count, Stages: *stages, Fins: *fins, Large: *large, Assist: *assist, Battery: *battery, Drive: *drive, Legs: *legs, Tall: *tall, Engine: *engine, Hop: *hop, Speed: *speed}
 	list, _ := parts.Load(parts.Dir())
 	kit := parts.Kit(list, cfg)
 	for id, missing := range map[*string]bool{motor: kit.Motor == nil, battery: kit.Battery == nil, drive: kit.Drive == nil, legs: kit.Legs == nil} {

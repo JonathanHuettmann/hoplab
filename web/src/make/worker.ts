@@ -17,10 +17,11 @@ function shapeOf(o: Manifold) {
 }
 
 function build(p: Printed) {
-  const o = forPrint(p), shape = shapeOf(o), file = stl(o, p.id), grams = o.volume() * DENSITY
+  const o = forPrint(p), shape = shapeOf(o), file = stl(o, p.id), grams = o.volume() * DENSITY, shadow = o.project().simplify(0.1), outline = shadow.toPolygons() as [number, number][][]
+  shadow.delete()
   o.delete()
   const { min, max } = p.solid.rotate(0, 0, p.spin ?? 0).rotate(p.turn).boundingBox()
-  return { grams, size: shape.size, shape, shift: [-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]], file }
+  return { grams, size: shape.size, shape, outline, shift: [-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2]], file }
 }
 
 self.onmessage = async ({ data }: MessageEvent<Ask>) => {

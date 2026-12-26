@@ -84,6 +84,10 @@ Start from a [ready-made rocket](docs/ready-made-rockets.md), chosen by purpose 
 
 A [student satellite](docs/satellites.md) the size of a can fits into the tall payload bay. The [kilometre rocket](docs/kilometre-rocket.md) takes it to about 1 km and lets it out there, launched from a [tower of stage truss](docs/launch-tower.md). Simulated only.
 
+**Make** lays all printed parts out on the bed of [your 3D printer](docs/build-plan.md#print-plates), as few plates as possible, for Bambu Studio, OrcaSlicer, PrusaSlicer or Cura.
+
+Strong motors need large tail fins and a different way of steering: [flight dynamics](docs/flight-dynamics.md) explains what we learned from thousands of simulated flights.
+
 Two [cameras](docs/cameras.md) in a ring behind the nose film every flight: one looks to the horizon, one through a mirror down along the body. Two strips of copper foil on the body tube make the rocket its own [antenna](docs/antenna.md).
 
 The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).

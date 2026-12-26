@@ -52,6 +52,9 @@ func (f *Fault) Passed(r Result) bool {
 	if f.ID == "gps-loss" && r.Outcome == "hard" { // an emergency landing may be a little rough
 		return r.Touchdown < 2 && r.Sideways < 2.5
 	}
+	if f.ID == "false-speed" && r.Satellite != nil && r.Satellite.Out && r.Satellite.Height < r.Apogee-60 {
+		return false // opened while still fast: a real hatch and its arms would break
+	}
 	return slices.Contains(f.Want, r.Outcome)
 }
 

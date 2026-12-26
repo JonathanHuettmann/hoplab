@@ -18,7 +18,7 @@ const wasm = await Module(); wasm.setup()
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
 const cases = {
   standard: {}, 'no fins, rigid legs': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] },
-  'two 24 mm motors': { motor: { diameter: 24, length: 70 }, n: 2 }, 'three 18 mm motors': { n: 3 }, 'two pairs of 18 mm': { n: 2, stages: 2 }, 'two pairs of 24 mm': { motor: { diameter: 24, length: 70 }, n: 2, stages: 2 }, 'long motor': { motor: { diameter: 24, length: 80 } }, 'short motor': { motor: { diameter: 18, length: 50 } },
+  'two 24 mm motors': { motor: { diameter: 24, length: 70 }, n: 2 }, 'three 18 mm motors': { n: 3 }, 'large fins, one 29 mm motor': { largeFins: true, motor: { diameter: 29, length: 84 } }, 'large fins, two pairs of 24 mm, large battery': { largeFins: true, motor: { diameter: 24, length: 70 }, n: 2, stages: 2, battery: { height: 110, width: 50, depth: 34 } }, 'two pairs of 18 mm': { n: 2, stages: 2 }, 'two pairs of 24 mm': { motor: { diameter: 24, length: 70 }, n: 2, stages: 2 }, 'long motor': { motor: { diameter: 24, length: 80 } }, 'short motor': { motor: { diameter: 18, length: 50 } },
   'large battery': { battery: { height: 110, width: 50, depth: 34 } }, 'small propellers': { propeller: 89 }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
   'tall bay': { tallBay: true, modules: [] },
   'clear bay': { clearBay: true }, 'clear tall bay with cameras': { clearBay: true, tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },

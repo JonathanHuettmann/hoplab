@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Print plates: choose a printer and a slicer, see all parts laid out, download one file per plate.
+import { useMemo, useState } from 'react'
+import { useLang } from '../lang'
+import { Num } from '../Inspect'
+import { arrange, threeMF, type Bed, type Outline, type Piece } from './plates'
+import { PRINTERS, SLICERS } from './printers'
+import { pack, type Made, type Part } from './workshop'
+
+const KEY = 'hoplab-printer'
+type Choice = { printer: string; size: [number, number, number]; slicer: string; gap: number; one: boolean }
+const usual: Choice = { printer: 'bambu-lab-p2s', size: [220, 220, 250], slicer: 'bambu', gap: 4, one: false }
+const recall = (): Choice => { try { return { ...usual, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return usual } }
+const path = (o: Outline) => o.map(r => 'M' + r.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z').join('')
+const save = (name: string, data: Uint8Array<ArrayBuffer>, type: string) => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+
+export function Plates({ parts, file, chosen, choose }: { parts: (Part & { made: Made })[]; file: string; chosen?: string; choose: (id: string) => void }) {
+  const { L, N } = useLang(), [c, setC] = useState(recall), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const set = (p: Partial<Choice>) => { const n = { ...c, ...p }; setC(n); try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* private mode */ } }
+  const printer = PRINTERS.find(p => p.id === c.printer), bed: Bed = printer ?? { bed: c.size }, slicer = SLICERS.find(s => s.id === c.slicer) ?? SLICERS[0]
+  const pieces: Piece[] = useMemo(() => parts.map(p => ({ id: p.id, name: p.name.en, count: p.count, size: p.made.size, outline: p.made.outline, hot: p.hot, walls: p.walls, infill: p.infill, supports: p.supports, grams: p.made.grams })), [parts])
+  const { plates, tooLarge } = useMemo(() => arrange(pieces, bed, c.gap, c.one), [pieces, c.printer, c.size, c.gap, c.one])
+  const [bx, by, bz] = bed.bed, special = (i: number) => !!(pieces[i].walls || pieces[i].supports)
+  const plate = (i: number) => pack(threeMF(`${file}, plate ${i + 1}`, plates[i], pieces, parts.map(p => p.made.shape), bed))
+  const run = async (job: () => Promise<void>) => { setBusy(true); setError(''); try { await job() } catch (e) { setError(String(e)) } finally { setBusy(false) } }
+  const all = () => run(async () => { const out: Record<string, Uint8Array> = {}; for (let i = 0; i < plates.length; i++) out[`plate-${i + 1}.3mf`] = await plate(i); save(file + ' plates.zip', await pack(out), 'application/zip') })
+  const makers = [...new Set(PRINTERS.map(p => p.maker))], total = plates.reduce((s, p) => s + p.spots.length, 0)
+
+  return <div className="plates">
+    <div className="section-head"><h3>{L('Druckplatten', 'Print plates')}</h3><button disabled={busy || !plates.length} onClick={all}>{L('Alle Platten laden (ZIP)', 'Download all plates (ZIP)')}</button></div>
+    <div className="plate-setup">
+      <label className="field" htmlFor="printer">{L('Drucker', 'Printer')}<select id="printer" value={printer ? c.printer : ''} onChange={e => set({ printer: e.target.value })}>
+        {makers.map(m => <optgroup key={m} label={m}>{PRINTERS.filter(p => p.maker === m).map(p => <option key={p.id} value={p.id}>{p.maker} {p.name}</option>)}</optgroup>)}
+        <option value="">{L('Anderer Drucker', 'Another printer')}</option></select></label>
+      {!printer && ([L('Breite', 'Width'), L('Tiefe', 'Depth'), L('Höhe', 'Height')]).map((t, k) => <Num key={k} id={'bed' + k} label={t} unit="mm" min={100} max={1000} step={5} value={c.size[k]} onChange={v => set({ size: c.size.map((o, i) => i === k ? v : o) as Choice['size'] })} />)}
+      <label className="field" htmlFor="slicer">{L('Slicer', 'Slicer')}<select id="slicer" value={slicer.id} onChange={e => set({ slicer: e.target.value })}>{SLICERS.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      <Num id="plate-gap" label={L('Abstand', 'Spacing')} unit="mm" min={2} max={15} step={1} value={c.gap} onChange={gap => set({ gap })} />
+      <label className="switch"><input type="checkbox" checked={c.one} onChange={e => set({ one: e.target.checked })} /><span>{L('Alles aus ASA, ABS oder PC drucken', 'Print everything in ASA, ABS or PC')}</span></label>
+    </div>
+    <p>{plates.length === 1 ? L(`${total} Teile auf einer Platte.`, `${total} parts on one plate.`) : L(`${total} Teile auf ${plates.length} Platten.`, `${total} parts on ${plates.length} plates.`)} {L(slicer.open)} <a href={slicer.url} target="_blank" rel="noreferrer">{slicer.name}</a></p>
+    {tooLarge.length > 0 && <p className="problem">{L(`Zu groß für diesen Drucker (${N(bx)} × ${N(by)} × ${N(bz)} mm): `, `Too large for this printer (${N(bx)} × ${N(by)} × ${N(bz)} mm): `)}{tooLarge.map(i => L(parts[i].name)).join(', ')}</p>}
+    {error && <p className="problem">{error}</p>}
+    <ol className="plate-list">{plates.map((p, i) => { const kinds = [...new Set(p.spots.map(s => s.piece))], odd = kinds.filter(special); return <li key={i}>
+      <svg viewBox={`-2 -2 ${bx + 4} ${by + 4}`} role="img" aria-label={L(`Platte ${i + 1} von oben`, `Plate ${i + 1} from above`)}>
+        <rect className="bed" width={bx} height={by} />
+        <g transform={`matrix(1 0 0 -1 0 ${by})`}>{bed.blocked && <rect className="blocked" x={bed.blocked[0]} y={bed.blocked[1]} width={bed.blocked[2] - bed.blocked[0]} height={bed.blocked[3] - bed.blocked[1]} />}
+          {p.spots.map((s, k) => <path key={k} className={(special(s.piece) ? 'special' : '') + (pieces[s.piece].id === chosen ? ' on' : '')} fillRule="evenodd" d={path(pieces[s.piece].outline)} transform={`translate(${s.x} ${s.y}) rotate(${s.turn})`} onClick={() => choose(pieces[s.piece].id)}><title>{L(parts[s.piece].name)}</title></path>)}</g>
+      </svg>
+      <div className="plate-head"><b>{L('Platte', 'Plate')} {i + 1}</b><button disabled={busy} onClick={() => run(async () => save(`${file} plate ${i + 1}.3mf`, await plate(i), 'model/3mf'))} aria-label={L(`Platte ${i + 1} laden`, `Download plate ${i + 1}`)}>3MF</button></div>
+      <small>{p.spots.length === 1 ? L('1 Teil', '1 part') : L(`${p.spots.length} Teile`, `${p.spots.length} parts`)}, {N(p.grams)} g, {L('bis', 'up to')} {N(p.height)} mm {L('hoch', 'high')}, {p.hot || c.one ? L('ASA, ABS oder PC', 'ASA, ABS or PC') : 'PETG'}</small>
+      {odd.length > 0 && <ul className="odd">{odd.map(k => <li key={k}>* {L(parts[k].name)}: {[pieces[k].walls && L(`${pieces[k].walls} Wände, ${pieces[k].infill} % Füllung`, `${pieces[k].walls} walls, ${pieces[k].infill} % infill`), pieces[k].supports && L('mit Stützen', 'with supports')].filter(Boolean).join(', ')}</li>)}</ul>}
+    </li> })}</ol>
+    <p className="quiet">{L('Grundeinstellung: 0,2 mm Schichten, 3 Wände, 25 % Füllung. Eine volle Platte spart Zeit, aber ein Fehldruck kostet alle Teile darauf. Druckt zuerst ein kleines Teil zur Probe. Maße der Drucker ohne Gewähr.', 'Basic settings: 0.2 mm layers, 3 walls, 25 % infill. A full plate saves time, but a failed print costs every part on it. Print a small part first as a test. Printer sizes without guarantee.')}</p>
+  </div>
+}

@@ -14,19 +14,22 @@ const (
 	G   = 9.81
 	Rho = 1.225
 
-	PropCount    = 4
-	FinArea      = 0.006 // m², two opposite fins
-	NozzleHeight = 0.150 // m above ground on the standard legs. All heights below refer to these legs
-	BayFloor     = 699.0 // mm above ground
-	BayHeight    = 85.0  // mm
-	BayMass      = 100.0 // g
-	ClearSaves   = 9.0   // g less with windows, from the printed volumes in web/src/make/cad.ts
+	PropCount     = 4
+	FinArea       = 0.006 // m², two opposite fins
+	SmallFinSpeed = 36.0  // m/s, faster than this the standard fins do not hold the rocket, however fast its propellers are
+	LargeFinSpeed = 45.0  // m/s, the same for large fins
+	LargeFinArea  = 0.010 // the same for large fins: smaller ones do not hold a fast rocket, larger ones catch too much wind
+	NozzleHeight  = 0.150 // m above ground on the standard legs. All heights below refer to these legs
+	BayFloor      = 699.0 // mm above ground
+	BayHeight     = 85.0  // mm
+	BayMass       = 100.0 // g
+	ClearSaves    = 9.0   // g less with windows, from the printed volumes in web/src/make/cad.ts
 
 	// The taller bay takes a can satellite: 66 mm wide, 115 mm high, up to 350 g
 	TallBay       = 40.0  // mm more
 	TallBayHeight = 118.0 // mm
 	TallBayMass   = 350.0 // g
-	MountLength   = 80.0  // mm, space for solid motors
+	MountLength   = 84.0  // mm, space for solid motors
 	MountRadius   = 32.0  // mm
 	PackLength    = 110.0 // mm, space for the battery
 	PackWidth     = 64.0  // mm, diagonal
@@ -141,9 +144,10 @@ type Config struct {
 	Count  int     `json:"count"`            // solid motors that fire together
 	Stages int     `json:"stages,omitempty"` // 2: a second group fires after the first has burnt out
 	Fins   bool    `json:"fins"`
-	Tall   bool    `json:"tallBay,omitempty"`  // payload bay for a can satellite
-	Clear  bool    `json:"clearBay,omitempty"` // payload bay with windows of clear film, standard rocket only
-	Assist float64 `json:"assist"`             // propeller thrust while climbing, multiple of the weight
+	Large  bool    `json:"largeFins,omitempty"` // larger fins that lead when the rocket is too fast for its propellers, standard rocket only
+	Tall   bool    `json:"tallBay,omitempty"`   // payload bay for a can satellite
+	Clear  bool    `json:"clearBay,omitempty"`  // payload bay with windows of clear film, standard rocket only
+	Assist float64 `json:"assist"`              // propeller thrust while climbing, multiple of the weight
 
 	// Airframe is empty for the standard rocket or High, see high.go
 	Airframe string `json:"airframe,omitempty"`
@@ -205,6 +209,13 @@ type Issue struct {
 	Text  Text   `json:"text"`
 	Area  string `json:"area"`           // build, wire, flight
 	Node  string `json:"node,omitempty"` // step of the wiring it is about, or from>to for a route
+	Fixes []Fix  `json:"fixes,omitempty"`
+}
+
+// Fix is a change of the rocket that solves a problem.
+type Fix struct {
+	Text   Text   `json:"text"`
+	Rocket Config `json:"rocket"`
 }
 
 type Report struct {
@@ -224,7 +235,8 @@ type Report struct {
 	HoverTime   float64 `json:"hoverTime"`  // s, 80 % of the battery
 	Issues      []Issue `json:"issues"`
 	FullCurrent float64 `json:"fullCurrent"` // A, all propellers at full throttle
-	SpeedLimit  float64 `json:"speedLimit"`  // m/s, above it the propellers lose control
+	SpeedLimit  float64 `json:"speedLimit"`  // m/s, above it the rocket is likely to tip over
+	PropSpeed   float64 `json:"-"`           // m/s, up to here the propellers steer
 
 	Engine *EngineReport `json:"engine,omitempty"`
 	High   *HighReport   `json:"high,omitempty"`
@@ -308,7 +320,9 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		bayTop += TallBay
 	}
 	r.addCameras(c, k.Camera, bayTop-8, bodyRadius*1000-2, CameraRingMass) // the GPS plate sits inside the top of the bay
-	if c.Fins {
+	if c.Fins && c.Large {
+		r.Parts = append(r.Parts, Part{Text{"4 large tail fins", "4 große Heckflossen"}, 30, 190, .07, "fins"})
+	} else if c.Fins {
 		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 17, 185, .06, "fins"})
 	}
 	r.Parts = append(r.Parts, Part{Text{m.Name, m.Name}, m.Mass * n, 1000*NozzleHeight + m.Length/2, m.Length / 1000, "motor"})
@@ -347,7 +361,11 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	r.HoverPower = PropCount * r.Drive.Power(kg*G/PropCount)
 	r.HoverTime = pack.Wh() * .8 * 3600 / r.HoverPower
 	r.FullCurrent = PropCount * r.Drive.Current(r.Drive.Thrust)
-	r.SpeedLimit = .52 * r.Drive.Zero
+	r.PropSpeed = .52 * r.Drive.Zero
+	r.SpeedLimit = math.Min(r.PropSpeed, SmallFinSpeed)
+	if c.Fins && c.Large {
+		r.SpeedLimit = math.Max(r.SpeedLimit, LargeFinSpeed)
+	}
 	if c.Firings() > 1 {
 		r.Gap = minGap
 	}
@@ -409,8 +427,8 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if r.TipAngle < 20 {
 		r.add("warning", "build", "Die Rakete steht wackelig. Breitere Beine helfen.", "The rocket stands on narrow legs and tips over easily. Wider legs help.")
 	}
-	if o := Layout(c.Count, c.Firings(), m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius {
-		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 80 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 80 mm long, together up to 64 mm wide).")
+	if o := Layout(c.Count, c.Firings(), m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius || c.Count > 1 && m.Diameter > 25 { // the screws need room beside several motors
+		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 84 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 84 mm long, together up to 64 mm wide).")
 	}
 	if c.Firings() > 1 && r.PayloadMass > 200 {
 		r.add("warning", "build", "Zwei Paare nacheinander sind mit so schwerer Nutzlast heikel: In der Simulation endete jeder fünfte Flug am Fallschirm. Nimm lieber ein Paar.", "Two pairs in a row are risky with such a heavy payload: in simulation one flight in five ended under the parachute. Better use one pair.")
@@ -426,7 +444,7 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 		r.add("error", "build", "Zu schwer: Der Propellerschub reicht nicht sicher zum Bremsen.", "Too heavy: propeller thrust is not enough to brake safely.")
 	}
 	if r.TopSpeed > r.SpeedLimit {
-		r.add("error", "build", fmt.Sprintf("Zu schnell: Über etwa %.0f m/s verlieren diese Propeller ihre Steuerwirkung. Weniger Motoren oder weniger Propellerschub wählen.", r.SpeedLimit), fmt.Sprintf("Too fast: above about %.0f m/s these propellers lose control. Choose fewer motors or less propeller thrust.", r.SpeedLimit))
+		r.add("error", "build", fmt.Sprintf("Zu schnell: Die Rakete würde %.0f m/s erreichen. Über etwa %.0f m/s kippt sie in der Simulation oft um.", r.TopSpeed, r.SpeedLimit), fmt.Sprintf("Too fast: the rocket would reach %.0f m/s. Above about %.0f m/s it often tips over in simulation.", r.TopSpeed, r.SpeedLimit))
 	}
 	if r.Apogee > 110 {
 		r.add("warning", "build", "Die Rakete steigt über 100 m. Kläre die erlaubte Flughöhe, und rechne damit, dass das WLAN dort oben abreißt.", "The rocket climbs above 100 m. Check the permitted height, and expect Wi-Fi to drop out up there.")

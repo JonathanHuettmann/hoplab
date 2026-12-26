@@ -54,7 +54,7 @@ export function hatch(wasm: ManifoldToplevel, s: Settings) {
     ring(ri + 0.01, ri - 1.4, H.floor + 1, H.roof - 1).intersect(M.union([box(0, 60, H.half, 42.5, 0, 3000), box(0, 60, -42.5, -H.half, 0, 3000)])).subtract(notch).subtract(swing(onDoor)),
     ...onBay.map(k => knuckle(k, 1)), guide(l.z - T - 10, l.z - T - 0.5), guide(l.z + T + 0.5, l.z + T + 8), guide(1444, 1454), seat,
   ]).subtract(hingePin).subtract(latchPin).subtract(radial(1.6, 1436, LOW)).subtract(radial(1.6, 1604, HIGH)).subtract(radial(1.6, 1614, NOSE)).subtract(radial(1.5, 1560, [110, 150, 210, 250])),
-  { note: { en: 'Print it standing, 3 walls, with supports only inside the opening. The four small holes let the air out on the way up.', de: 'Stehend drucken, 3 Wandlinien, Stützmaterial nur in der Öffnung. Durch die vier kleinen Löcher entweicht die Luft im Steigflug.' } })
+  { supports: true, note: { en: 'Print it standing, 3 walls, with supports only inside the opening. The four small holes let the air out on the way up.', de: 'Stehend drucken, 3 Wandlinien, Stützmaterial nur in der Öffnung. Durch die vier kleinen Löcher entweicht die Luft im Steigflug.' } })
 
   // Hatch: closes the opening flush. Two ribs hold the satellite in the middle
   const e = H.half - 0.4, c = H.can

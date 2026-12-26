@@ -11,7 +11,7 @@ A design that takes a can satellite to about 1 km, lets it out there and comes b
 | Phase | What happens |
 |---|---|
 | **Climb** | The bought solid motor burns for about 2 s. Arms, propellers and legs lie along the body, a [launch tower](launch-tower.md) guides the rocket for the first metres, then four fins keep it straight. The propellers cannot turn yet |
-| **Release** | Just before the top, at 14 m/s, a spring pushes the satellite out through a **hatch in the side**. The rocket is still steady on its fins and the propellers are folded, so there is nothing the satellite could hit |
+| **Release** | Just before the top, at 14 m/s, and only if the barometer agrees ([why](flight-dynamics.md#never-trust-one-number)), a spring pushes the satellite out through a **hatch in the side**. The rocket is still steady on its fins and the propellers are folded, so there is nothing the satellite could hit |
 | **Unfold** | Half a second later the arms open. The propellers turn the rocket upright, the air stops its sideways speed |
 | **Guided fall** | The rocket lies down across the air and falls at about 11 m/s in the median flight. Its long side is the brake, so the propellers need little energy: they hold the angle and push towards the landing point |
 | **Standing up** | At 130 m the rocket turns upright and opens its legs |
@@ -44,6 +44,13 @@ The only part of this rocket you can build today. **Make** has the files to prin
 - **Mass:** 185 g with servo, springs and pins, 149 g of it printed in PETG. ASA saves about 20 g.
 
 **Grams at the top matter.** The first version of this bay weighed 235 g. With it 11 of 60 flights ended under the parachute: the rocket tipped nose down in the fall. The bay became lighter, and the battery moved 6 cm down, to right above the motor. How fast the satellite leaves made no difference, 1.5 or 2.2 m/s.
+
+**Before you trust it,** lessons from a [camera ejector by BPS.space](https://www.youtube.com/watch?v=G61T-5d9jiA) that jammed many times:
+
+1. The springs have to push through the centre of gravity of the satellite. Balance the satellite on an edge and mark the point. More than a few millimetres beside it, and it turns while leaving.
+2. Few, smooth contacts. The last thing the satellite touches gives it a spin. A little dry lubricant on the ribs, no grease.
+3. Test with a dummy of the same mass and balance, not with the satellite. Film it in slow motion, and repeat it lying, standing and upside down.
+4. A door is one more thing that can fail. That is why the hatch failing to open has its own failure test: the rocket then comes down under its parachute with the satellite on board.
 
 `npm test` checks that nothing collides, that the pin holds and frees the hatch, and that the satellite gets out past every edge. It knows nothing about friction, bending, vibration and wind.
 

@@ -70,7 +70,7 @@ export function Build({ readyMade, project, change, info, plan, reload, flown }:
 
     <Panel title={L('Aufbau', 'Structure')} className="left">
       <button className="ready-made" onClick={readyMade}>{L('Fertige Raketen', 'Ready-made rockets')}</button>
-      <Choice label={L('Bauart', 'Airframe')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-160 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: '1 km' }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: '10-100 m' }]} />
+      <Choice label={L('Bauart', 'Airframe')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-250 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: '1 km' }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: '10-100 m' }]} />
       <ul className="tree" ref={tree}>
         <li>{row('body', L('Rumpf und Spitze', 'Body and nose'), mass('body'))}</li>
         {!c.engine && <li>{row('cameras', L('Kameras', 'Cameras'), mass('cameras'))}</li>}
@@ -141,7 +141,7 @@ export function Build({ readyMade, project, change, info, plan, reload, flown }:
       </dl>}
       {r && <div className="status"><p className="ok-line"><Mark kind={r.issues.some(i => i.level === 'error') ? 'bad' : r.issues.some(i => i.level === 'warning') ? 'warn' : 'good'} /><b>{r.issues.some(i => i.level === 'error') ? L('Konstruktionsregeln verletzt', 'Design rules violated') : r.issues.some(i => i.level === 'warning') ? L('Konstruktionsregeln eingehalten, mit Hinweisen', 'Design rules met, with cautions') : L('Konstruktionsregeln eingehalten', 'Design rules met')}</b></p>
         <p className="ok-line"><Mark kind={!flown ? 'wait' : flown.running ? 'busy' : flown.passed === flown.done ? 'good' : 'bad'} /><span>{!flown ? L('Noch keine Testflüge mit diesem Stand', 'No test flights with this version yet') : L(`Testflüge: ${N(flown.passed)} von ${N(flown.done)} bestanden`, `Test flights: ${N(flown.passed)} of ${N(flown.done)} passed`)}. <a href="#check">{L('Prüfen', 'Check')}</a></span></p>
-        <Issues list={r.issues} /></div>}
+        <Issues list={r.issues} fix={rocket => change({ rocket })} /></div>}
     </div>
   </div>
 }

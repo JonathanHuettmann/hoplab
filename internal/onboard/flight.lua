@@ -17,8 +17,10 @@ assert(param:add_param(72, 6, "AUTO", 0))       -- 1: launch without command (ba
 assert(param:add_param(72, 7, "PHASE", 0))      -- read by the payload script
 assert(param:add_param(72, 8, "STAGES", 1))     -- 2: a second pair of solid motors fires after the first
 assert(param:add_param(72, 9, "GAP", 0.3))      -- pause between the two pairs, s
+assert(param:add_param(72, 10, "FAST", 1000))   -- climb speed from which large fins lead and the propellers only damp, m/s
 local ASSIST, BRAKE, MARGIN, LEAN = Parameter("HOP_ASSIST"), Parameter("HOP_BRAKE"), Parameter("HOP_MARGIN"), Parameter("HOP_LEAN")
 local WEIGHT, AUTO, PHASE, STAGES, GAP = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE"), Parameter("HOP_STAGES"), Parameter("HOP_GAP")
+local FAST = Parameter("HOP_FAST")
 local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11, GAP = 12, BOOST2 = 13 }
@@ -64,7 +66,18 @@ local function hold_course(thrust, pos, v)
   local c, s, m = math.cos(math.rad(yaw0)), math.sin(math.rad(yaw0)), LEAN:get()
   local fwd, right = c * ax + s * ay, -s * ax + c * ay
   local k = G * math.max(1, -ahrs:get_accel():z() / G, -v:z() / 8)
-  upright(thrust, clamp(math.deg(right / k), m), clamp(-math.deg(fwd / k), m))
+  local roll, pitch = clamp(math.deg(right / k), m), clamp(-math.deg(fwd / k), m)
+  -- Too fast for the propellers: the fins lead. Follow the flight path instead of fighting them, and turn the propellers
+  -- faster, otherwise they only idle along in the air and cannot damp anything.
+  local up = -v:z()
+  local fast = math.max(0, math.min(1, (up / FAST:get() - 0.7) / 0.3))
+  if fast > 0 then
+    local r, f = -s * v:x() + c * v:y(), c * v:x() + s * v:y()
+    roll = roll + fast * (clamp(math.deg(math.atan(r, up)), 25) - roll)
+    pitch = pitch + fast * (clamp(-math.deg(math.atan(f, up)), 25) - pitch)
+    thrust = math.max(thrust, fast * 0.6 / WEIGHT:get())
+  end
+  upright(thrust, roll, pitch)
 end
 
 -- USER_1 command: param1 1 = launch, 2 = abort, param2 = key

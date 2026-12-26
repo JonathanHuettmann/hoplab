@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Issue } from './api'
+import type { Issue, RocketConfig } from './api'
 import { sensor, type Origin } from './wire/catalog'
 import { useLang } from './lang'
 
-export function Issues({ list, empty }: { list: Issue[]; empty?: string }) {
+export function Issues({ list, empty, fix }: { list: Issue[]; empty?: string; fix?: (r: RocketConfig) => void }) {
   const { L } = useLang()
   const order = { error: 0, warning: 1, info: 2 }
   const names = { error: L('Fehler', 'Error'), warning: L('Achtung', 'Caution'), info: L('Hinweis', 'Note') }
   if (!list.length) return empty ? <p className="ok-line"><Mark kind="good" />{empty}</p> : null
   return <ul className="issues">{[...list].sort((a, b) => order[a.level] - order[b.level]).map((i, k) =>
-    <li key={k} className={i.level}><Mark kind={i.level === 'error' ? 'bad' : i.level === 'warning' ? 'warn' : 'info'} /><span><b>{names[i.level]}: </b>{L(i.text)}</span></li>)}</ul>
+    <li key={k} className={i.level}><Mark kind={i.level === 'error' ? 'bad' : i.level === 'warning' ? 'warn' : 'info'} /><span><b>{names[i.level]}: </b>{L(i.text)}
+      {fix && !!i.fixes?.length && <span className="fixes">{L('So geht es:', 'This works:')}{i.fixes.map(f => <button key={f.text.en} onClick={() => fix(f.rocket)}>{L(f.text)}</button>)}</span>}</span></li>)}</ul>
 }
 
 /** Status sign. Shape and colour both carry the meaning. */

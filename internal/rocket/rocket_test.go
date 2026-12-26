@@ -122,14 +122,14 @@ func TestLibrary(t *testing.T) {
 	}
 	for _, p := range list {
 		if p.Kind == parts.SolidMotor {
-			// Strong motors need fast propellers
+			// Strong motors need fast propellers or large fins
 			high := Config{Airframe: "high", Motor: p.ID, Count: 1, Fins: true, Battery: HighBattery, Drive: HighDrive, Legs: HighLegs}
 			if faults(compute(high, []Load{{Mass: 330, Height: 115, Satellite: true}})) == nil {
 				works[p.ID]++
 				continue
 			}
 			for _, d := range [][2]string{{"", ""}, {"drive-velox-v2306-5-v2-2550-5146", ""}, {"drive-f60-pro-v-1950-5147", "battery-tattu-r-line-6-0-6s-1300"}} {
-				c := Config{Motor: p.ID, Count: 1, Fins: true, Assist: 1, Drive: d[0], Battery: d[1]}
+				c := Config{Motor: p.ID, Count: 1, Fins: true, Large: d[0] != "", Assist: 1, Drive: d[0], Battery: d[1]}
 				if f := faults(compute(c, nil)); f == nil {
 					works[p.ID]++
 					break

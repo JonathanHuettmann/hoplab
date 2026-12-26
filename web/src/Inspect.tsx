@@ -121,8 +121,10 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
     case 'fins': if (high) return panel(L('Heckflossen', 'Tail fins'), <><p>{L('Sie halten die Rakete im Steigflug gerade. Ohne sie fliegt diese Rakete nicht.', 'They keep the rocket straight on the way up. This rocket cannot fly without them.')}</p>{contents}
         {plan?.report.high && <p className="quiet">{L(`Stabil: Der Druckpunkt liegt ${N(plan.report.high.margin, 1)} Rumpfdurchmesser unter dem Schwerpunkt.`, `Stable: the centre of pressure lies ${N(plan.report.high.margin, 1)} body diameters below the centre of gravity.`)}</p>}</>)
       return panel(L('Heckflossen', 'Tail fins'), <>
-      <label className="switch"><input type="checkbox" checked={c.fins} onChange={e => set({ fins: e.target.checked })} /><span>{L('Eingebaut', 'Fitted')}</span></label>
-      <p className="quiet">{L('Sie halten die Rakete im Wind gerade und wiegen 17 g.', 'They keep the rocket straight in wind and weigh 17 g.')}</p></>)
+      <Choice label={L('Größe', 'Size')} value={!c.fins ? 'none' : c.largeFins ? 'large' : 'small'} onChange={v => set({ fins: v !== 'none', largeFins: v === 'large' || undefined })}
+        options={[{ value: 'none', label: L('Keine', 'None'), note: '0 g' }, { value: 'small', label: L('Normal', 'Standard'), note: '17 g' }, { value: 'large', label: L('Groß', 'Large'), note: '30 g' }]} />
+      <p className="quiet">{L('Sie halten die Rakete im Wind gerade.', 'They keep the rocket straight in wind.')}</p>
+      <p className="quiet">{L('Große Flossen sind für starke Motoren: Ist die Rakete zu schnell für ihre Propeller, führen die Flossen, und die Propeller dämpfen nur noch.', 'Large fins are for strong motors: when the rocket is too fast for its propellers, the fins lead and the propellers only damp.')}</p></>)
     case 'cameras': {
       const all = info.parts.filter(p => p.kind === 'payload' && p.category === 'camera'), on = !!c.camera, inner = high ? 46 : 32
       const why = (p: HopPart) => !p.camera ? L('Maße unbekannt', 'Size unknown') : p.camera.height > 21.5 || Math.hypot(p.camera.width / 2, p.camera.depth + 1) > inner ? L('Zu groß für den Ring', 'Too large for the ring') : ''
