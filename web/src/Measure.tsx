@@ -87,6 +87,9 @@ function Intro() {
       <li><h3>{L('Verbinden', 'Connect')}</h3><p>{L('Links den USB-Anschluss wählen. Bekannte Sensoren erkennt die Platine von selbst.', 'Choose the USB port on the left. The board finds known sensors by itself.')}</p></li>
     </ol>
     <p className="quiet">{L('Eigene Arduino-Programme gehen auch: Jede Zeile wie „temp=21.5“ mit 115200 Baud wird zur Kurve.', 'Your own Arduino programs work too: every line such as "temp=21.5" at 115200 baud becomes a curve.')}</p>
+    <h3>{L('Schubprüfstand', 'Thrust stand')}</h3>
+    <p>{L('Misst mit einer Wägezelle, was ein Propeller wirklich zieht. Zwei Druckteile, dazu Ausleger und Motorplatte der Rakete.', 'Measures with a load cell what one propeller really pulls. Two printed parts, plus an arm and a motor plate of the rocket.')}</p>
+    <p className="files"><a href="/thrust-stand.zip" download>thrust-stand.zip</a><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/thrust-stand.md" target="_blank" rel="noreferrer">{L('Anleitung (Englisch)', 'Guide')}</a></p>
   </div>
 }
 

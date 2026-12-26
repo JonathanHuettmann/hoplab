@@ -33,7 +33,7 @@ Fly the first pair alone, many times, before you connect the second.
 
 | Step | Goal | Solid motor |
 |---|---|---|
-| 1. Test bench | measure propeller thrust, compare with the simulation | none |
+| 1. [Thrust stand](thrust-stand.md) | measure propeller thrust, compare with the simulation | none |
 | 2. Hover on a tether | the control works | none |
 | 3. Free hover, then drop from height | the landing works, 20 times in a row | none |
 | 4. Parachute | opens reliably, tested on the ground and in the air | none |

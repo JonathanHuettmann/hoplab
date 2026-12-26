@@ -97,7 +97,7 @@ The compartment takes 110 mm of length and 64 mm across the diagonal.
 
 ## `propeller-drive`
 
-One motor with its propeller. The rocket carries four of them. The interesting part is the thrust test: motor makers publish such tables, and a test bench gives better ones.
+One motor with its propeller. The rocket carries four of them. The interesting part is the thrust test: motor makers publish such tables, and a [thrust stand](thrust-stand.md) gives better ones.
 
 ```json
 {"format": "hoplab-part/0.1", "kind": "propeller-drive", "id": "my-drive", "version": "1", "name": "Motor 2207 with 5.1 inch propeller",
