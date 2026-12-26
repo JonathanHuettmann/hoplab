@@ -14,10 +14,10 @@ export type FieldDef = {
 export type Step = { type: string; module: string; kind: 'trigger' | 'logic' | 'action'; name: Text; about: Text; fields: FieldDef[]; old?: boolean }
 export type Catalog = {
   modules: Module[]; functions: Step[]; values: { id: string; module: string; name: Text; unit: string; origin: Origin }[]
-  math: { name: string; use: string; about: Text }[]; sensors: { id: string; name: Text; where: Text }[]; events: Record<string, Record<string, Origin>>; format: string
+  math: { name: string; use: string; about: Text; example: string; gives: string }[]; recipes: { id: string; name: Text; about: Text; xml: Text }[]; sensors: { id: string; name: Text; where: Text }[]; events: Record<string, Record<string, Origin>>; format: string
 }
 
-let C: Catalog = { modules: [], functions: [], values: [], math: [], sensors: [], events: {}, format: '' }
+let C: Catalog = { modules: [], functions: [], values: [], math: [], recipes: [], sensors: [], events: {}, format: '' }
 export const setCatalog = (c: Catalog) => { C = c }
 export const catalog = () => C
 

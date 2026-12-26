@@ -42,9 +42,11 @@ func (k kind) text() rocket.Text {
 
 // MathFunction is offered in every formula.
 type MathFunction struct {
-	Name  string      `json:"name"`
-	Use   string      `json:"use"`
-	About rocket.Text `json:"about"`
+	Name    string      `json:"name"`
+	Use     string      `json:"use"`
+	Example string      `json:"example"`
+	Gives   string      `json:"gives"` // result of the example, empty if it differs every time
+	About   rocket.Text `json:"about"`
 
 	args  []kind // of the first arguments
 	min   int
@@ -58,32 +60,32 @@ var n1, n2, n3 = []kind{number}, []kind{number, number}, []kind{number, number, 
 
 // Functions are named like those of spreadsheets and Make.
 var Functions = []MathFunction{
-	{"abs", "abs(x)", rocket.Text{DE: "Betrag, ohne Vorzeichen", EN: "without the sign"}, n1, 1, 1, number},
-	{"round", "round(x; digits)", rocket.Text{DE: "gerundet, ohne zweite Angabe auf ganze Zahlen", EN: "rounded, to whole numbers without a second value"}, n2, 1, 2, number},
-	{"floor", "floor(x)", rocket.Text{DE: "abgerundet", EN: "rounded down"}, n1, 1, 1, number},
-	{"ceil", "ceil(x)", rocket.Text{DE: "aufgerundet", EN: "rounded up"}, n1, 1, 1, number},
-	{"trunc", "trunc(x)", rocket.Text{DE: "Nachkommastellen abgeschnitten", EN: "decimals cut off"}, n1, 1, 1, number},
-	{"min", "min(a; b; ...)", rocket.Text{DE: "der kleinste Wert, leere zählen nicht", EN: "the smallest, empty ones do not count"}, nil, 1, many, number},
-	{"max", "max(a; b; ...)", rocket.Text{DE: "der größte Wert, leere zählen nicht", EN: "the largest, empty ones do not count"}, nil, 1, many, number},
-	{"average", "average(a; b; ...)", rocket.Text{DE: "Mittelwert, leere zählen nicht", EN: "mean, empty ones do not count"}, nil, 1, many, number},
-	{"sum", "sum(a; b; ...)", rocket.Text{DE: "Summe, leere zählen nicht", EN: "sum, empty ones do not count"}, nil, 1, many, number},
-	{"median", "median(a; b; ...)", rocket.Text{DE: "der mittlere Wert", EN: "the middle value"}, nil, 1, many, number},
-	{"sqrt", "sqrt(x)", rocket.Text{DE: "Wurzel", EN: "square root"}, n1, 1, 1, number},
-	{"pow", "pow(x; y)", rocket.Text{DE: "x hoch y, auch x ^ y", EN: "x to the power of y, also x ^ y"}, n2, 2, 2, number},
-	{"exp", "exp(x)", rocket.Text{DE: "e hoch x", EN: "e to the power of x"}, n1, 1, 1, number},
-	{"ln", "ln(x)", rocket.Text{DE: "natürlicher Logarithmus", EN: "natural logarithm"}, n1, 1, 1, number},
-	{"log10", "log10(x)", rocket.Text{DE: "Zehnerlogarithmus", EN: "logarithm to base 10"}, n1, 1, 1, number},
-	{"sin", "sin(x)", rocket.Text{DE: "Sinus, x in Grad", EN: "sine, x in degrees"}, n1, 1, 1, number},
-	{"cos", "cos(x)", rocket.Text{DE: "Kosinus, x in Grad", EN: "cosine, x in degrees"}, n1, 1, 1, number},
-	{"tan", "tan(x)", rocket.Text{DE: "Tangens, x in Grad", EN: "tangent, x in degrees"}, n1, 1, 1, number},
-	{"atan2", "atan2(y; x)", rocket.Text{DE: "Winkel in Grad", EN: "angle in degrees"}, n2, 2, 2, number},
-	{"clamp", "clamp(x; low; high)", rocket.Text{DE: "auf einen Bereich begrenzt", EN: "kept within a range"}, n3, 3, 3, number},
-	{"scale", "scale(x; a; b; c; d)", rocket.Text{DE: "rechnet den Bereich a bis b auf c bis d um", EN: "converts the range a to b into c to d"}, []kind{number, number, number, number, number}, 5, 5, number},
-	{"random", "random(a; b)", rocket.Text{DE: "Zufallszahl zwischen a und b", EN: "random number between a and b"}, n2, 2, 2, number},
-	{"if", "if(condition; a; b)", rocket.Text{DE: "a, wenn die Bedingung stimmt, sonst b", EN: "a if the condition is true, otherwise b"}, []kind{truth, number, number}, 3, 3, number},
-	{"ifempty", "ifempty(x; y)", rocket.Text{DE: "x, oder y, wenn x leer ist", EN: "x, or y if x is empty"}, n2, 2, 2, number},
-	{"exists", "exists(x)", rocket.Text{DE: "stimmt, wenn ein Wert da ist", EN: "true if there is a value"}, n1, 1, 1, truth},
-	{"between", "between(x; a; b)", rocket.Text{DE: "stimmt von a bis b", EN: "true from a to b"}, n3, 3, 3, truth},
+	{"abs", "abs(x)", "abs(-3)", "3", rocket.Text{DE: "Betrag, ohne Vorzeichen", EN: "without the sign"}, n1, 1, 1, number},
+	{"round", "round(x; digits)", "round(12.345; 1)", "12.3", rocket.Text{DE: "gerundet, ohne zweite Angabe auf ganze Zahlen", EN: "rounded, to whole numbers without a second value"}, n2, 1, 2, number},
+	{"floor", "floor(x)", "floor(-1.2)", "-2", rocket.Text{DE: "abgerundet", EN: "rounded down"}, n1, 1, 1, number},
+	{"ceil", "ceil(x)", "ceil(1.2)", "2", rocket.Text{DE: "aufgerundet", EN: "rounded up"}, n1, 1, 1, number},
+	{"trunc", "trunc(x)", "trunc(-1.9)", "-1", rocket.Text{DE: "Nachkommastellen abgeschnitten", EN: "decimals cut off"}, n1, 1, 1, number},
+	{"min", "min(a; b; ...)", "min(4; 2; 9)", "2", rocket.Text{DE: "der kleinste Wert, leere zählen nicht", EN: "the smallest, empty ones do not count"}, nil, 1, many, number},
+	{"max", "max(a; b; ...)", "max(4; 2; 9)", "9", rocket.Text{DE: "der größte Wert, leere zählen nicht", EN: "the largest, empty ones do not count"}, nil, 1, many, number},
+	{"average", "average(a; b; ...)", "average(1; 2; 6)", "3", rocket.Text{DE: "Mittelwert, leere zählen nicht", EN: "mean, empty ones do not count"}, nil, 1, many, number},
+	{"sum", "sum(a; b; ...)", "sum(1; 2; 6)", "9", rocket.Text{DE: "Summe, leere zählen nicht", EN: "sum, empty ones do not count"}, nil, 1, many, number},
+	{"median", "median(a; b; ...)", "median(1; 2; 6)", "2", rocket.Text{DE: "der mittlere Wert", EN: "the middle value"}, nil, 1, many, number},
+	{"sqrt", "sqrt(x)", "sqrt(16)", "4", rocket.Text{DE: "Wurzel", EN: "square root"}, n1, 1, 1, number},
+	{"pow", "pow(x; y)", "pow(2; 10)", "1024", rocket.Text{DE: "x hoch y, auch x ^ y", EN: "x to the power of y, also x ^ y"}, n2, 2, 2, number},
+	{"exp", "exp(x)", "round(exp(1); 3)", "2.718", rocket.Text{DE: "e hoch x", EN: "e to the power of x"}, n1, 1, 1, number},
+	{"ln", "ln(x)", "round(ln(10); 3)", "2.303", rocket.Text{DE: "natürlicher Logarithmus", EN: "natural logarithm"}, n1, 1, 1, number},
+	{"log10", "log10(x)", "log10(1000)", "3", rocket.Text{DE: "Zehnerlogarithmus", EN: "logarithm to base 10"}, n1, 1, 1, number},
+	{"sin", "sin(x)", "sin(30)", "0.5", rocket.Text{DE: "Sinus, x in Grad", EN: "sine, x in degrees"}, n1, 1, 1, number},
+	{"cos", "cos(x)", "cos(60)", "0.5", rocket.Text{DE: "Kosinus, x in Grad", EN: "cosine, x in degrees"}, n1, 1, 1, number},
+	{"tan", "tan(x)", "tan(45)", "1", rocket.Text{DE: "Tangens, x in Grad", EN: "tangent, x in degrees"}, n1, 1, 1, number},
+	{"atan2", "atan2(y; x)", "atan2(1; 1)", "45", rocket.Text{DE: "Winkel in Grad", EN: "angle in degrees"}, n2, 2, 2, number},
+	{"clamp", "clamp(x; low; high)", "clamp(130; 0; 100)", "100", rocket.Text{DE: "auf einen Bereich begrenzt", EN: "kept within a range"}, n3, 3, 3, number},
+	{"scale", "scale(x; a; b; c; d)", "scale(5; 0; 10; 0; 100)", "50", rocket.Text{DE: "rechnet den Bereich a bis b auf c bis d um", EN: "converts the range a to b into c to d"}, []kind{number, number, number, number, number}, 5, 5, number},
+	{"random", "random(a; b)", "random(1; 6)", "", rocket.Text{DE: "Zufallszahl zwischen a und b", EN: "random number between a and b"}, n2, 2, 2, number},
+	{"if", "if(condition; a; b)", "if(3 > 2; 10; 20)", "10", rocket.Text{DE: "a, wenn die Bedingung stimmt, sonst b", EN: "a if the condition is true, otherwise b"}, []kind{truth, number, number}, 3, 3, number},
+	{"ifempty", "ifempty(x; y)", "ifempty(5; 0)", "5", rocket.Text{DE: "x, oder y, wenn x leer ist", EN: "x, or y if x is empty"}, n2, 2, 2, number},
+	{"exists", "exists(x)", "exists(5)", "true", rocket.Text{DE: "stimmt, wenn ein Wert da ist", EN: "true if there is a value"}, n1, 1, 1, truth},
+	{"between", "between(x; a; b)", "between(5; 1; 10)", "true", rocket.Text{DE: "stimmt von a bis b", EN: "true from a to b"}, n3, 3, 3, truth},
 }
 
 // helpers are the Lua side of the functions. All of them return numbers with decimals, so that nothing stops the program.

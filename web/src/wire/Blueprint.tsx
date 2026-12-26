@@ -6,7 +6,7 @@ import { useLang } from '../lang'
 import { Dialog } from '../Projects'
 import { Mark } from '../ui'
 
-type Answer = { problems: { line: number; text: Text }[]; payload?: Project['payload']; camera?: string; wiring?: Project['wiring'] }
+export type Answer = { problems: { line: number; text: Text }[]; payload?: Project['payload']; camera?: string; wiring?: Project['wiring'] }
 
 /** Works without https as well, where browsers offer no clipboard */
 function copy(text: string) {

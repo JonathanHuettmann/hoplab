@@ -25,7 +25,7 @@ import { setCatalog } from './wire/catalog'
 
 type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'station' | 'measure' | 'engine'
 const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
-const step0 = (): Step => location.hash === '#engine' ? 'engine' : STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build'
+const step0 = (): Step => location.hash === '#engine' ? 'engine' : location.hash === '#stand' ? 'measure' : STEPS.find(([s]) => '#' + s === location.hash)?.[0] ?? 'build'
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
   const { L, lang } = useLang()

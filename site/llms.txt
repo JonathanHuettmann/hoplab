@@ -12,6 +12,9 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - 100 of 100 simulated flights land with wind up to 6 m/s. If a propeller fails, a parachute opens
 - Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated
 - Kilometre rocket: 1.9 m high, releases a can satellite near 1 km, falls in a controlled way and lands on its propellers. Simulated only, needs a licensed motor and a launch tower
+- Wire: program the payload with triggers, filters, routers, variables and 26 formula functions, try it in a simulated flight, export and import it as an XML blueprint. The payload program cannot reach motors, igniters or the parachute, those belong to the flight program
+- Ground station: live values, map, curves, recordings and ArduPilot settings in windows everybody arranges
+- Thrust stand: two printed parts, a load cell and a page that turns one motor in steps and feeds the measured thrust into the simulation. Tested with a simulated motor only
 - One shared project for a team in the local network: design, launch pad, countdown and test results are the same on every computer
 - Sensor lab without a rocket: a board for about 10 dollars reads 50 types of sensors, live curves, recording, CSV export
 - Research: a throttled, steerable hybrid engine that lands a 5 kg rocket without propellers. Concept and simulation only
@@ -26,6 +29,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 ## Command line, good for agents
 
 - `hoplab sim -n 20 -json`: fly 20 simulated flights, one line of JSON each
+- `hoplab blueprint guide`: reference for payload blueprints. `hoplab blueprint check FILE.xml` finds mistakes, `hoplab blueprint fly FILE.xml` flies it in the simulator and prints what every step did
 - `hoplab part FOLDER`: check a part
 - `hoplab sensors -csv FILE`: record a sensor board
 - `hoplab -no-browser -port 8712`: start without opening a browser
@@ -40,6 +44,8 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - [Ready-made rockets](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ready-made-rockets.md): designs by purpose and height, each flown 40 times in simulation
 - [Kilometre rocket](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/kilometre-rocket.md) and its [launch tower](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/launch-tower.md)
 - [Cameras](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/cameras.md) and [antenna](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/antenna.md)
+- [Blueprints](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint.md) and their [reference](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint-reference.md): program the payload, made for people and agents
+- [Ground station](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ground-station.md) and [thrust stand](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/thrust-stand.md)
 - [Satellites](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/satellites.md): what fits into the bay
 - [Measure](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/measure.md): sensor lab and file format
 - [Sensor board](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/sensor-board.md): supported sensors

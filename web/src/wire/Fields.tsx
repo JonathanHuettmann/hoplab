@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Settings of a step and of a connection, drawn from the catalogue.
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import type { Block } from '../api'
 import { Num } from '../Inspect'
 import { phaseName, useLang } from '../lang'
 import { eventsOf, variant } from '../project'
 import { From } from '../ui'
 import { catalog, eventOrigin, OPS, readRows, step, writeRows, type Row, type Scope } from './catalog'
+import { Help } from './Help'
 
 function Values({ scope, value, set, label, id }: { scope: Scope; value?: string; set: (v: string) => void; label: string; id?: string }) {
   const { L } = useLang(), known = scope.values.some(v => v.id === value)
@@ -17,7 +18,7 @@ function Values({ scope, value, set, label, id }: { scope: Scope; value?: string
 
 /** Text field for formulas with a list of values and functions to insert. */
 export function Formula({ id, label, value, set, scope, text, hint }: { id: string; label: string; value: string; set: (v: string) => void; scope: Scope; text?: boolean; hint?: string }) {
-  const { L } = useLang(), box = useRef<HTMLTextAreaElement>(null), [tab, setTab] = useState<'' | 'values' | 'math'>('')
+  const { L } = useLang(), help = useContext(Help), box = useRef<HTMLTextAreaElement>(null), [tab, setTab] = useState<'' | 'values' | 'math'>('')
   const insert = (s: string) => {
     const t = box.current!, a = t.selectionStart, b = t.selectionEnd
     // Inside {{ }} only the bare name is needed
@@ -28,7 +29,7 @@ export function Formula({ id, label, value, set, scope, text, hint }: { id: stri
   return <div className="formula"><label htmlFor={id}>{label}</label>
     <textarea id={id} ref={box} rows={2} maxLength={200} spellCheck={false} value={value} onChange={e => set(e.target.value.replace(/\n/g, ' '))} />
     {hint && <small>{hint}</small>}
-    <div className="tabs">{([['values', L('Messwert einfügen', 'Insert value')], ['math', L('Funktion einfügen', 'Insert function')]] as const).map(([k, n]) => <button key={k} aria-expanded={tab === k} onClick={() => setTab(tab === k ? '' : k)}>{n}</button>)}</div>
+    <div className="tabs">{([['values', L('Messwert einfügen', 'Insert value')], ['math', L('Funktion einfügen', 'Insert function')]] as const).map(([k, n]) => <button key={k} aria-expanded={tab === k} onClick={() => setTab(tab === k ? '' : k)}>{n}</button>)}<button className="flat" onClick={help}>{L('Hilfe und Beispiele', 'Help and examples')}</button></div>
     {tab === 'values' && <ul className="insert">{scope.values.map(v => <li key={v.id}><button onClick={() => insert(v.id)} title={v.origin && L(v.origin.rule)}><code>{v.id}</code><span>{v.name}{v.unit && `, ${v.unit}`}</span></button></li>)}</ul>}
     {tab === 'math' && <><ul className="insert">{catalog().math.map(f => <li key={f.name}><button onClick={() => insert(f.use)}><code>{f.use}</code><span>{L(f.about)}</span></button></li>)}</ul>
       <small>{L('Dazu + - * / % ^, Vergleiche mit > < = !=, sowie and, or, not und pi.', 'Also + - * / % ^, comparisons with > < = !=, and and, or, not, pi.')}</small></>}

@@ -240,34 +240,123 @@ Put `<module id="m5" part="..."/>` into the blueprint and use `m5.value`. HopLab
 
 Operators: `+ - * / % ^`, `< <= > >= = !=`, `and or not`, brackets, `pi`. Arguments are separated by `;` or `,`, decimals have a point. A value that is missing is empty: calculations with it stay empty and comparisons with it are false. Variables are empty until a step sets them, counters start at 0.
 
-| Function | |
-|---|---|
-| `abs(x)` | without the sign |
-| `round(x; digits)` | rounded, to whole numbers without a second value |
-| `floor(x)` | rounded down |
-| `ceil(x)` | rounded up |
-| `trunc(x)` | decimals cut off |
-| `min(a; b; ...)` | the smallest, empty ones do not count |
-| `max(a; b; ...)` | the largest, empty ones do not count |
-| `average(a; b; ...)` | mean, empty ones do not count |
-| `sum(a; b; ...)` | sum, empty ones do not count |
-| `median(a; b; ...)` | the middle value |
-| `sqrt(x)` | square root |
-| `pow(x; y)` | x to the power of y, also x ^ y |
-| `exp(x)` | e to the power of x |
-| `ln(x)` | natural logarithm |
-| `log10(x)` | logarithm to base 10 |
-| `sin(x)` | sine, x in degrees |
-| `cos(x)` | cosine, x in degrees |
-| `tan(x)` | tangent, x in degrees |
-| `atan2(y; x)` | angle in degrees |
-| `clamp(x; low; high)` | kept within a range |
-| `scale(x; a; b; c; d)` | converts the range a to b into c to d |
-| `random(a; b)` | random number between a and b |
-| `if(condition; a; b)` | a if the condition is true, otherwise b |
-| `ifempty(x; y)` | x, or y if x is empty |
-| `exists(x)` | true if there is a value |
-| `between(x; a; b)` | true from a to b |
+| Function | | Example | Result |
+|---|---|---|---|
+| `abs(x)` | without the sign | `abs(-3)` | 3 |
+| `round(x; digits)` | rounded, to whole numbers without a second value | `round(12.345; 1)` | 12.3 |
+| `floor(x)` | rounded down | `floor(-1.2)` | -2 |
+| `ceil(x)` | rounded up | `ceil(1.2)` | 2 |
+| `trunc(x)` | decimals cut off | `trunc(-1.9)` | -1 |
+| `min(a; b; ...)` | the smallest, empty ones do not count | `min(4; 2; 9)` | 2 |
+| `max(a; b; ...)` | the largest, empty ones do not count | `max(4; 2; 9)` | 9 |
+| `average(a; b; ...)` | mean, empty ones do not count | `average(1; 2; 6)` | 3 |
+| `sum(a; b; ...)` | sum, empty ones do not count | `sum(1; 2; 6)` | 9 |
+| `median(a; b; ...)` | the middle value | `median(1; 2; 6)` | 2 |
+| `sqrt(x)` | square root | `sqrt(16)` | 4 |
+| `pow(x; y)` | x to the power of y, also x ^ y | `pow(2; 10)` | 1024 |
+| `exp(x)` | e to the power of x | `round(exp(1); 3)` | 2.718 |
+| `ln(x)` | natural logarithm | `round(ln(10); 3)` | 2.303 |
+| `log10(x)` | logarithm to base 10 | `log10(1000)` | 3 |
+| `sin(x)` | sine, x in degrees | `sin(30)` | 0.5 |
+| `cos(x)` | cosine, x in degrees | `cos(60)` | 0.5 |
+| `tan(x)` | tangent, x in degrees | `tan(45)` | 1 |
+| `atan2(y; x)` | angle in degrees | `atan2(1; 1)` | 45 |
+| `clamp(x; low; high)` | kept within a range | `clamp(130; 0; 100)` | 100 |
+| `scale(x; a; b; c; d)` | converts the range a to b into c to d | `scale(5; 0; 10; 0; 100)` | 50 |
+| `random(a; b)` | random number between a and b | `random(1; 6)` | differs |
+| `if(condition; a; b)` | a if the condition is true, otherwise b | `if(3 > 2; 10; 20)` | 10 |
+| `ifempty(x; y)` | x, or y if x is empty | `ifempty(5; 0)` | 5 |
+| `exists(x)` | true if there is a value | `exists(5)` | true |
+| `between(x; a; b)` | true from a to b | `between(5; 1; 10)` | true |
+
+### Recipes
+
+Small blueprints that work as they are. In HopLab they are in **Wire**, **How to calculate**.
+
+**Remember a value.** Set variable keeps what is true at this moment. Here the height at the top of the flight, reported after the landing.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Remember a value">
+  <step id="top" use="phase" event="FALL"/>
+  <step id="keep" use="set" name="top" expr="round(height; 1)"/>
+  <step id="down" use="phase" event="DONE"/>
+  <step id="tell" use="message" text="Top {{var.top}} m"/>
+  <route from="top" to="keep"/>
+  <route from="down" to="tell"/>
+</blueprint>
+```
+
+**Keep track of the largest value.** A variable may use itself. The first time it is still empty, and max does not count empty values.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Keep track of the largest value">
+  <step id="often" use="timer" value="0.2"/>
+  <step id="keep" use="set" name="fast" expr="max(var.fast; abs(speed))"/>
+  <step id="down" use="phase" event="DONE"/>
+  <step id="tell" use="message" text="At most {{round(var.fast; 1)}} m/s"/>
+  <route from="often" to="keep"/>
+  <route from="down" to="tell"/>
+</blueprint>
+```
+
+**Only every third time.** The counter counts along. % is the remainder of a division: at 3, 6 and 9 it is 0, and only then the filter lets it pass.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Only every third time">
+  <step id="often" use="timer" value="1"/>
+  <step id="count" use="count" name="n"/>
+  <step id="tell" use="message" text="Number {{var.n}}"/>
+  <route from="often" to="count"/>
+  <route from="count" to="tell" filter="var.n % 3 = 0"/>
+</blueprint>
+```
+
+**Smooth a restless value.** The numeric aggregator collects all the time and sums up the last seconds: as average, median, change per second and more.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Smooth a restless value">
+  <step id="often" use="timer" value="2"/>
+  <step id="calm" use="aggregate" expr="load" mode="average" value="2" name="mean"/>
+  <step id="tell" use="message" text="{{round(var.mean; 2)}} g on average"/>
+  <route from="often" to="calm"/>
+  <route from="calm" to="tell"/>
+</blueprint>
+```
+
+**Measure the hardest knock of the landing.** The same aggregator with Largest: at the event Landed it looks back 3 seconds.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Measure the hardest knock of the landing">
+  <step id="down" use="phase" event="DONE"/>
+  <step id="hit" use="aggregate" expr="load" mode="max" value="3" name="hit"/>
+  <step id="tell" use="message" text="Knock {{round(var.hit; 1)}} g"/>
+  <route from="down" to="hit"/>
+  <route from="hit" to="tell"/>
+</blueprint>
+```
+
+**React to a change.** Starts as soon as the rocket is 10 m below its top. As long as var.peak is empty the condition is false, so it does not start too early.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="React to a change">
+  <step id="top" use="phase" event="FALL"/>
+  <step id="keep" use="set" name="peak" expr="height"/>
+  <step id="below" use="when" expr="var.peak - height &gt; 10"/>
+  <step id="tell" use="message" text="10 m below the top"/>
+  <route from="top" to="keep"/>
+  <route from="below" to="tell"/>
+</blueprint>
+```
+
+**Use another value if one is missing.** The range sensor sees only about 8 m, higher up its value is empty. ifempty takes the calculated height then.
+
+```xml
+<blueprint format="hoplab-blueprint/0.1" name="Use another value if one is missing">
+  <step id="often" use="timer" value="1"/>
+  <step id="tell" use="message" text="{{round(ifempty(range; height); 1)}} m above the ground"/>
+  <route from="often" to="tell"/>
+</blueprint>
+```
 
 ## Limits
 

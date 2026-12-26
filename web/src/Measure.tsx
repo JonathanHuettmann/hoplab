@@ -49,7 +49,7 @@ function useRemark() {
 
 export function Measure({ info, project, change, reload: again }: { info: Info; project: Project; change: (p: Partial<Project>) => void; reload: () => Promise<unknown> | void }) {
   const { L } = useLang(), { board, points, refresh } = useBoard()
-  const [error, setError] = useState(''), [open, setOpen] = useState(''), [stand, setStand] = useState(false), [list, setList] = useState<Measurement[] | null>(null)
+  const [error, setError] = useState(''), [open, setOpen] = useState(''), [stand, setStand] = useState(location.hash === '#stand'), [list, setList] = useState<Measurement[] | null>(null)
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } refresh() }
   const recording = board?.recording?.id ?? ''
   const reload = () => get<Measurement[]>('measurements').then(setList).catch(() => {})

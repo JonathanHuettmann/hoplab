@@ -9,6 +9,7 @@ import { faultsOf, freeId, kitOf } from '../project'
 import { same } from '../merge'
 import { Issues, Mark, Panel } from '../ui'
 import { AgentDialog, ImportDialog } from './Blueprint'
+import { Help, MathHelp } from './Help'
 import { colorOf, describe, fresh, moduleOf, routeId, scope as scopeOf, sensor, step, type Scope } from './catalog'
 import { Condition, Fields } from './Fields'
 import { Icon, signOf } from './icons'
@@ -40,11 +41,13 @@ function StepView({ id, data: { block: b }, selected }: NodeProps<StepNode>) {
 
 function RouteView({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected, markerEnd }: EdgeProps<RouteEdge>) {
   const { L } = useLang(), c = useContext(Ctx), [path, x, y] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }), flow = useReactFlow()
-  const r = data!.route, n = c.count?.routes.get(id), bad = c.bad.has(id)
-  return <><BaseEdge id={id} path={path} markerEnd={markerEnd} className={c.count && !n?.[0] ? 'unused' : ''} />
-    <EdgeLabelRenderer><button className={`route nodrag nopan${r.filter || r.else ? ' set' : ''}${selected ? ' selected' : ''}${bad ? ' bad' : ''}`} style={{ translate: '-50% -50%', left: x, top: y }}
-      onClick={e => { e.stopPropagation(); flow.setNodes(l => l.map(n => ({ ...n, selected: false }))); flow.setEdges(l => l.map(e => ({ ...e, selected: e.id === id }))) }} aria-label={L('Filter der Verbindung', 'Filter of the connection')}>
-      {r.else ? <span>{L('sonst', 'else')}</span> : <><Icon name="filter" size={14} />{r.filter && <span>{r.label || r.filter}</span>}</>}{n && <b>{n[0] === n[1] ? n[1] : `${n[0]}/${n[1]}`}</b>}</button></EdgeLabelRenderer></>
+  const r = data!.route, n = c.count?.routes.get(id), bad = c.bad.has(id), [near, setNear] = useState(false)
+  // Without a filter the symbol is only there while the pointer is on the connection, to add one
+  const plain = !r.filter && !r.else && !bad
+  return <><g onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)}><BaseEdge id={id} path={path} markerEnd={markerEnd} className={c.count && !n?.[0] ? 'unused' : ''} /></g>
+    <EdgeLabelRenderer><button className={`route nodrag nopan${r.filter || r.else ? ' set' : ''}${selected ? ' selected' : ''}${bad ? ' bad' : ''}${plain && !n ? ' empty' : ''}${near ? ' near' : ''}`} style={{ translate: '-50% -50%', left: x, top: y }}
+      onClick={e => { e.stopPropagation(); flow.setNodes(l => l.map(n => ({ ...n, selected: false }))); flow.setEdges(l => l.map(e => ({ ...e, selected: e.id === id }))) }} aria-label={plain ? L('Filter setzen', 'Set a filter') : L('Filter der Verbindung', 'Filter of the connection')} title={plain ? L('Filter setzen', 'Set a filter') : r.filter}>
+      {r.else ? <span>{L('sonst', 'else')}</span> : <>{(!n || !plain || near || selected) && <Icon name="filter" size={14} />}{r.filter && <span>{r.label || r.filter}</span>}</>}{n && <b>{n[0] === n[1] ? n[1] : `${n[0]}/${n[1]}`}</b>}</button></EdgeLabelRenderer></>
 }
 // Free space around the steps, more at the top for the buttons
 const ROOM = { top: '76px', left: '50px', right: '60px', bottom: '40px' } as const
@@ -57,7 +60,7 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
   const { L, N, lang } = useLang(), flow = useReactFlow<StepNode, RouteEdge>()
   const [nodes, setNodes, onNodes] = useNodesState<StepNode>(project.wiring.nodes.map(toNode))
   const [edges, setEdges, onEdges] = useEdgesState<RouteEdge>(project.wiring.edges.map(toEdge))
-  const [code, setCode] = useState(false), [dialog, setDialog] = useState<'' | 'import' | 'agent'>(''), [pick, setPick] = useState<{ from?: string; at?: { x: number; y: number } } | null>(null)
+  const [code, setCode] = useState(false), [dialog, setDialog] = useState<'' | 'import' | 'agent' | 'math'>(''), help = useMemo(() => () => setDialog('math'), []), [pick, setPick] = useState<{ from?: string; at?: { x: number; y: number } } | null>(null)
   const [undo, setUndo] = useState<{ what: string; back: Partial<Project> } | null>(null)
   const [fault, setFault] = useState(''), [trial, setTrial] = useState<Trial | null>(null), [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
 
@@ -130,7 +133,7 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
   const ranOf = (id: string) => trial?.ran.filter(r => r.step === id) ?? []
 
   const side = one ? <Panel key={one.id} title={describe(one, scope, L, N).title} className="right">
-      <p className="quiet">{L(step(one.type)?.about ?? { de: '', en: '' })}</p>
+      <p className="quiet">{L(step(one.type)?.about ?? { de: '', en: '' })}{one.type === 'count' && <> <button className="flat" onClick={help}>{L('Beispiele', 'Examples')}</button></>}</p>
       <Issues list={about(one.id)} />
       <Fields block={one} scope={scope} set={p => edit(one.id, p)} />
       <label className="field">{L('Notiz', 'Note')}<input id="step-note" value={one.label ?? ''} maxLength={60} onChange={e => edit(one.id, { label: e.target.value || undefined })} /></label>
@@ -152,11 +155,15 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
         <label className="field">{L('Mit Ausfall', 'With a failure')}<select id="trial-fault" value={fault} onChange={e => { setFault(e.target.value); setTrial(null) }}><option value="">{L('ohne', 'none')}</option>{faults.map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label></section>
       <section><h3>{L('Bauplan', 'Blueprint')}</h3><p className="quiet">{L('Als XML-Datei teilen, aufheben oder von einem KI-Agenten schreiben lassen.', 'Share it as an XML file, keep it, or have an AI agent write it.')}</p>
         <div className="actions"><button onClick={toXML} disabled={!nodes.length}>{L('Exportieren', 'Export')}</button><button onClick={() => setDialog('import')}>{L('Importieren', 'Import')}</button><button onClick={() => setDialog('agent')}>{L('Mit KI-Agent', 'With an AI agent')}</button></div></section>
-      <section><h3>{L('Programm', 'Program')}</h3><p className="quiet">{L('Daraus macht HopLab ein Lua-Programm für den Flugregler. An Antrieb, Zündung und Fallschirm kommt es nicht heran.', 'HopLab turns it into a Lua program for the flight controller. It cannot reach motors, igniters or the parachute.')}</p>
-        <div className="actions"><button onClick={() => setCode(!code)} aria-expanded={code}>{code ? L('Programm ausblenden', 'Hide program') : L('Programm ansehen', 'Show program')}</button><button disabled={!plan?.program.lua} onClick={program}>{L('Für die Rakete speichern', 'Save for the rocket')}</button></div></section>
+      <section><h3>{L('Rechnen', 'Calculate')}</h3><p className="quiet">{L('Formeln wie in einer Tabelle: umrechnen, mitzählen, Mittelwerte bilden, Werte merken.', 'Formulas like in a spreadsheet: convert, count, average, remember values.')}</p>
+        <div className="actions"><button id="math-help" onClick={help}>{L('So rechnest du', 'How to calculate')}</button></div></section>
+      <section><h3>{L('Zwei Programme auf der Rakete', 'Two programs on the rocket')}</h3>
+        <p className="quiet"><b>{L('Flugprogramm', 'Flight program')}</b>: {L('fertig von HopLab. Es steuert Motoren, Zündung, Landung und Fallschirm.', 'comes with HopLab. It controls motors, ignition, landing and parachute.')}</p>
+        <p className="quiet"><b>{L('Nutzlastprogramm', 'Payload program')}</b>: {L('entsteht aus deinen Schritten hier. Es schaltet nur die Nutzlast, damit ein Fehler darin den Flug nicht stört.', 'is made from your steps here. It only switches the payload, so that a mistake in it does not disturb the flight.')}</p>
+        <div className="actions"><button onClick={() => setCode(!code)} aria-expanded={code}>{code ? L('Nutzlastprogramm ausblenden', 'Hide payload program') : L('Nutzlastprogramm ansehen', 'Show payload program')}</button><button disabled={!plan?.program.lua} onClick={program}>{L('Für die Rakete speichern', 'Save for the rocket')}</button></div></section>
     </Panel>
 
-  return <Ctx.Provider value={ctx}><div className="wire">
+  return <Ctx.Provider value={ctx}><Help.Provider value={help}><div className="wire">
     <div className="canvas">
       <div className="bar"><button className="new" onClick={() => setPick({})}><Icon name="plus" size={16} />{L('Auslöser', 'Trigger')}</button><button onClick={arrange} disabled={nodes.length < 2}>{L('Ausrichten', 'Arrange')}</button>
         <button className="go" onClick={attempt} disabled={busy || errors || !nodes.length || !info.simulator} title={!info.simulator ? L('Auf diesem System gibt es keinen Simulator.', 'There is no simulator on this system.') : errors ? L('Behebe zuerst die Fehler.', 'Fix the errors first.') : undefined}><Icon name="play" size={14} />{busy ? L('Rakete fliegt ...', 'Flying ...') : L('Probelauf', 'Trial flight')}</button>
@@ -177,7 +184,8 @@ function Editor({ project, change, info, plan }: { project: Project; change: (p:
     {pick && <Picker scope={scope} first={!pick.from} pick={add} close={() => setPick(null)} />}
     {dialog === 'import' && <ImportDialog project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
     {dialog === 'agent' && <AgentDialog project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
-  </div></Ctx.Provider>
+    {dialog === 'math' && <MathHelp project={{ ...project, wiring }} apply={apply} close={() => setDialog('')} />}
+  </div></Help.Provider></Ctx.Provider>
 }
 
 export const Wire = (p: Parameters<typeof Editor>[0]) => <ReactFlowProvider><Editor {...p} /></ReactFlowProvider>

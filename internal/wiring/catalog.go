@@ -151,5 +151,5 @@ func step(typ string) *Function {
 
 // All is the whole catalogue for the page.
 func All() map[string]any {
-	return map[string]any{"modules": Modules, "functions": Steps, "values": Values, "math": Functions, "sensors": Sensors, "events": Origins, "format": BlueprintFormat}
+	return map[string]any{"modules": Modules, "functions": Steps, "values": Values, "math": Functions, "recipes": Recipes, "sensors": Sensors, "events": Origins, "format": BlueprintFormat}
 }

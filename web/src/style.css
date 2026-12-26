@@ -122,6 +122,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); min-height: 30px; 
 .flaw { position: absolute; left: -11px; top: -11px; background: var(--paper); border-radius: 50%; line-height: 0 }
 .more { position: absolute; right: -44px; top: 21px; width: 26px; height: 26px; min-height: 0; padding: 0; color: var(--ink); opacity: 0 }.more.end, .step:hover .more, .step.selected .more, .more:focus-visible { opacity: 1 }
 .route { position: absolute; pointer-events: all; min-height: 0; height: 22px; padding: 0 4px; gap: 4px; font-size: 11.5px; color: var(--soft); background: var(--ground); border-color: transparent; z-index: 1 }.route span { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }.route b { color: var(--good); font-variant-numeric: tabular-nums }
+.route.empty { opacity: 0 }.route.empty:is(.near, .selected, :hover, :focus-visible) { opacity: 1; border-color: var(--edge); background: var(--paper) }
 .route.set { color: var(--ink); background: var(--paper); border-color: var(--edge) }.route.set .sign { fill: currentColor }.route.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }.route.bad { border-color: var(--bad); color: var(--bad) }
 .canvas .react-flow__edge-path.unused { stroke-dasharray: 5 5; opacity: .55 }
 .bar { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none }.bar > * { pointer-events: auto }.bar button { gap: 6px }.outcome { background: var(--paper); border: 1px solid var(--edge); min-height: 32px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums }
@@ -413,3 +414,10 @@ span.pick { display: grid; flex: 1 }
 /* Where a value or an event comes from */
 .from { display: grid; gap: 4px; line-height: 1.3 }.from p { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 }.from span { font-size: 11px; font-weight: 600; padding: 1px 6px; border: 1px solid var(--edge); background: var(--paper) }.from span.order { border-style: dashed }.from small { color: var(--soft); font-size: 12px }
 .rule .from { flex: 1 0 100%; grid-column: 1 / -1 }
+
+/* Wire: how to calculate */
+.math-help { display: grid; gap: 22px }.math-help section { display: grid; gap: 8px }.math-help code { display: inline; background: var(--ground, #f0f2f3); padding: 1px 5px; margin: 0; font-size: 13px; overflow-wrap: anywhere }
+.math-help dl { margin: 0; display: grid }.math-help dl div { display: grid; grid-template-columns: minmax(150px, 260px) 1fr; gap: 4px 14px; padding: 6px 0; border-top: 1px solid var(--line) }.math-help dt { font-weight: 600 }.math-help dd { margin: 0 }
+.recipes { list-style: none; margin: 0; padding: 0 }.recipes li { display: flex; gap: 14px; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--line) }.recipes p { margin: 2px 0 0; color: var(--soft) }.recipes button, .recipes .ok-line { flex: none }
+.math-help .scroll { overflow-x: auto }.math-help table { width: 100%; border-collapse: collapse }.math-help th, .math-help td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-top: 1px solid var(--line) }.math-help section > ul:not(.recipes) { margin: 0; padding-left: 18px; display: grid; gap: 6px }
+@media (max-width: 640px) { .math-help dl div { grid-template-columns: 1fr } .math-help table, .math-help tbody, .math-help tr, .math-help td { display: block }.math-help thead { display: none }.math-help tr { border-top: 1px solid var(--line); padding: 6px 0 }.math-help td { border: 0; padding: 2px 0 } }

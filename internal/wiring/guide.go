@@ -124,9 +124,17 @@ func Guide(rocket string, placed []Placed, list []parts.Part) string {
 		}
 		w("| `%s` | %s | %s | %s |", m.ID, m.Name.EN, strings.Join(s, ", "), strings.Join(o, ", "))
 	}
-	w("\n## Formulas\n\nOperators: `+ - * / %% ^`, `< <= > >= = !=`, `and or not`, brackets, `pi`. Arguments are separated by `;` or `,`, decimals have a point. A value that is missing is empty: calculations with it stay empty and comparisons with it are false. Variables are empty until a step sets them, counters start at 0.\n\n| Function | |\n|---|---|")
+	w("\n## Formulas\n\nOperators: `+ - * / %% ^`, `< <= > >= = !=`, `and or not`, brackets, `pi`. Arguments are separated by `;` or `,`, decimals have a point. A value that is missing is empty: calculations with it stay empty and comparisons with it are false. Variables are empty until a step sets them, counters start at 0.\n\n| Function | | Example | Result |\n|---|---|---|---|")
 	for _, f := range Functions {
-		w("| `%s` | %s |", f.Use, f.About.EN)
+		gives := f.Gives
+		if gives == "" {
+			gives = "differs"
+		}
+		w("| `%s` | %s | `%s` | %s |", f.Use, f.About.EN, f.Example, gives)
+	}
+	w("\n### Recipes\n\nSmall blueprints that work as they are. In HopLab they are in **Wire**, **How to calculate**.")
+	for _, r := range Recipes {
+		w("\n**%s.** %s\n\n```xml\n%s\n```", r.Name.EN, r.About.EN, strings.TrimSpace(r.XML.EN))
 	}
 	w("\n## Limits\n\nAt most %d steps, 20 variables, 4 switched outputs, %d characters for a formula. The program runs 20 times a second. Values and `when` are only watched during the flight, from ignition to touchdown. Text and level messages share a slow radio link: a few per second at most, use `limit` for more.", maxNodes, maxFormula)
 	return b.String()

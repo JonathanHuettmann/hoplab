@@ -22,6 +22,16 @@ What the payload does in flight is set in **Wire**: start with a trigger, add st
 
 Every trigger in Wire names its sensors and its rule. "Top of flight", for example, is not a sensor of its own: the flight controller blends accelerometer, barometer and GPS into a climb speed, and the event comes when that drops below 0. "Ignition" is only the order to ignite, nothing measures yet whether the motor burns. The texts are in `internal/wiring/origins.go`, and a test compares them with the flight programs.
 
+## Calculate
+
+Formulas work like in a spreadsheet, `round(height * 3.281; 0)` is the height in feet. They go into filters, conditions, messages, output levels and the three steps under **Calculate**: *Set variable* keeps a result, *Counter* counts, *Numeric aggregator* turns the last seconds of a value into its average, largest value, change per second and more.
+
+**Wire**, **How to calculate** explains it, adds seven working examples with one click and lists all 26 functions with results. The same is in the [reference](blueprint-reference.md#formulas).
+
+## Two programs on the rocket
+
+The **flight program** comes with HopLab ([source](../internal/onboard)). It controls motors, ignition, landing and parachute. The **payload program** is made from the steps in Wire and only switches the payload, records and reports. Both run beside each other on the flight controller. The payload program listens to the phases of the flight program, but cannot order anything, so that a mistake in an experiment does not disturb the flight.
+
 ## In HopLab
 
 1. **Wire**, **Trigger**: choose what it should start with.

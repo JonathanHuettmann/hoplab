@@ -115,7 +115,8 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
       <Slider id="assist" label={L('Schub beim Start', 'Thrust at launch')} min={0.8} max={1.9} step={0.1} value={c.assist} show={`${N(c.assist, 1)} × ${L('Gewicht', 'weight')}`} onChange={assist => set({ assist })} />
       <p className="quiet">{L('Mehr Schub bringt mehr Höhe und Tempo. Zum Landen regelt die Rakete selbst.', 'More thrust means more height and speed. For the landing the rocket controls it by itself.')}</p></>}{contents}
       <PartPicker id="drive" label={L('Antrieb', 'Drive')} parts={of('propeller-drive')} value={kit.drive} missing={c.drive ?? ''} onPick={drive => set({ drive })} figures={figures.drive} clash={clash.drive} />
-      <About part={kit.drive} /></>)
+      <About part={kit.drive} />
+      {kit.drive?.drive!.estimate && <p className="quiet">{L('Dieser Schub ist geschätzt. Wie viel es wirklich ist, misst der ', 'This thrust is an estimate. How much it really is, the ')}<a href="#stand">{L('Schubprüfstand', 'thrust stand')}</a>{L('.', ' measures.')}</p>}</>)
     case 'fins': if (high) return panel(L('Heckflossen', 'Tail fins'), <><p>{L('Sie halten die Rakete im Steigflug gerade. Ohne sie fliegt diese Rakete nicht.', 'They keep the rocket straight on the way up. This rocket cannot fly without them.')}</p>{contents}
         {plan?.report.high && <p className="quiet">{L(`Stabil: Der Druckpunkt liegt ${N(plan.report.high.margin, 1)} Rumpfdurchmesser unter dem Schwerpunkt.`, `Stable: the centre of pressure lies ${N(plan.report.high.margin, 1)} body diameters below the centre of gravity.`)}</p>}</>)
       return panel(L('Heckflossen', 'Tail fins'), <>
