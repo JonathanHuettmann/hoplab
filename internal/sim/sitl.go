@@ -163,6 +163,7 @@ type Flight struct {
 	instance int                    // selects the network ports
 	conn     *net.UDPConn
 	probe    func(*body) // for tests
+	watch    func(pulse) // for tests
 }
 
 func (f *Flight) TelemetryPort() int { return 5762 + 10*f.instance }
@@ -272,6 +273,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	for n, s := range f.Scripts {
 		files["scripts/"+n] = s
 	}
+	files["scripts/pulse.lua"] = pulseScript
 	parm := onboard.Params + fmt.Sprintf("MOT_THST_HOVER %.4f\n", hoverSetting(share))
 	for _, axis := range []string{"RLL", "PIT", "YAW"} {
 		gain := c.Gain[0]
@@ -294,6 +296,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	if c.High != nil {
 		parm += highParams
 	}
+	parm += c.pulseParams()
 	for k, v := range f.Params {
 		parm += fmt.Sprintf("%s %g\n", k, v)
 	}
@@ -387,6 +390,7 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 			defer func() { res.Satellite = b.rest() }()
 		}
 	}
+	var beat pulse
 	for {
 		select {
 		case <-dead:
@@ -418,6 +422,10 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 			pwm[i] = binary.LittleEndian.Uint16(buf[8+2*i:])
 		}
 		before, was := b.v, b.contact
+		beat.wait(pwm[f.Case.pulseOutput()-1], b.t)
+		if f.watch != nil {
+			f.watch(beat)
+		}
 		b.step(&pwm, dt)
 		if f.probe != nil {
 			f.probe(b)
