@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 3D printers and slicers to choose from. Build volumes in mm, compared with the printer profiles of OrcaSlicer 2.5, December 2026.
+// 3D printers and slicers to choose from. Build volumes in mm, compared with the printer profiles of OrcaSlicer 2.5, P3C and H3C with those of Bambu Studio, December 2026.
 import type { Text } from '../api'
 
 /** blocked: rectangle the print head cannot use, from x, from y, to x, to y. centre: the zero point lies in the middle of the bed */
@@ -9,8 +9,8 @@ const of = (maker: string, list: [string, number, number, number, Partial<Printe
 
 const CUTTER: Partial<Printer> = { blocked: [0, 0, 18, 28] }, RIGHT: Partial<Printer> = { blocked: [246, 0, 256, 20] }
 export const PRINTERS: Printer[] = [
-  ...of('Bambu Lab', [['A1 mini', 180, 180, 180], ['A1', 256, 256, 256], ['P1P', 256, 256, 250, CUTTER], ['P1S', 256, 256, 250, CUTTER], ['P2S', 256, 256, 256], ['X1 Carbon', 256, 256, 250, CUTTER], ['X1E', 256, 256, 250, CUTTER],
-    ['X2D', 256, 256, 256], ['A2L', 330, 320, 325], ['H2S', 340, 320, 340], ['H2D', 325, 320, 325], ['H2C', 325, 320, 325]]),
+  ...of('Bambu Lab', [['A1 mini', 180, 180, 180], ['A1', 256, 256, 256], ['P1P', 256, 256, 250, CUTTER], ['P1S', 256, 256, 250, CUTTER], ['P2S', 256, 256, 256], ['P3C', 256, 256, 260], ['X1 Carbon', 256, 256, 250, CUTTER], ['X1E', 256, 256, 250, CUTTER],
+    ['X2D', 256, 256, 256], ['A2L', 330, 320, 325], ['H2S', 340, 320, 340], ['H2D', 325, 320, 325], ['H2C', 325, 320, 325], ['H3C', 330, 320, 325]]),
   ...of('Prusa', [['MINI+', 180, 180, 180], ['MK3S+', 250, 210, 210], ['MK4S', 250, 210, 220], ['CORE One', 250, 220, 270], ['CORE One L', 300, 300, 330], ['XL', 360, 360, 360]]),
   ...of('Creality', [['Ender-3 V2', 220, 220, 250], ['Ender-3 V3', 220, 220, 250], ['Ender-3 V3 SE', 220, 220, 250], ['Ender-3 V3 Plus', 300, 300, 330], ['Ender-5 S1', 220, 220, 300], ['Hi', 260, 260, 300], ['K1C', 220, 220, 250], ['K1 Max', 300, 300, 300], ['K2', 260, 260, 260], ['K2 Pro', 300, 300, 300], ['K2 Plus', 350, 350, 350]]),
   ...of('Anycubic', [['Kobra 2', 220, 220, 250], ['Kobra 3', 250, 250, 260], ['Kobra S1', 250, 250, 250], ['Kobra X', 260, 260, 260], ['Kobra S1 Max', 350, 350, 350], ['Kobra 3 Max', 418, 418, 500]]),
