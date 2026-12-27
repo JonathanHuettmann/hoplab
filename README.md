@@ -19,6 +19,10 @@ Three ways to use it:
 
 ![The Measure page: live curves of a simulated sensor board](docs/images/measure.png)
 
+## Try it
+
+The [test drive](https://hoplab.space/demo/) runs HopLab in your browser, with nothing to install. A simplified flight controller flies the rockets there. For real results install it, then the original ArduPilot software flies.
+
 ## Install
 
 HopLab is an early preview, so expect rough edges. These commands install the newest version for your user only, without administrator rights, and update it when you run them again.
@@ -128,6 +132,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 | `web/src/station` | windows of the ground station |
 | `internal/server` | local web server, reachable from this computer only |
 | `firmware` | program of the sensor board, with its tests in a chip emulator |
+| `demo`, `internal/pilot` | the test drive in the browser and its simplified flight controller |
 | `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |
 

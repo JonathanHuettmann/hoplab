@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Builds the project website into site/dist: node site/build.mjs. SITE_URL is the public address, REPO_URL the repository.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 const here = new URL('.', import.meta.url), at = p => new URL(p, here)
 const SITE = (process.env.SITE_URL || 'https://hoplab.space').replace(/\/$/, ''), REPO = process.env.REPO_URL || 'https://github.com/JonathanHuettmann/hoplab'
 const DOCS = REPO + '/blob/main/docs/', MAKER = { name: 'mainly.design GmbH', url: 'https://www.mainly.design', imprint: 'https://www.mainly.design/impressum' }
-const UPDATED = '2026-12-25', BURNS = [[0, 2], [4.8, 6.3]] // s, the two motor pairs of the flight in flight.json
+const UPDATED = '2026-12-27'
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const TITLE = 'HopLab: open-source rocket that lands itself'
 const ABOUT = 'Open-source model rocket for universities, labs and makers. Climbs on a solid motor, lands on four propellers. Free software, STL files and plans.'
@@ -21,15 +21,7 @@ const specs = rows => `<dl class="specs">${rows.map(([a, b, i]) => `<div><dt>${i
 const list = (items, i = 'check') => `<ul class="list ${i}">${items.map(t => `<li>${icon(i)}<span>${t}</span></li>`).join('')}</ul>`
 const picture = (name, widths, w, h, alt, sizes, more = 'loading="lazy"') => `<img src="/${name}-${widths[1] ?? widths[0]}.webp" srcset="${widths.map(x => `/${name}-${x}.webp ${x}w`).join(', ')}" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" decoding="async" ${more}>`
 
-// The curve: -1 to 34 s and 0 to 180 m, stretched to the size of its box
-const { points } = JSON.parse(readFileSync(at('flight.json'))), W = 1000, H = 400, T0 = -1, T1 = 34, TOP = 180
-const x = t => (t - T0) / (T1 - T0) * W, y = h => H - h / TOP * H
-const line = p => p.map(([t, h], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(h).toFixed(1)}`).join('')
-const height = t => { const i = Math.max(1, points.findIndex(p => p[0] >= t)), [a, h] = points[i - 1], [b, k] = points[i]; return h + (k - h) * (t - a) / (b - a) }
-const ticks = [50, 100, 150], burn = BURNS.map(([a, b]) => line([[a, height(a)], ...points.filter(p => p[0] > a && p[0] < b), [b, height(b)]])).join('')
-const PHASES = [[0, '0 s', 'First pair', 'Propellers first, then two solid motors at once.', 'flame'], [4.8, '4.8 s', 'Second pair', 'Two more motors light at 68 m, still climbing.', 'zap'], [11, '11 s', 'Apogee', '155 m above the pad, still upright.', 'mountain'], [20, '20 s', 'Braking', 'Falling at 72 km/h. At 42 m the propellers catch it.', 'fan'], [31.1, '31 s', 'Touchdown', 'Four feet on the ground at 0.5 m/s.', 'arrow-down-to-line']]
-const chart = `<div class="chart" role="img" aria-label="Height over time: the rocket climbs to 155 metres in 11 seconds on two pairs of solid motors, brakes from 42 metres on and stands on the ground after 31 seconds."><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="${ticks.map(h => `M0 ${y(h).toFixed(1)}H${W}`).join('')}"/><path class="air" d="${line(points)}"/><path class="fire" d="${burn}"/><path class="ground" d="M0 ${H}H${W}"/></svg>
-${ticks.map(h => `<span class="tick" style="top:${(y(h) / H * 100).toFixed(2)}%">${h} m</span>`).join('')}${PHASES.map(([t]) => `<i style="left:${(x(t) / W * 100).toFixed(2)}%;top:${(y(height(t)) / H * 100).toFixed(2)}%"></i>`).join('')}</div>`
+const TRY = [['Build', 'Pick a motor, legs and sensors. Mass and height follow at once.', 'box'], ['Program', 'Connect flight events to your payload.', 'workflow'], ['Launch', 'Count down, climb, brake, land.', 'rocket'], ['Break it', 'Lose a propeller or a motor and see what happens.', 'zap'], ['Print it', 'Take the real STL files with you.', 'printer']]
 
 // Parts of the 3D view. The key and the height above ground (mm) say where the label points, see model/model.ts
 const PRINT = ['cuboid', '3D-printed'], BUY = ['shopping-cart', 'From the shop'], OWN = ['pencil', 'Your own']
@@ -53,7 +45,7 @@ const css = readFileSync(at('style.css'), 'utf8'), js = readFileSync(at('site.js
 const tag = s => createHash('sha256').update(s).digest('hex').slice(0, 8), CSS = `style.${tag(css)}.css`, JS = `site.${tag(js)}.js`
 
 // Films and posters are cached for a week, so a new version gets a new address
-const media = html => html.replace(/"\/((?:flight|sim|demo|model)[\w-]*\.(?:mp4|webp|js|bin))"/g, (_, f) => `"/${f}?v=${tag(readFileSync(at('static/' + f)))}"`)
+const media = html => html.replace(/"\/((?:flight|demo|model)[\w-]*\.(?:mp4|webp|js|bin))"/g, (_, f) => `"/${f}?v=${tag(readFileSync(at('static/' + f)))}"`)
 
 const shell = ({ path, title, about, head = '', body, c = '' }) => `<!DOCTYPE html>
 <html lang="en">
@@ -72,7 +64,7 @@ const shell = ({ path, title, about, head = '', body, c = '' }) => `<!DOCTYPE ht
 <body${c && ` class="${c}"`}>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">${ICONS}</svg>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><a href="/"><img src="/logo-on-dark.svg" alt="HopLab" width="140" height="32"></a><nav><a href="/#install">Install</a><a href="/#rocket">Rocket</a><a href="/#parts">3D model</a><a href="/#plans">Plans</a><a href="/#software">Software</a><a href="/#lab">Lab</a><a class="git" href="${REPO}">${icon('github')}GitHub</a></nav></header>
+<header class="top"><a href="/"><img src="/logo-on-dark.svg" alt="HopLab" width="140" height="32"></a><nav><a href="/demo/">Test drive</a><a href="/#install">Install</a><a href="/#rocket">Rocket</a><a href="/#parts">3D model</a><a href="/#plans">Plans</a><a href="/#software">Software</a><a href="/#lab">Lab</a><a class="git" href="${REPO}">${icon('github')}GitHub</a></nav></header>
 <main id="main">${body}</main>
 <footer class="band"><p>HopLab is a project by <a href="${MAKER.url}">${MAKER.name}</a>.<br>Pictures and video of the rocket are computer renderings.</p><nav><a href="${REPO}">${icon('github')}GitHub</a><a href="${DOCS}part-format.md">Part format</a><a href="${REPO}/blob/main/CONTRIBUTING.md">Contribute</a><a href="${MAKER.imprint}">Imprint</a><a href="/privacy/">Privacy</a><a href="/third-party.txt">Third-party licences</a></nav></footer>
 </body>
@@ -107,8 +99,9 @@ const home = shell({ path: '/', title: TITLE, about: ABOUT, head: `
 <link rel="preload" as="image" href="/hop-poster.webp">
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script src="/${JS}" defer></script>`, body: `
 <section class="hero"><video id="loop" poster="/hop-poster.webp" muted autoplay playsinline preload="auto" aria-label="Rendering: in a dark workshop the rocket rises calmly on its four propellers, loses control, clears the workbench and ends up on the floor. Only the desk lamp is still standing. It turns around and looks puzzled into the camera. Then, far too late, the solid motor ignites: the rocket shoots along the floor and out of the picture, and the lamp looks after it"><source src="/hop-tall.mp4" type="video/mp4" media="(max-width: 640px) and (orientation: portrait)"><source src="/hop-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/hop-1080.mp4" type="video/mp4"></video>
+<picture><source srcset="/hop-poster-tall.webp" media="(max-width: 640px) and (orientation: portrait)"><img class="rest" src="/hop-poster.webp" width="1920" height="1080" alt=""></picture>
 <div class="say"><h1><b data-at=".4">HopLab</b> <span><b data-at="1.1">Open-source rocket</b> <b data-at="7.3">that lands itself</b></span></h1><p class="lead" data-at="1.9">Up on a solid motor. Down on four propellers. Open software, open hardware and open data for universities, labs and makers.</p>
-<p class="go" data-at="2.4">${button('#install', 'Install HopLab', 'terminal')}${button(REPO, 'View on GitHub', 'github', 'plain')}${button('#flight', 'Watch a flight', 'play', 'plain')}</p><p class="stage" data-at="12.5">Motor first, then propellers. Fine, it is still learning the order. In simulation it lands, for real it has not flown yet. The video is a rendering.</p></div><button id="pause" type="button" aria-label="Pause the video">${icon('pause')}${icon('play')}</button></section>
+<p class="go" data-at="2.4">${button('#install', 'Install HopLab', 'terminal')}${button(REPO, 'View on GitHub', 'github', 'plain')}${button('/demo/', 'Test drive', 'play', 'plain')}</p><p class="stage" data-at="12.5">Motor first, then propellers. Fine, it is still learning the order. In simulation it lands, for real it has not flown yet. The video is a rendering.</p></div><button id="pause" type="button" aria-label="Pause the video">${icon('pause')}${icon('play')}</button></section>
 
 <section class="band install" id="install"><div><h2>Let your agent install it</h2><p>Copy the prompt and paste it into Claude Code, Codex, Gemini CLI or any other agent that can run commands. It installs HopLab, checks it and opens it in your browser.</p><p>Free, for your user only, no account and no administrator rights.</p></div>
 <div class="ways"><div class="tabs" role="tablist" aria-label="Ways to install">${WAYS.map(([id, n, i], k) => `<button type="button" role="tab" id="tab-${id}" aria-controls="way-${id}" aria-selected="${!k}"${k ? ' tabindex="-1"' : ''}>${icon(i)}${n}</button>`).join('')}</div>
@@ -122,9 +115,9 @@ ${picture('rocket', [700, 1400], 1400, 1867, 'Rendering of the complete rocket o
 
 <section class="wide right">${picture('landing', [960, 1920, 2560], 2560, 1440, 'Rendering: the rocket just above the salt, held by its propellers, without a flame', '100vw')}<div class="say"><h2>Down on propellers</h2><p>No flame, no luck, no perfect timing. The propellers brake, hover and correct until all four feet stand. If one of them fails, a parachute opens.</p>${specs([['Simulated landings', '100 of 100', 'target'], ['Propeller failure', 'Parachute, 5.4 m/s', 'umbrella'], ['Landing control', 'On board', 'cpu']])}</div></section>
 
-<section class="band" id="flight"><h2>155 metres up. Four feet down.</h2><p class="intro">One simulated flight on two pairs of solid motors, calculated with the original ArduPilot flight software.</p>
-<figure class="sim"><video controls muted loop playsinline preload="none" width="1920" height="1080" poster="/sim-poster.webp" aria-label="The simulated flight in HopLab next to the computer rendering, divided by a moving line"><source src="/sim-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/sim-1080.mp4" type="video/mp4"></video><figcaption>Left the flight in HopLab, right a computer rendering made from exactly this flight. Height and speed come from the simulation. The film shortens the 31 seconds to 22.</figcaption></figure>${chart}
-<p class="key"><span class="fire">Solid motors</span><span class="air">Propellers only</span></p><ol class="phases">${PHASES.map(([, t, n, s, i]) => `<li>${icon(i)}<b>${t}</b><h3>${n}</h3><p>${s}</p></li>`).join('')}</ol></section>
+<section class="band" id="test-drive"><h2>Take it for a test drive</h2><p class="intro">The real HopLab, running in your browser. Nothing to install, nothing is uploaded, and every visit starts with a fresh one.</p>
+<a class="drive" href="/demo/">${picture('testdrive', [960, 1920], 1920, 1200, 'HopLab in the browser: the rocket climbs past 30 metres, with live values, events and curves around it', '100vw')}<span class="button"><span>Start the test drive</span>${icon('play')}</span></a>
+<ol class="phases">${TRY.map(([n, s, i]) => `<li>${icon(i)}<h3>${n}</h3><p>${s}</p></li>`).join('')}</ol><p class="note">In the test drive a simplified flight controller flies the rockets. The installed HopLab uses the original ArduPilot software, keeps your projects and talks to real hardware.</p></section>
 
 <section class="band open" id="parts"><h2>Every part is open</h2><p class="intro">Take it apart. These are the real printed parts, exactly as HopLab writes them for your 3D printer. Everything else comes from ordinary shops.</p>
 <div class="model" id="model" data-model="/model.bin" data-code="/model.js"><div class="stand">${picture('parts', [900, 1800, 2600], 2600, 731, 'Rendering of all parts of the rocket floating apart along one axis', '100vw')}</div>
@@ -166,11 +159,13 @@ const privacy = shell({ path: '/privacy/', title: 'Privacy | HopLab', about: 'Ho
 
 const out = (p, s) => { const u = at('dist/' + p); mkdirSync(new URL('.', u), { recursive: true }); writeFileSync(u, p.endsWith('.html') ? media(s) : s) }
 rmSync(at('dist'), { recursive: true, force: true }); cpSync(at('static'), at('dist'), { recursive: true })
+if (existsSync(at('demo'))) cpSync(at('demo'), at('dist/demo'), { recursive: true })
+else console.warn('The test drive is missing, build it first: node demo/build.mjs')
 out(CSS, css); out(JS, js); out('index.html', home); out('privacy/index.html', privacy)
 out('404.html', shell({ path: '/404', title: 'Page not found | HopLab', about: 'This page does not exist.', c: 'plain', head: '\n<meta name="robots" content="noindex">', body: '<section class="band text"><h1>Nothing landed here</h1><p><a href="/">Back to the start</a></p></section>' }))
 out('llms.txt', readFileSync(at('llms.txt'), 'utf8'))
 out('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/privacy/'].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${UPDATED}</lastmod></url>`).join('\n')}\n</urlset>\n`)
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/demo/', '/privacy/'].map(p => `<url><loc>${SITE}${p}</loc><lastmod>${UPDATED}</lastmod></url>`).join('\n')}\n</urlset>\n`)
 // Source of the preview picture for social media, see README.md in this folder
 if (process.argv.includes('--share')) out('share.html', `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/${CSS}"><body class="share"><img class="pic" src="/launch-1920.webp" alt=""><div><img src="/logo-on-dark.svg" alt=""><h1>Open-source rocket that lands itself</h1></div></body>`)
 console.log('site/dist for', SITE)

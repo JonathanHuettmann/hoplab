@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+@font-face { font-family: Archivo; src: url(/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
+:root { --red: #fe3a04; --dim: #b5b1af; --rule: #4a4644; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; margin: 0; padding: 0 }
+html, body { height: 100% }
+body { display: grid; grid-template-rows: auto auto 1fr; background: #000; color: #fff; font: 14px/1.4 Archivo, "Helvetica Neue", Arial, sans-serif; overflow: hidden }
+:focus-visible { outline: 3px solid #fff; outline-offset: -3px }
+header { display: flex; align-items: stretch; min-height: 48px; border-bottom: 1px solid var(--rule) }
+.home { display: flex; align-items: center; gap: 12px; padding: 0 18px; color: #fff; text-decoration: none; white-space: nowrap }
+.home b { color: var(--red); font-weight: 700 }
+#tour { display: flex; list-style: none; flex: 1; overflow-x: auto; scrollbar-width: none }
+#tour button { height: 100%; font: inherit; font-weight: 600; color: var(--dim); background: none; border: 0; border-left: 1px solid var(--rule); padding: 0 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; cursor: pointer }
+#tour li:last-child button { border-right: 1px solid var(--rule) }
+#tour button:hover { color: #fff }
+#tour [aria-current] { color: #fff; box-shadow: inset 0 -3px var(--red) }
+#tour i { width: 20px; height: 20px; border: 2px solid currentColor; font: 700 12px/16px Archivo, sans-serif; text-align: center; flex: none }
+#tour .done i { background: #fff; border-color: #fff; color: #000 }
+.do { display: flex }
+.do button, .do a { font: inherit; font-weight: 600; color: #fff; background: none; border: 0; border-left: 1px solid var(--rule); padding: 0 16px; display: flex; align-items: center; text-decoration: none; cursor: pointer; white-space: nowrap }
+.do button:hover { background: #2a2725 }
+.do .go { background: var(--red); color: #000; font-weight: 700 }.do .go:hover { background: #fff }
+#hint { padding: 8px 18px; background: #1b1918; color: #fff; min-height: 36px }#hint b { font-weight: 700 }
+main { position: relative; min-height: 0 }
+iframe { width: 100%; height: 100%; border: 0; display: block; background: #f0f2f3 }
+#wait { position: absolute; inset: 0; background: #000; display: grid; place-items: center start; padding: 6vh max(5vw, 20px); transition: opacity .4s, visibility .4s }
+#wait > div { max-width: 640px }
+#wait.gone { opacity: 0; visibility: hidden }
+h1 { font-size: clamp(32px, 5vw, 60px); line-height: 1; font-weight: 800; font-stretch: 88%; text-wrap: balance }
+#wait p { margin-top: 20px; font-size: 18px; color: var(--dim) }#wait .fine { font-size: 14px; margin-top: 32px }#wait .bad { color: #fff }#wait a { color: inherit }
+progress { appearance: none; display: block; width: 100%; height: 6px; margin-top: 36px; border: 0; background: var(--rule) }
+progress::-webkit-progress-bar { background: var(--rule) }progress::-webkit-progress-value { background: var(--red); transition: width .2s }progress::-moz-progress-bar { background: var(--red) }
+@media (max-width: 1000px) { #tour button { padding: 0 11px }#tour span { display: none }#tour [aria-current] span { display: inline } }
+@media (max-width: 700px) { .home { padding: 0 12px; gap: 0 }.home b, #again { display: none }#tour [aria-current] span { display: none }#tour button { padding: 0 10px }#tour li { flex: 1 }#tour button { width: 100%; justify-content: center }#hint { padding: 7px 12px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

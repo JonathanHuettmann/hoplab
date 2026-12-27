@@ -106,7 +106,7 @@ function F.min(...) return some(each(...), math.min) end
 function F.max(...) return some(each(...), math.max) end
 function F.sum(...) return some(each(...), function(a, b) return a + b end) end
 function F.average(...) local l = each(...); return F.sum(...) / #l end
-function F.median(...) local l = each(...); if #l == 0 then return NONE end table.sort(l); local m = #l // 2; return #l % 2 == 1 and l[m + 1] or (l[m] + l[m + 1]) / 2 end
+function F.median(...) local l = each(...); if #l == 0 then return NONE end table.sort(l); local m = math.floor(#l / 2); return #l % 2 == 1 and l[m + 1] or (l[m] + l[m + 1]) / 2 end
 function F.sqrt(x) return x ^ 0.5 end
 function F.pow(x, y) return x ^ y end
 function F.exp(x) return math.exp(x) end

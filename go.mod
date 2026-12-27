@@ -1,9 +1,10 @@
 module github.com/JonathanHuettmann/hoplab
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/bluenviron/gomavlib/v4 v4.0.2
+	github.com/yuin/gopher-lua v1.1.2
 	go.bug.st/serial v1.8.0
 )
 

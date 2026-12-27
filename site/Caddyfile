@@ -8,9 +8,14 @@
 	@other host www.hoplab.space hoplab-rocketry.org www.hoplab-rocketry.org
 	redir @other https://hoplab.space{uri} 301
 	root * /srv
+	redir /demo /demo/ 308
+	@demo path /demo/*
+	@site not path /demo/*
 	encode zstd gzip
+	header @site Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	# The test drive runs HopLab as WebAssembly in a frame of its own page
+	header @demo Content-Security-Policy "default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 	header {
-		Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Strict-Transport-Security max-age=31536000
@@ -18,9 +23,22 @@
 	}
 	@pages path / */ *.html *.xml *.txt
 	header @pages Cache-Control "public, max-age=300"
-	@files path *.css *.js *.bin *.woff2 *.webp *.svg *.png *.jpg *.mp4
+	@files {
+		path *.css *.js *.bin *.woff2 *.webp *.svg *.png *.jpg *.mp4
+		not path /demo/*
+	}
 	header @files Cache-Control "public, max-age=604800"
-	file_server
+	# Files of the test drive belong together, so the browser asks every time whether they have changed
+	@drive {
+		path /demo/*
+		not path /demo/app/assets/*
+	}
+	header @drive Cache-Control no-cache
+	@hashed path /demo/app/assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	file_server {
+		precompressed br gzip
+	}
 	handle_errors {
 		rewrite * /404.html
 		file_server

@@ -20,6 +20,10 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - Research: a throttled, steerable hybrid engine that lands a 5 kg rocket without propellers. Concept and simulation only
 - Licences: software GPL 3.0 or later, hardware CERN-OHL-S 2.0, documentation CC BY 4.0, parts library CC0
 
+## Try it without installing
+
+- https://hoplab.space/demo/ runs all of HopLab in the browser (WebAssembly). Nothing is uploaded, every visit starts fresh. A simplified flight controller takes the place of ArduPilot there, so use the installed version for results
+
 ## Install
 
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh`

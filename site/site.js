@@ -14,6 +14,8 @@ else {
   const follow = () => { say(loop.currentTime); if (words.some(w => !w.classList.contains('on'))) requestAnimationFrame(follow) }
   follow()
   for (const e of ['ended', 'error']) loop.addEventListener(e, sayAll)
+  // At the end the picture of the standing rocket comes back
+  loop.addEventListener('ended', () => loop.parentElement.classList.add('over')); loop.addEventListener('play', () => loop.parentElement.classList.remove('over'))
   for (const e of ['keydown', 'pointerdown', 'wheel', 'touchmove']) addEventListener(e, sayAll, { once: true, passive: true })
   loop.play().catch(sayAll) // the browser does not allow it, for example to save power
 }

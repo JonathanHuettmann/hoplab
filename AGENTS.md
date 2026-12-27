@@ -32,6 +32,7 @@ The simulator is downloaded on Linux/amd64. On macOS build it once with `./build
 | `parts` | parts library, format in `docs/part-format.md` |
 | `rockets` | ready-made rockets, `docs/ready-made-rockets.md` |
 | `web` | the interface, rules in `docs/interface.md` |
+| `demo` | test drive on the website: HopLab as WebAssembly. `node demo/build.mjs`, then `node demo/test.mjs` flies one rocket. `internal/pilot` stands in for ArduPilot there, never use it for results |
 | `firmware/sensor-board` | sensor board, tested in a chip emulator in `firmware/test` |
 | `site` | https://hoplab.space |
 

@@ -16,7 +16,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700 }
 .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 64px; padding-inline: var(--gut); background: #000000d9 }
 .top nav { display: flex; gap: 4px 28px }.top nav a { text-decoration: none; padding-block: 12px; font-size: 15px; font-weight: 600 }.top nav a:hover { color: var(--red) }.top .git, footer nav a:first-child { display: inline-flex; align-items: center; gap: 9px }.top .git { border-left: 2px solid var(--rule); padding-left: 28px !important }
 .band { padding: clamp(64px, 8.500vw, 132px) var(--gut) }.line { border-top: 2px solid var(--rule) }
-.sim { margin: 44px 0 0 }.sim video { width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--rule) }.sim figcaption { margin-top: 14px; color: var(--dim); font-size: 15px }
+.drive { display: block; position: relative; margin-top: 44px; border: 2px solid var(--rule) }.drive img { display: block; width: 100%; height: auto }.drive .button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap }.drive:hover { border-color: #fff }.drive:hover .button { background: #fff; border-color: #fff }
 .band p, .wide p { color: var(--dim) }.intro { max-width: 60ch; margin-top: 20px; font-size: 19px }
 .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px }
 .i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; vertical-align: -5px }
@@ -28,10 +28,11 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700 }
 
 .hero, .wide { position: relative; display: grid; overflow: hidden; background: #000 }
 .hero { height: calc(100svh - 64px); min-height: 600px; max-height: 1100px }
-.hero > video, .wide > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.hero > video, .rest, .wide > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 /* The rocket stands right of the middle, the wall on the left stays free for the text */
-.hero > video { object-position: 62% 100% }
-@media (min-width: 901px) and (min-aspect-ratio: 37/20) { .hero > video { left: 50%; translate: -50% 0; width: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(90deg, #0000, #000 22%, #000 80%, #0000); mask-image: linear-gradient(90deg, #0000, #000 22%, #000 80%, #0000) } }
+.hero > video, .rest { object-position: 62% 100% }
+.rest { opacity: 0; transition: opacity .3s }.over .rest { opacity: 1; transition: opacity 1.6s 1s }
+@media (min-width: 901px) and (min-aspect-ratio: 37/20) { .hero > video, .rest { left: 50%; translate: -50% 0; width: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(90deg, #0000, #000 22%, #000 80%, #0000); mask-image: linear-gradient(90deg, #0000, #000 22%, #000 80%, #0000) } }
 .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #00000090, #0000 50%), linear-gradient(0deg, #000, #0000 14%) }
 .say { position: relative; z-index: 1; padding-inline: var(--gut) }
 .hero .say { align-self: center; max-width: calc(var(--gut) + 720px); padding-right: 20px }
@@ -75,10 +76,6 @@ input[type=range] { appearance: none; -webkit-appearance: none; width: 190px; he
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px }.cards li { border: 2px solid var(--rule); padding: 22px }.cards .i { width: 32px; height: 32px; color: var(--red) }.cards h3 { margin-top: 34px }
 .join { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px 48px; margin-top: 88px }.join .go { margin: 0 }
 
-.chart { position: relative; height: clamp(240px, 32vw, 440px); margin-top: 56px }.chart svg { width: 100%; height: 100%; overflow: visible; display: block }
-.chart path { fill: none; vector-effect: non-scaling-stroke }.chart .grid { stroke: #ffffff2b; stroke-width: 2 }.chart .ground { stroke: #fff; stroke-width: 2 }.chart .air { stroke: #fff; stroke-width: 4 }.chart .fire { stroke: var(--red); stroke-width: 7 }
-.tick { position: absolute; right: 0; transform: translateY(-100%); font-size: 14px; color: var(--dim) }.chart i { position: absolute; width: 16px; height: 16px; margin: -8px; background: #000; border: 4px solid #fff }
-.key { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 20px; font-size: 15px }.key span::before { content: ''; display: inline-block; width: 28px; height: 5px; margin-right: 10px; vertical-align: middle; background: #fff }.key .fire::before { background: var(--red) }
 .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; margin-top: 40px }.phases li { border-top: 2px solid var(--rule); padding-top: 14px }.phases .i { width: 30px; height: 30px; color: var(--red); display: block; margin: 6px 0 14px }.phases b { font-size: 30px; line-height: 1.1; font-stretch: 116% }.phases h3 { margin: 8px 0 4px }.phases p { font-size: 16px }
 
 .sheet, .state { display: grid; grid-template-columns: 1fr 1fr; gap: 56px clamp(32px, 6vw, 96px); margin-top: 48px }.sheet .specs { margin-top: 10px }.sheet dd { max-width: 24ch }
@@ -92,8 +89,8 @@ footer.band { display: flex; flex-wrap: wrap; justify-content: space-between; ga
 @media (max-width: 1100px) { .phases { grid-template-columns: repeat(3, 1fr) } .top nav { gap: 4px 20px } }
 @media (max-width: 1100px), (max-aspect-ratio: 1/1) { .model { height: min(86svh, 860px); display: block }.model ol { display: none } }
 @media (max-width: 900px) { .duo, .flip, .sheet, .state, .install { grid-template-columns: 1fr }.cards { grid-template-columns: 1fr 1fr }.player { grid-template-columns: 1fr }.screen { order: -1 }.top nav a:not(.git) { display: none }.top .git { border: 0 }.flip > div { order: 0 }
-  .hero > video { height: 58svh; object-position: 68% 100%; -webkit-mask-image: linear-gradient(0deg, #0000, #000 12%); mask-image: linear-gradient(0deg, #0000, #000 12%) }.hero { max-height: none; height: auto; min-height: calc(100svh - 64px) }.hero .say { align-self: end; padding: 57svh var(--gut) 84px }.hero::after { background: none }
+  .hero > video, .rest { height: 58svh; object-position: 68% 100%; -webkit-mask-image: linear-gradient(0deg, #0000, #000 12%); mask-image: linear-gradient(0deg, #0000, #000 12%) }.hero { max-height: none; height: auto; min-height: calc(100svh - 64px) }.hero .say { align-self: end; padding: 57svh var(--gut) 84px }.hero::after { background: none }
   .wide { min-height: 0 }.wide > img { position: static; height: auto; aspect-ratio: 1; object-position: 68% 50% }.wide.right > img { object-position: 20% 50% }.wide .say, .wide.right .say { width: 100%; padding: 28px var(--gut) 40px; justify-self: start }.wide::after, .wide.right::after { display: none } }
-@media (max-width: 640px) { .hero > video { object-position: 50% 100% }.phases { grid-template-columns: 1fr 1fr; gap: 24px 18px }.phases p { font-size: 15px }.tabs button { padding: 11px 12px 11px 10px; font-size: 15px; gap: 7px }.tabs { margin-right: 2px }.tabs button { flex: auto; white-space: nowrap; padding: 12px 10px }.tabs .i { display: none }.cards li { padding: 16px }.cards h3 { margin-top: 20px; font-size: 18px }.bench label { flex: 1 }.bench input { flex: 1 }.specs div { gap: 16px }.go .button { flex: 1 0 auto } }
+@media (max-width: 640px) { .hero > video, .rest { object-position: 50% 100% }.phases { grid-template-columns: 1fr 1fr; gap: 24px 18px }.phases p { font-size: 15px }.tabs button { padding: 11px 12px 11px 10px; font-size: 15px; gap: 7px }.tabs { margin-right: 2px }.tabs button { flex: auto; white-space: nowrap; padding: 12px 10px }.tabs .i { display: none }.cards li { padding: 16px }.cards h3 { margin-top: 20px; font-size: 18px }.bench label { flex: 1 }.bench input { flex: 1 }.specs div { gap: 16px }.go .button { flex: 1 0 auto } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto }.button { transition: none } }
 .sheet-pic { display: block; background: #fff }.sheet-pic img { width: 100%; height: auto; display: block }

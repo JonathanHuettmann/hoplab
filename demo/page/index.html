@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test drive HopLab in your browser</title>
+<meta name="description" content="Build a model rocket, program its payload, launch it and watch it land. The real HopLab software, running in your browser. Nothing to install.">
+<link rel="canonical" href="https://hoplab.space/demo/">
+<meta property="og:title" content="Test drive HopLab in your browser"><meta property="og:description" content="Build a rocket, launch it, watch it land. Nothing to install."><meta property="og:image" content="https://hoplab.space/share.jpg"><meta property="og:url" content="https://hoplab.space/demo/"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="home" href="/" aria-label="HopLab, back to the website"><img src="/logo-on-dark.svg" alt="" width="97" height="26"><b>Test drive</b></a>
+  <ol id="tour" aria-label="Things to try"></ol>
+  <div class="do"><button id="again" type="button">Start again</button><a class="go" href="/#install">Install</a></div>
+</header>
+<p id="hint" aria-live="polite"></p>
+<main>
+  <iframe id="app" title="HopLab" allow="fullscreen; clipboard-write"></iframe>
+  <div id="wait" role="status">
+    <div><h1>Your own HopLab, in this tab</h1><p>This is the real software, not a film. It runs entirely in your browser. Nothing is uploaded, and every visitor starts with a fresh one.</p>
+    <progress id="bar" max="1" value="0" aria-label="Loading"></progress><p id="say">Loading, about 5 MB</p>
+    <p class="fine">Here a simplified flight controller flies the rockets. The installed HopLab uses the original ArduPilot software.<br>Free software: <a href="https://github.com/JonathanHuettmann/hoplab" target="_blank" rel="noopener">source code</a>, <a href="licences.txt" target="_blank">licences</a>.</p></div>
+  </div>
+</main>
+<noscript>The test drive needs JavaScript and WebAssembly.</noscript>
+</body>
+</html>

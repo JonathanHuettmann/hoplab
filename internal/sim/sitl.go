@@ -36,6 +36,9 @@ const (
 
 var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "/" + runtime.GOARCH + " found, put the arducopter program next to hoplab, see the README, or set HOPLAB_SITL to its path")
 
+// Pilot flies instead of ArduPilot where that cannot run, see package pilot. Only the test drive in the browser sets it.
+var Pilot func(ctx context.Context, dir string, instance int) error
+
 var fetch sync.Mutex
 
 // local returns a simulator the user provides: HOPLAB_SITL or a file next to the hoplab program.
@@ -61,11 +64,14 @@ func local() string {
 
 // Available reports whether flights can be simulated on this computer.
 func Available() bool {
-	return runtime.GOOS == "linux" && runtime.GOARCH == "amd64" || local() != ""
+	return Pilot != nil || runtime.GOOS == "linux" && runtime.GOARCH == "amd64" || local() != ""
 }
 
 // Simulator returns the path of the ArduPilot simulator and downloads it on first use.
 func Simulator(ctx context.Context) (string, error) {
+	if Pilot != nil {
+		return "", nil
+	}
 	if p := local(); p != "" {
 		return p, nil
 	}
@@ -299,20 +305,10 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, exe, "--model", "JSON:127.0.0.1", "--speedup", "100", "--defaults", "copter.parm,flight.parm",
-		"--home", "51.0,7.4,200,0", fmt.Sprintf("-I%d", f.instance), "--serial0", "none:")
-	cmd.Dir = dir
-	log, err := os.Create(filepath.Join(dir, "log.txt"))
-	if err != nil {
+	done := make(chan struct{})
+	if err := f.controller(ctx, exe, dir, done); err != nil {
 		return fail(err)
 	}
-	defer log.Close()
-	cmd.Stdout, cmd.Stderr = log, log
-	if err := cmd.Start(); err != nil {
-		return fail(fmt.Errorf("simulator: %w", err))
-	}
-	done := make(chan struct{})
-	go func() { cmd.Wait(); close(done) }()
 	defer func() { cancel(); <-done }()
 
 	f.fly(ctx, conn, done, &res)
@@ -338,6 +334,33 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		res.OK = res.OK && res.Payload == ""
 	}
 	return res
+}
+
+// controller starts the flight controller in dir and closes done when it has ended.
+func (f *Flight) controller(ctx context.Context, exe, dir string, done chan struct{}) error {
+	if Pilot != nil {
+		go func() {
+			if err := Pilot(ctx, dir, f.instance); err != nil && ctx.Err() == nil {
+				os.WriteFile(filepath.Join(dir, "log.txt"), []byte(err.Error()), 0o644)
+			}
+			close(done)
+		}()
+		return nil
+	}
+	cmd := exec.CommandContext(ctx, exe, "--model", "JSON:127.0.0.1", "--speedup", "100", "--defaults", "copter.parm,flight.parm",
+		"--home", "51.0,7.4,200,0", fmt.Sprintf("-I%d", f.instance), "--serial0", "none:")
+	cmd.Dir = dir
+	log, err := os.Create(filepath.Join(dir, "log.txt"))
+	if err != nil {
+		return err
+	}
+	cmd.Stdout, cmd.Stderr = log, log
+	if err := cmd.Start(); err != nil {
+		log.Close()
+		return fmt.Errorf("simulator: %w", err)
+	}
+	go func() { cmd.Wait(); log.Close(); close(done) }()
+	return nil
 }
 
 // Folder is where the onboard programs write while the flight goes on, empty before. It is gone after the flight.

@@ -10,7 +10,6 @@ import (
 	"math"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -151,19 +150,17 @@ func (l *Lamp) boot() error {
 		return err
 	}
 	ctx, cancel := context.WithCancel(l.ctx)
-	cmd := exec.CommandContext(ctx, l.exe, "--model", "JSON:127.0.0.1", "--speedup", "100", "--defaults", "copter.parm,flight.parm",
-		"--home", "51.0,7.4,200,0", fmt.Sprintf("-I%d", port.instance), "--serial0", "none:")
-	cmd.Dir = l.dir
-	if err := cmd.Start(); err != nil {
+	ended := make(chan struct{})
+	if err := port.controller(ctx, l.exe, l.dir, ended); err != nil {
 		cancel()
 		port.conn.Close()
-		return fmt.Errorf("simulator: %w", err)
+		return err
 	}
 	over := make(chan struct{})
 	go func() { l.run(port.conn); close(over) }()
 	l.mu.Lock()
 	l.port = port
-	l.halt = func() { cancel(); cmd.Wait(); port.conn.Close(); <-over }
+	l.halt = func() { cancel(); <-ended; port.conn.Close(); <-over }
 	l.mu.Unlock()
 	return l.connect()
 }

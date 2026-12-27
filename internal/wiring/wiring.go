@@ -775,7 +775,8 @@ const gather = `local function gather(h, how)
   if how == "slope" then local t = h.t[#h.t] - h.t[#h.t - n + 1]; return t > 0 and (v[n] - v[1]) / t or NONE end
   table.sort(v)
   if how == "min" then return v[1] elseif how == "max" then return v[n] end
-  return n % 2 == 1 and v[n // 2 + 1] or (v[n // 2] + v[n // 2 + 1]) / 2
+  local half = math.floor(n / 2)
+  return n % 2 == 1 and v[half + 1] or (v[half] + v[half + 1]) / 2
 end
 `
 

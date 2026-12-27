@@ -38,6 +38,10 @@ jobs:
       - name: Fly with it
         shell: pwsh
         run: go build -o hoplab.exe . && .\hoplab.exe sim -n 5
+      - name: Many restarts and a lost radio link
+        shell: pwsh
+        env: {HOPLAB_FLY: "1"}
+        run: $env:HOPLAB_SITL = "$pwd\arducopter.exe"; go test -count=1 -timeout 40m -run "TestLamp|TestRadioLoss" ./internal/sim
       - uses: actions/upload-artifact@v4
         with: {name: windows_amd64, path: "arducopter.exe\ncyg*.dll\nsimulator-licences.txt", if-no-files-found: error}
   packages:

@@ -176,6 +176,9 @@ func (s *session) hooks() link.Hooks {
 func (s *session) onSample(st link.State) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.kind == "sim" && s.stage == "starting" && st.Phase == "READY" { // announced before we were connected
+		s.ready()
+	}
 	t := st.Time - s.bootT
 	if s.kind == "real" {
 		t = s.pace.next(st.Time, time.Now())
@@ -229,12 +232,7 @@ func (s *session) onEvent(e link.Event) {
 		return
 	}
 	if e.Kind == "phase" && e.Text == "READY" {
-		if s.flight != nil {
-			s.flight.Realtime.Store(true)
-		}
-		if s.stage == "starting" {
-			s.stage = "ready"
-		}
+		s.ready()
 	}
 	// The flight begins when the rocket confirms the launch, not when the button is pressed
 	if e.Kind == "phase" && e.Text == "SPOOL" && s.stage == "ready" {
@@ -246,6 +244,16 @@ func (s *session) onEvent(e link.Event) {
 	}
 	if len(s.events) < 2000 {
 		s.events = append(s.events, e)
+	}
+}
+
+// ready means: the rocket waits for the launch command. From now on the simulation follows the wall clock.
+func (s *session) ready() {
+	if s.flight != nil {
+		s.flight.Realtime.Store(true)
+	}
+	if s.stage == "starting" {
+		s.stage = "ready"
 	}
 }
 
