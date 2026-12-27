@@ -9,12 +9,32 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/JonathanHuettmann/hoplab/internal/link"
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
 )
+
+// radioKey is the phrase that signs our commands to real rockets. Every HopLab makes up its own. To use the same one on
+// another computer, copy the file.
+func radioKey(dir string) (string, error) {
+	file := filepath.Join(dir, "radio-key.txt")
+	b, err := os.ReadFile(file)
+	if phrase := strings.TrimSpace(string(b)); err == nil && phrase != "" {
+		return phrase, nil
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err // a new key would lock us out of our own rocket
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	phrase := link.NewPhrase()
+	return phrase, os.WriteFile(file, []byte(phrase+"\n"), 0o600)
+}
 
 // controllerRoutes is the workbench for the flight controller: settings, calibration and the recordings on its memory card.
 // Nothing here launches a rocket or turns a motor (only standRoutes does), and the link refuses all of it while the motors are armed.
@@ -99,6 +119,29 @@ func (s *Server) controllerRoutes(mux *http.ServeMux) {
 		if l := of(w, r, true); l != nil {
 			done(w, l.Do(r.PathValue("what")))
 		}
+	})
+	// Whom the rocket obeys, see link/trust.go
+	mux.HandleFunc("POST /api/controller/protect", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			On bool `json:"on"`
+		}
+		if !read(w, r, &q) {
+			return
+		}
+		if l := of(w, r, true); l != nil {
+			done(w, l.Protect(q.On))
+		}
+	})
+	mux.HandleFunc("GET /api/controller/key", func(w http.ResponseWriter, r *http.Request) {
+		if of(w, r, true) == nil {
+			return
+		}
+		phrase, err := radioKey(Settings())
+		if err != nil {
+			problem(w, 500, err)
+			return
+		}
+		reply(w, map[string]string{"phrase": phrase})
 	})
 	mux.HandleFunc("GET /api/controller/logs", func(w http.ResponseWriter, r *http.Request) {
 		l := of(w, r, false)

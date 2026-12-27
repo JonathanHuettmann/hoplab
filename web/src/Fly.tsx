@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, type FlightEvent, type Info, type Plan, type Project, type Sample } from './api'
 import { OUTCOMES, phaseName, useLang } from './lang'
 import { Checklist } from './Checklist'
+import { silent } from './announce'
+import { Announce, Radio } from './Radio'
 import { liveTime, now, useLive } from './live'
 import { sampleAt } from './playhead'
 import { faultsOf, HIGH, kitOf, towerOf, variant, partOf } from './project'
@@ -126,6 +128,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Auf den Startplatz stellen', 'Put on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />
+        <Announce />
         <details><summary>{L('Echte Rakete verbinden', 'Connect a real rocket')}</summary><Connect lan={info.lan} go={q => run(() => post('connect', q))} /></details></>}
 
       {status && !over && stage !== 'flying' && !real && <><h1>{stage === 'ready' ? L('Startklar', 'Ready for launch') : L('Startvorbereitung', 'Pre-flight checks')}</h1>
@@ -142,13 +145,13 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</>}
 
       {stage === 'flying' && s && <><h1>{name(s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button>{payload}</>}
-      {real && s && <><h1>{s.connected ? L('Rakete verbunden', 'Rocket connected') : s.age < 0 ? L('Warte auf die Rakete', 'Waiting for the rocket') : L('Verbindung verloren', 'Connection lost')}</h1>
+      {real && s && <><h1>{s.age >= 0 && !silent(s) ? L('Rakete verbunden', 'Rocket connected') : s.age < 0 ? L('Warte auf die Rakete', 'Waiting for the rocket') : L('Verbindung verloren', 'Connection lost')}</h1>
         {s.age < 0 ? <><p>{L('Prüfe der Reihe nach:', 'Check in this order:')}</p><ol className="steps"><li>{L('Ist die Rakete eingeschaltet?', 'Is the rocket switched on?')}</li><li>{L('Bei WLAN: Ist dieser Computer im WLAN der Rakete?', 'Wi-Fi: is this computer in the Wi-Fi of the rocket?')}</li><li>{L('Stimmt die Adresse oder die Geschwindigkeit?', 'Is the address or the speed correct?')}</li></ol></>
-          : <ul className="list"><li><Mark kind={!s.connected ? 'bad' : s.loss > 20 ? 'warn' : 'good'} />{s.connected ? `${L('Empfang', 'Reception')}: ${N(100 - s.loss)} %` : L(`Letzte Daten vor ${N(s.age)} s`, `Last data ${N(s.age)} s ago`)}</li>
-            <li><Mark kind={s.fix >= 3 ? 'good' : 'warn'} />{L('GPS', 'GPS')}: {s.sats} {L('Satelliten', 'satellites')}</li>
+          : <><Radio s={s} mine={mine} /><ul className="list">
             <li><Mark kind="info" />{s.armed ? L('Motoren scharf', 'Motors armed') : L('Motoren gesichert', 'Motors disarmed')}</li>
-            {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul>}
+            {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul></>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
+        <Announce />
         <Checklist status={status} /><Checklist status={status} after />
         <a className="button" href="#station">{L('Zur Bodenstation', 'Open the ground station')}</a>
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}

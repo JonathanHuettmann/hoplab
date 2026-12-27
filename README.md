@@ -96,7 +96,7 @@ A [student satellite](docs/satellites.md) the size of a can fits into the tall p
 
 Strong motors need large tail fins and a different way of steering: [flight dynamics](docs/flight-dynamics.md) explains what we learned from thousands of simulated flights.
 
-Two [cameras](docs/cameras.md) in a ring behind the nose film every flight: one looks to the horizon, one through a mirror down along the body. Two strips of copper foil on the body tube make the rocket its own [antenna](docs/antenna.md).
+Two [cameras](docs/cameras.md) in a ring behind the nose film every flight: one looks to the horizon, one through a mirror down along the body. Two strips of copper foil on the body tube make the rocket its own [antenna](docs/antenna.md). [Telemetry](docs/telemetry.md) explains how to protect the radio link with a key and how to find the rocket when it goes silent.
 
 The [sensor board](docs/sensor-board.md) reads all 50 sensors of the library. Its program is finished: copy one file, plug in the sensors. It also works as a data logger without a rocket: see [Measure](docs/measure.md).
 

@@ -106,7 +106,7 @@ func (l *Link) send(m message.Message) error {
 	if ch == nil {
 		return errors.New("not connected")
 	}
-	return l.node.WriteMessageTo(ch, m)
+	return l.write(ch, m)
 }
 
 // ask sends a message until the wanted answer arrives. The caller holds busy.

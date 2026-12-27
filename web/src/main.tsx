@@ -4,6 +4,7 @@ import './style.css'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { get, post, save, type Info, type Plan, type Project, type Saved } from './api'
+import { useAnnouncer } from './announce'
 import { Build } from './Build'
 import { Engine } from './Engine'
 import { Check } from './Check'
@@ -40,6 +41,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const reload = () => get<Info>('info').then(i => { setCatalog(i.wiring); setInfo(i) }).catch(e => setError(e.message))
 
   useEffect(() => { start() }, [])
+  useAnnouncer(project)
   useEffect(() => { if (online && !locked) reload() }, [online, locked])
   useEffect(() => { if (note) { const id = setTimeout(() => setNote(''), 3500); return () => clearTimeout(id) } }, [note])
   useEffect(() => { const f = () => { setStep(step0()); setLamp(location.hash === '#check/lamp') }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])

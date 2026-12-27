@@ -37,7 +37,10 @@ No launch above 9 m/s of wind (20 miles per hour), and never in more wind than y
 | **A tail flap jams** | Forks at the fin tips stop it at 10°. If the rocket still tips over: parachute | Simulated: 60 of 60 ended safely, 39 of them under the [parachute](flight-dynamics.md#moving-fins-or-tilting-arms) |
 | **Wrong height** | Barometer, GPS and range sensor check each other. If they disagree, the lowest height counts | Simulated, see below |
 | **GPS fails** | Standard rocket: lands on barometer and range sensor, parachute if it is above 40 m. The others: parachute | Simulated |
-| **Radio fails** | Nothing changes, the rocket lands | Simulated |
+| **Radio fails** | Nothing changes, the rocket lands. HopLab says it aloud and shows the last position | Simulated |
+| **Remote control fails** | The same. The settings file switches off that ArduPilot flies home by itself | Simulated at six moments of the flight |
+| **A stranger sends commands** | Own Wi-Fi password, and a [key](telemetry.md#whom-the-rocket-obeys) without which the rocket ignores commands | Tested with the ArduPilot program on a computer |
+| **Rocket cannot be found** | Tracker with its own GPS, radio and battery. See [telemetry](telemetry.md) | Chosen, not flown |
 | **Battery is empty or weak** | Self-test refuses below 3.7 V per cell. Lands with 25 % less thrust | Simulated. The real reserve is unknown until the [thrust](thrust-stand.md) is measured |
 | **Program or flight controller stops** | Nothing. The parachute needs both | **Open.** A second, independent trigger is missing |
 | **Battery burns** | Fixed in its bay, fuse, no flight with a dented one. Fire extinguisher, water and sand at the site | Rule only |

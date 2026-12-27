@@ -34,6 +34,11 @@ export function CheckPane() {
   const s = useStation(), { L, N } = useLang(), say = useSay(), bench = useBench(s.live), [error, setError] = useState(''), [asked, setAsked] = useState<number | null>(null)
   const v = (k: string) => s.values.get(k)?.value, rows: [Kind, string][] = [], st = s.state
   if (s.live && st) rows.push([!st.connected ? 'bad' : st.loss > 20 ? 'warn' : 'good', st.connected ? L(`Empfang ${N(100 - st.loss)} %`, `Reception ${N(100 - st.loss)} %`) : L('Keine Verbindung', 'No connection')])
+  if (s.live && s.real && st?.connected) {
+    const hears = st.echo >= 0 && st.echo < 3.5
+    rows.push([hears ? 'good' : 'warn', hears ? L(`Die Rakete hört euch, ${N(st.delay * 1000)} ms`, `The rocket hears you, ${N(st.delay * 1000)} ms`) : L('Die Rakete hört euch nicht', 'The rocket does not hear you')])
+    if (st.key) rows.push([st.key === 'ours' ? 'good' : st.key === 'none' ? 'warn' : 'bad', st.key === 'ours' ? L('Gehorcht nur euch', 'Obeys only you') : st.key === 'none' ? L('Gehorcht jedem im Funknetz', 'Obeys everybody in the radio network') : L('Gehorcht einem anderen Schlüssel', 'Obeys a different key')])
+  }
   const [there, health] = [v('SYS_STATUS.onboard_control_sensors_enabled'), v('SYS_STATUS.onboard_control_sensors_health')]
   for (const [bit, name] of SENSORS) if (has(there, bit)) rows.push([has(health, bit) ? 'good' : 'bad', L(name) + (has(health, bit) ? '' : L(': Störung', ': fault'))])
   if (there !== undefined && !has(there, 8)) rows.push(['info', L('Kein Abstandssensor gemeldet', 'No range sensor reported')])

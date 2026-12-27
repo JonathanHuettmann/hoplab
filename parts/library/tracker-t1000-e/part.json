@@ -1,0 +1,21 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "tracker-t1000-e",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#e6e4dc",
+  "name": {
+    "en": "Seeed SenseCAP T1000-E tracker",
+    "de": "Seeed SenseCAP T1000-E Peilsender"
+  },
+  "about": {
+    "en": "GPS tracker with its own radio (LoRa) and its own battery. Finds the rocket when everything else is off. Shows up in the Meshtastic app, needs a second LoRa device on the ground. Not tested in a rocket yet.",
+    "de": "GPS-Peilsender mit eigenem Funk (LoRa) und eigenem Akku. Findet die Rakete, wenn alles andere aus ist. Erscheint in der App Meshtastic, braucht ein zweites LoRa-Gerät am Boden. Noch nicht in einer Rakete getestet."
+  },
+  "source": "https://files.seeedstudio.com/wiki/SenseCAP/SenseCAP_T1000-E_General_Datasheet.pdf",
+  "mass": 32,
+  "height": 85,
+  "connection": "none",
+  "category": "signal"
+}

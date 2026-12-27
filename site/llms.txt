@@ -49,6 +49,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - [Ready-made rockets](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ready-made-rockets.md): designs by purpose and height, each flown 40 times in simulation
 - [Kilometre rocket](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/kilometre-rocket.md) and its [launch tower](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/launch-tower.md)
 - [Cameras](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/cameras.md) and [antenna](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/antenna.md)
+- [Telemetry](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/telemetry.md): live data, signed commands, independent tracker, finding the rocket again
 - [Blueprints](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint.md) and their [reference](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint-reference.md): program the payload, made for people and agents
 - [Ground station](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ground-station.md) and [thrust stand](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/thrust-stand.md)
 - [Hover on a tether](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/hover.md): the first step with a real rocket, and the self-test

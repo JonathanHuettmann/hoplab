@@ -90,3 +90,27 @@ func TestRadioLoss(t *testing.T) {
 		})
 	}
 }
+
+// The remote control with the stop switch is gone in the middle of the flight. With the settings HopLab writes for the real
+// flight controller nothing happens. HOPLAB_DEFAULTS=1 flies with the defaults of ArduPilot instead, to see the difference.
+func TestRemoteLost(t *testing.T) {
+	if os.Getenv("HOPLAB_FLY") == "" {
+		t.Skip("set HOPLAB_FLY=1 to fly in the simulator")
+	}
+	defaults := os.Getenv("HOPLAB_DEFAULTS") != ""
+	var jobs []Job
+	for i := range 6 { // the moment decides: the program on board takes the control back in most phases, but not in all
+		c := fly(rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3})
+		f := &Flight{Case: c.Vary(uint64(i+1), 3), Auto: true, Scripts: faultScript("SIM_RC_FAIL", "1", fmt.Sprint(1000*i))}
+		if defaults {
+			f.Params = map[string]float64{"FS_THR_ENABLE": 1, "FS_EKF_ACTION": 1}
+		}
+		jobs = append(jobs, Job{Flight: f})
+	}
+	RunAll(t.Context(), jobs, 5, func(i int, r Result) {
+		t.Logf("lost %.1f s after ignition: %s, touchdown %.2f m/s, %.1f m away, %v", float64(i), r.Outcome, r.Touchdown, r.Distance, r.Phases)
+		if !r.OK && !defaults {
+			t.Errorf("flight %d: %s %s", i+1, r.Outcome, r.Error)
+		}
+	})
+}

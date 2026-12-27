@@ -34,7 +34,7 @@ Radios with LoRa, such as ExpressLRS, still receive far weaker signals than that
 We measured what Wi-Fi does between houses: a small ESP32 board with its antenna on the circuit board lost no packets up to 20 m, and more than half of them at 30 m, probably because of other networks nearby. So:
 
 - **Standard rocket, up to 160 m:** Wi-Fi can work on an open field. Test the range on the ground first.
-- **Kilometre rocket:** use [ExpressLRS in MAVLink mode](https://www.expresslrs.org/software/mavlink/) at 868 MHz. One radio then carries both the live data and the switch that stops the rocket.
+- **Kilometre rocket:** use [ExpressLRS in MAVLink mode](https://www.expresslrs.org/software/mavlink/) at 868 MHz with dual-band hardware (LR1121), older 868 MHz hardware is slow for this. One radio then carries both the live data and the switch that stops the rocket.
 
 Power and channels are regulated and differ between countries. In Europe use a radio in its EU setting.
 

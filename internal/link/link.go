@@ -45,6 +45,13 @@ type State struct {
 	Values    map[string]float64 `json:"values"`           // payload
 	Mode      int                `json:"mode"`             // flight mode, a number of ArduPilot
 	Origin    *[2]float64        `json:"origin,omitempty"` // latitude and longitude where north and east are 0
+
+	Echo  float64 `json:"echo"`  // s since the rocket last answered us, -1 never
+	Delay float64 `json:"delay"` // s there and back
+	Key   string  `json:"key"`   // whose commands the rocket obeys, see KeyNone
+	Cable bool    `json:"cable"` // connected through a serial port
+	Card  string  `json:"card"`  // recording on board: ok, bad or empty if the flight controller says nothing
+	Blur  float64 `json:"blur"`  // m, how exact the GPS thinks it is, 0 if unknown
 }
 
 type Event struct {
@@ -84,29 +91,50 @@ type Link struct {
 	placed    bool // north and east are known
 	ardu      bool // ArduPilot, other flight controllers understand settings and commands differently
 	setup     setup
+
+	key        *frame.V2Key
+	lastSigned time.Time
+	relayed    time.Time // last status message of a radio
+	knocks     [8]int64  // questions without an answer yet, ns
+	knocked    int
+	heard      time.Time // last answer to us
+	ahead      uint64    // how far the clock of the rocket for signatures is ahead of ours
+	stamp      uint64    // of the last message, the next one has to be later
+	sent       uint8
+	out        sync.Mutex // messages leave in the order of their stamps
+	done       chan struct{}
+	closing    sync.Once
 }
 
 // TCP connects to a simulator, Serial to a flight controller or radio.
 func TCP(addr string, h Hooks) (*Link, error) {
-	return open(&mav.EndpointTCPClient{Address: addr}, h, false)
+	return open(&mav.EndpointTCPClient{Address: addr}, h, false, "")
 }
 
-func Serial(device string, baud int, h Hooks) (*Link, error) {
-	return open(&mav.EndpointSerial{Device: device, Baud: baud}, h, true)
+// phrase is the secret our commands are signed with. Flight controllers without a key ignore the signature.
+func Serial(device string, baud int, phrase string, h Hooks) (*Link, error) {
+	l, err := open(&mav.EndpointSerial{Device: device, Baud: baud}, h, true, phrase)
+	if err == nil {
+		l.mu.Lock()
+		l.st.Cable = true
+		l.mu.Unlock()
+	}
+	return l, err
 }
 
-func open(e mav.Endpoint, h Hooks, real bool) (*Link, error) {
-	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: 255, HeartbeatPeriod: time.Second,
-		HeartbeatSystemType: int(ardupilotmega.MAV_TYPE_GCS), HeartbeatAutopilotType: int(ardupilotmega.MAV_AUTOPILOT_INVALID)}
+func open(e mav.Endpoint, h Hooks, real bool, phrase string) (*Link, error) {
+	key := keyFor(phrase)
+	n := &mav.Node{Endpoints: []mav.Endpoint{e}, Dialect: ardupilotmega.Dialect, OutVersion: mav.V2, OutSystemID: ground, OutKey: key, HeartbeatDisable: true}
 	if err := n.Initialize(); err != nil {
 		return nil, err
 	}
-	l := &Link{node: n, Hooks: h, real: real, st: State{Values: map[string]float64{}}}
+	l := &Link{node: n, Hooks: h, real: real, key: key, done: make(chan struct{}), st: State{Values: map[string]float64{}}}
 	go l.read()
+	go l.beat()
 	return l, nil
 }
 
-func (l *Link) Close() { l.node.Close() }
+func (l *Link) Close() { l.closing.Do(func() { close(l.done); l.node.Close() }) }
 
 func (l *Link) State() State {
 	l.mu.Lock()
@@ -116,6 +144,9 @@ func (l *Link) State() State {
 		s.Age = time.Since(l.last).Seconds()
 	}
 	s.Connected = s.Age >= 0 && s.Age < 3
+	if s.Echo = -1; !l.heard.IsZero() {
+		s.Echo = time.Since(l.heard).Seconds()
+	}
 	s.Values = make(map[string]float64, len(l.st.Values))
 	for k, v := range l.st.Values {
 		s.Values[k] = v
@@ -185,12 +216,19 @@ func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 		case l.real:
 			go l.askPhase(l.ch, l.sys)
 		}
+		if l.real && l.node != nil {
+			go l.knock(l.ch, l.sys)
+		}
+	}
+	if _, ok := f.Message().(*ardupilotmega.MessageRadioStatus); ok {
+		l.relayed = now
 	}
 	// Radios send status messages of their own, sometimes under the number of the rocket
 	if l.ch == nil || f.SystemID() != l.sys || f.ComponentID() != l.comp {
 		return nil
 	}
 	l.last = now
+	l.signed(f.Frame, now)
 	l.count(f.Frame.GetSequenceNumber())
 	l.hear(f.Message())
 	switch m := f.Message().(type) {
@@ -227,8 +265,19 @@ func (l *Link) handle(f *mav.EventFrame, now time.Time) *Event {
 		s.Throttle = float64(m.Throttle)
 	case *ardupilotmega.MessageSysStatus:
 		s.Volts, s.Amps = float64(m.VoltageBattery)/1000, math.Max(0, float64(m.CurrentBattery)/100)
+		const card = ardupilotmega.MAV_SYS_STATUS_LOGGING
+		switch s.Card = ""; {
+		case m.OnboardControlSensorsEnabled&card == 0:
+		case m.OnboardControlSensorsHealth&card != 0:
+			s.Card = "ok"
+		default:
+			s.Card = "bad"
+		}
 	case *ardupilotmega.MessageGpsRawInt:
 		s.Sats, s.Fix = int(m.SatellitesVisible), int(m.FixType)
+		s.Blur = float64(m.HAcc) / 1000
+	case *ardupilotmega.MessageTimesync:
+		l.echo(m, now)
 	case *ardupilotmega.MessageNamedValueFloat:
 		if len(s.Values) < 64 {
 			s.Values[m.Name] = num(m.Value)
@@ -329,7 +378,7 @@ var rates = map[uint32]float32{
 // subscribe asks for the messages the control centre shows.
 func (l *Link) subscribe(ch *mav.Channel, sys uint8) {
 	for id, hz := range rates {
-		l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
+		l.write(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 			Command: common.MAV_CMD(ardupilotmega.MAV_CMD_SET_MESSAGE_INTERVAL), Param1: float32(id), Param2: 1e6 / hz})
 	}
 	l.askPhase(ch, sys)
@@ -351,7 +400,7 @@ func (l *Link) count(seq uint8) {
 
 // askPhase reads the flight phase, which may have been announced before we connected or got lost.
 func (l *Link) askPhase(ch *mav.Channel, sys uint8) {
-	l.node.WriteMessageTo(ch, &ardupilotmega.MessageParamRequestRead{TargetSystem: sys, TargetComponent: 1, ParamId: "HOP_PHASE", ParamIndex: -1})
+	l.write(ch, &ardupilotmega.MessageParamRequestRead{TargetSystem: sys, TargetComponent: 1, ParamId: "HOP_PHASE", ParamIndex: -1})
 }
 
 func (l *Link) command(p1 float32) error {
@@ -361,9 +410,20 @@ func (l *Link) command(p1 float32) error {
 	if ch == nil {
 		return errors.New("not connected")
 	}
-	return l.node.WriteMessageTo(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
+	return l.write(ch, &ardupilotmega.MessageCommandLong{TargetSystem: sys, TargetComponent: 1,
 		Command: common.MAV_CMD(ardupilotmega.MAV_CMD_USER_1), Param1: p1, Param2: launchKey})
 }
 
 func (l *Link) Launch() error { return l.command(1) }
 func (l *Link) Abort() error  { return l.command(2) }
+
+// Cable is a TCP connection that stands for the USB cable of a flight controller, for tests with the simulator.
+func Cable(addr, phrase string, h Hooks) (*Link, error) {
+	l, err := open(&mav.EndpointTCPClient{Address: addr}, h, true, phrase)
+	if err == nil {
+		l.mu.Lock()
+		l.st.Cable = true
+		l.mu.Unlock()
+	}
+	return l, err
+}

@@ -108,6 +108,11 @@ func checklist(c rocket.Config, kit rocket.Kit, rep rocket.Report, hover bool, w
 	add(pt("battery", partRocket, "Akku voll, fest und ohne Beulen", "Battery full, fixed and without dents", "Ein Akku mit Beulen oder Blasen fliegt nicht mit.", "A dented or swollen battery does not fly."))
 	add(pt("payload", partRocket, "Nutzlast ist fest, nichts klappert", "Payload is fixed, nothing rattles", "Rakete vorsichtig schütteln.", "Shake the rocket gently."))
 	add(pt("sensors", partRocket, "Abstandssensor sauber, Luftöffnung des Barometers frei", "Range sensor clean, air hole of the barometer open", "Ein falscher Luftdruck lässt die Rakete zu spät bremsen.", "Wrong air pressure makes the rocket brake too late."))
+	add(pt("radio", partRocket, "Funk aus der Entfernung geprüft, in jeder Lage", "Radio checked from a distance, in every position", "Rakete 50 Schritte wegtragen und drehen. Unter Funk muss beides grün bleiben: Daten kommen an, Rakete hört euch.", "Carry the rocket 50 steps away and turn it. Under Radio both have to stay green: data arrives, the rocket hears you."))
+	add(pt("record", partRocket, "Speicherkarte steckt, die Aufzeichnung an Bord läuft", "Memory card is in, recording on board is running", "Reißt der Funk ab, hat nur sie den ganzen Flug.", "If the radio breaks off, only the card has the whole flight."))
+	if high {
+		add(pt("tracker", partRocket, "Peilsender mit eigenem Akku sendet seine Position", "Tracker with its own battery sends its position", "Er findet die Rakete, wenn alles andere aus ist. Auch der Satellit braucht einen.", "It finds the rocket when everything else is off. The satellite needs one too."))
+	}
 	switch {
 	case hover:
 		add(pt("tether", partRocket, "Leine ist schwer verankert und liegt locker", "Tether is anchored to something heavy and slack", "Sie darf keinen Propeller berühren.", "It must not touch a propeller."))

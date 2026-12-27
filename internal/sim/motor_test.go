@@ -53,7 +53,7 @@ func TestMotor(t *testing.T) {
 	var mu sync.Mutex
 	var out [4]uint16
 	seen := 0
-	watcher, err := link.WiFi(b.Addr().String(), link.Hooks{Frame: func(f frame.Frame, _ bool) {
+	watcher, err := link.WiFi(b.Addr().String(), "", link.Hooks{Frame: func(f frame.Frame, _ bool) {
 		if m, ok := f.GetMessage().(*ardupilotmega.MessageServoOutputRaw); ok {
 			mu.Lock()
 			out = [4]uint16{m.Servo1Raw, m.Servo2Raw, m.Servo3Raw, m.Servo4Raw}
@@ -65,7 +65,7 @@ func TestMotor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer watcher.Close()
-	l, err := link.WiFi(b.Addr().String(), link.Hooks{})
+	l, err := link.WiFi(b.Addr().String(), "", link.Hooks{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestMotor(t *testing.T) {
 	l.Close() // HopLab dies without a word
 	until("standstill without HopLab", 2*time.Second, only(0, 0))
 
-	if l, err = link.WiFi(b.Addr().String(), link.Hooks{}); err != nil {
+	if l, err = link.WiFi(b.Addr().String(), "", link.Hooks{}); err != nil {
 		t.Fatal(err)
 	}
 	open = l

@@ -48,7 +48,7 @@ func TestBench(t *testing.T) {
 	b.Loss = .1
 	go b.Serve(ctx, fmt.Sprintf("127.0.0.1:%d", port), nil)
 	texts := make(chan string, 1000)
-	l, err := link.WiFi(b.Addr().String(), link.Hooks{Event: func(e link.Event) {
+	l, err := link.WiFi(b.Addr().String(), "", link.Hooks{Event: func(e link.Event) {
 		select {
 		case texts <- e.Text:
 		default:

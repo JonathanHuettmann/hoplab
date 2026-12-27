@@ -568,12 +568,17 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	if !read(w, r, &q) {
 		return
 	}
+	phrase, err := radioKey(Settings())
+	if err != nil {
+		problem(w, 500, err)
+		return
+	}
 	n := &session{kind: "real", wind: s.windState, stage: "ready"}
 	var open func() (*link.Link, error)
 	at := q.Address
 	switch q.Via {
 	case "wifi":
-		open = func() (*link.Link, error) { return link.WiFi(q.Address, n.hooks()) }
+		open = func() (*link.Link, error) { return link.WiFi(q.Address, phrase, n.hooks()) }
 	case "serial":
 		if q.Baud < 1200 || q.Baud > 3e6 {
 			problem(w, 400, errors.New("unknown speed"))
@@ -585,7 +590,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		at = q.Port
-		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, n.hooks()) }
+		open = func() (*link.Link, error) { return link.Serial(q.Port, q.Baud, phrase, n.hooks()) }
 	default:
 		problem(w, 400, errors.New("unknown connection"))
 		return

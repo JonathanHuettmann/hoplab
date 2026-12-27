@@ -130,7 +130,16 @@ SCR_ENABLE,1
 ${functions.map(([c, f]) => `SERVO${c}_FUNCTION,${f}\nSERVO${c}_MIN,1000\nSERVO${c}_TRIM,1000\nSERVO${c}_MAX,2000`).join('\n')}
 ${p.flaps ? `# Flaps on the tail fins: front, back, right, left. The middle is 1500, they move by 270 at most
 ${FLAP_PADS.map((x, i) => `SERVO${x.channel}_FUNCTION,${101 + i}\nSERVO${x.channel}_MIN,1000\nSERVO${x.channel}_TRIM,1500\nSERVO${x.channel}_MAX,2000`).join('\n')}
-` : ''}# UART7: payload board, read by the program
+` : ''}# Lost radio: do nothing, the program on board lands the rocket. These are the values of our test flights. The defaults of
+# ArduPilot switch to flying home or landing, and the program has to take the control back first.
+FS_THR_ENABLE,0
+FS_GCS_ENABLE,0
+FS_EKF_ACTION,0
+# Record on the memory card from the moment the battery is connected, a new file for every flight
+LOG_BACKEND_TYPE,1
+LOG_DISARMED,1
+LOG_FILE_DSRMROT,1
+# UART7: payload board, read by the program
 SERIAL1_PROTOCOL,28
 SERIAL1_BAUD,115
 BRD_SER1_RTSCTS,0

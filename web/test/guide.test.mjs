@@ -16,6 +16,7 @@ for (const d of ['', 'make']) for (const f of readdirSync(join(dir, d))) if (f.e
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
 const { design, defaults, offsets } = await load('cad.js'), { guide } = await load('assembly.js'), { plan, parameters } = await load('wiring.js')
 const wasm = await Module(); wasm.setup()
+const flightParm = readFileSync('../internal/onboard/flight.parm', 'utf8')
 
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
 const camera = { width: 17.8, height: 21, depth: 15 }, L = (de, en) => (typeof de === 'object' ? de.en : en)
@@ -56,6 +57,8 @@ for (const [name, change] of Object.entries(cases)) {
   // Wiring
   const svg = plan(payload, c.stages === 2, L, false), parm = parameters(payload, c.stages === 2)
   if (!svg.startsWith('<svg') || /undefined|NaN/.test(svg)) fail('wiring plan'); if (/undefined|NaN/.test(parm)) fail('settings file')
+  // What happens when the radio is lost has to be the same as in the test flights
+  for (const [, k, v] of flightParm.matchAll(/^(FS_\w+) (\S+)$/gm)) if (!parm.includes(`\n${k},${v}\n`)) fail(`settings file needs ${k},${v} like the simulation`)
   const keys = parm.split('\n').filter(l => /^[A-Z]/.test(l)).map(l => l.split(',')[0]); if (new Set(keys).size !== keys.length) fail('settings twice:', keys.filter((k, i) => keys.indexOf(k) !== i))
   console.log(`${name}: ${steps.length} steps, ${[...used.values()].reduce((a, b) => a + b, 0)} pieces, ${Object.values(screws).reduce((a, b) => a + b, 0)} screws`)
 }

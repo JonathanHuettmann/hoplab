@@ -14,7 +14,7 @@ It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink wo
 With a stand-in for the ESP32 also 30 % lost packets, a restart of the flight controller and HopLab disconnecting in the middle of the flight; the rocket landed every time.
 A real flight controller, the range outdoors, USB and serial radios are untested.
 
-For more range the body tube itself becomes the antenna: see [antenna](antenna.md).
+For more range the body tube itself becomes the antenna: see [antenna](antenna.md). How to make it reliable, protect it and find the rocket again: [telemetry](telemetry.md).
 
 ## Set up the ESP32
 
@@ -26,7 +26,7 @@ For more range the body tube itself becomes the antenna: see [antenna](antenna.m
 | Setting | Value |
 |---|---|
 | Mode | Wi-Fi access point |
-| Password | **your own**, anyone who knows it can send commands to the flight controller |
+| Password | **your own**, anyone who knows it can send commands to the flight controller. A [key](telemetry.md#whom-the-rocket-obeys) is a second lock |
 | UART protocol | MAVLink |
 | UART baud | 115200 |
 | UART TX / RX | the pins you use, see the [pin list](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring) |
