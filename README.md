@@ -143,23 +143,24 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
 simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
-## Results, 24 December 2026
+## Results, 27 December 2026 (version 0.7.0)
 
 A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m of the launch point and upright. Standard rocket: one Klima D9-P,
 100 g payload, fins, mean wind 0-6 m/s plus gusts.
 
 | | Landed or handled safely | Touchdown |
 |---|---|---|
-| Normal flights | 100 of 100 landed | about 0.5 m/s |
-| Solid motor does not ignite | 24 of 24 stay on the ground | - |
-| Solid motor ignites 3 s late | 24 of 24 landed | 0.5 m/s |
-| Range sensor stuck | 24 of 24 landed | 0.5 m/s |
-| Barometer 8 m too high, or drifting (27 December) | 20 of 20 landed | 0.7 m/s |
-| Radio fails after the ignition (27 December) | lands, in the simulator and 5 of 5 times over a real Wi-Fi link that we cut | - |
-| Battery with 25 % less thrust | 24 of 24 landed | 0.5 m/s |
-| One of two motors does not ignite | 18 of 18 landed | 0.5 m/s |
-| GPS lost while falling | 22 of 24 landed, 2 rough | up to 1.6 m/s |
-| One propeller lost | 40 of 40 under the parachute | 5.4 m/s |
+| Normal flights | 100 of 100 landed | 0.5 m/s |
+| Solid motor does not ignite | 20 of 20 stay on the ground | - |
+| Solid motor ignites 3 s late | 20 of 20 landed | 0.5 m/s |
+| Flight controller mounted 8° askew | 20 of 20 refuse to launch | - |
+| Range sensor stuck | 20 of 20 landed | 0.5 m/s |
+| Barometer 8 m too high, or drifting | 40 of 40 landed | up to 0.9 m/s |
+| Radio fails after the ignition | lands, in the simulator and 5 of 5 times over a real Wi-Fi link that we cut | - |
+| Battery with 25 % less thrust | 20 of 20 landed | 0.5 m/s |
+| One of two motors does not ignite | 20 of 20 landed | 0.5 m/s |
+| GPS lost while falling | 19 of 20 landed, 1 rough | up to 1.2 m/s |
+| One propeller lost | 20 of 20 under the parachute | 5.6 m/s |
 
 **This shows that the control works under these assumptions, not that the real rocket lands.** Propeller thrust, spool-up, thrust loss while falling, drag and
 the parachute are assumptions until the test bench has run. Simulated GPS is more accurate than real GPS.
