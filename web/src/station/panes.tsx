@@ -5,7 +5,7 @@ import type { FlightEvent, Pane } from '../api'
 import { phaseName, useLang } from '../lang'
 import { liveTime, now as live } from '../live'
 import { sampleAt } from '../playhead'
-import { HIGH, kitOf, variant } from '../project'
+import { HIGH, kitOf, variant, partOf } from '../project'
 import { sayEvent, sayWhy, worthSaying } from '../say'
 import type { RocketScene } from '../scene'
 import { clock } from '../TimeChart'
@@ -83,7 +83,7 @@ export function CurvesPane({ pane, change, height, cursor, setCursor }: PaneProp
 /** The rocket in 3D. */
 export function ViewPane() {
   const s = useStation(), track = useTrack(), scene = useRef<RocketScene>(null), kind = s.real ? '' : variant(s.project.rocket), high = kind === HIGH, kit = kitOf(s.info.parts, s.project.rocket)
-  const mods = useMemo(() => s.project.payload.map(p => s.info.parts.find(m => m.id === p.module)).filter(m => !!m), [s.project.payload, s.info])
+  const mods = useMemo(() => s.project.payload.map(p => partOf(s.info.parts, p)).filter(m => !!m), [s.project.payload, s.info])
   const show = (p: ReturnType<typeof sampleAt>, jump = false) => {
     if (!p || !scene.current) return
     scene.current.setPose({ ...p, height: Math.max(0, p.height) }, jump)

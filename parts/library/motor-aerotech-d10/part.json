@@ -1,0 +1,15 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "solid-motor",
+  "id": "motor-aerotech-d10",
+  "version": "1",
+  "license": "CC0-1.0",
+  "color": "#c9853d",
+  "name": "AeroTech D10W",
+  "about": {
+    "en": "Composite, 18.7 Ns, single use. Curve: thrustcurve.org, public domain.",
+    "de": "Composite-Treibstoff, 18,7 Ns, Einweg. Kurve: thrustcurve.org, gemeinfrei."
+  },
+  "source": "https://www.thrustcurve.org/simfiles/5f923f481bca5800041716b3/",
+  "curve": "motor.eng"
+}

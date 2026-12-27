@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { importPart, post, type HopPart, type Info, type Plan, type Project, type Text } from './api'
 import { Inspect, type Selection } from './Inspect'
 import { useLang } from './lang'
+import { isDesign } from './OpenRocket'
 import { matches } from './PartPicker'
-import { ENGINE, freeId, HIGH, highParts, kitOf, towerOf, moduleName, variant } from './project'
+import { ENGINE, freeId, HIGH, highParts, kitOf, partOf, towerOf, moduleName, variant } from './project'
 import { removeModule } from './rules'
 import { Choice, Figure, Issues, Mark, Panel } from './ui'
 import { View } from './View'
@@ -19,13 +20,13 @@ const CATEGORIES: Record<string, Text> = {
   measure: { de: 'Messtechnik', en: 'Measuring' }, camera: { de: 'Kameras', en: 'Cameras' }, signal: { de: 'Licht- und Tonsignal', en: 'Beacons and beepers' }, experiment: { de: 'Experimente', en: 'Experiments' }, satellite: { de: 'Kleinsatelliten', en: 'Small satellites' },
 }
 
-export function Build({ readyMade, project, change, info, plan, reload, flown }: { flown: { done: number; passed: number; running: boolean } | null; readyMade: () => void; project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
+export function Build({ readyMade, design, project, change, info, plan, reload, flown }: { flown: { done: number; passed: number; running: boolean } | null; readyMade: () => void; design: (f: File) => void; project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null; reload: () => void }) {
   const { L, N } = useLang()
   const [cutaway, setCutaway] = useState(true), [selected, setSelected] = useState<Selection>('bay'), [open, setOpen] = useState(false)
   const c = project.rocket, r = plan?.report, kind = variant(c), high = kind === HIGH, bay = high ? info.highBay : c.tallBay ? info.tallBay : info.bay
   const payloads = info.parts.filter(p => p.kind === 'payload'), modules = payloads.filter(p => p.category !== 'camera' || c.engine) // cameras have a ring of their own
   // A part that is not on this computer stays visible, so it can be imported or removed
-  const mods = project.payload.map(p => payloads.find(m => m.id === p.module) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
+  const mods = project.payload.map(p => partOf(payloads, p) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
   const [query, setQuery] = useState(''), [category, setCategory] = useState('')
   const offered = modules.filter(p => (!category || p.category === category) && matches(query, L(p.name), L(p.about), ...p.signals.map(s => L(s.name))))
   const move = (i: number, d: number) => { const p = [...project.payload]; [p[i], p[i + d]] = [p[i + d], p[i]]; change({ payload: p }) }
@@ -34,6 +35,8 @@ export function Build({ readyMade, project, change, info, plan, reload, flown }:
   const [drag, setDrag] = useState(false), [news, setNews] = useState<{ ok: boolean; text: string }[]>([])
   const picker = useRef<HTMLInputElement>(null), small = useRef<Partial<typeof c>>(undefined)
   const bring = async (files: File[]) => {
+    const drawn = files.find(isDesign)
+    if (drawn) return design(drawn)
     const out: typeof news = []
     for (const f of files) try {
       for (const p of await importPart(f)) out.push({ ok: true, text: L(p.name) + ': ' + L(PLACES[p.kind]) })
@@ -91,8 +94,8 @@ export function Build({ readyMade, project, change, info, plan, reload, flown }:
         {high && <li><button aria-current={selected === 'pad' || undefined} onClick={() => setSelected('pad')}><span>{L('Startturm', 'Launch tower')}</span><small>{N(towerOf(c).rail, 1)} m</small></button></li>}
       </ul>
       <details open={news.length > 0 || info.partProblems.length > 0 || undefined}><summary>{L('Eigene Teile importieren', 'Import your own parts')}{own.length > 0 && ` (${own.length})`}</summary><div className="more">
-      <button className="import" onClick={() => picker.current?.click()}><b>{L('Datei wählen oder hier ablegen', 'Choose a file or drop it here')}</b><small>{L('Teil als .zip oder part.json, Feststoffmotor als .eng', 'Part as .zip or part.json, solid motor as .eng')}</small></button>
-      <input ref={picker} id="import" type="file" multiple hidden accept=".zip,.json,.eng" onChange={e => { bring([...(e.target.files ?? [])]); e.target.value = '' }} />
+      <button className="import" onClick={() => picker.current?.click()}><b>{L('Datei wählen oder hier ablegen', 'Choose a file or drop it here')}</b><small>{L('Teil als .zip oder part.json, Motor als .eng, Entwurf aus OpenRocket als .ork', 'Part as .zip or part.json, motor as .eng, design from OpenRocket as .ork')}</small></button>
+      <input ref={picker} id="import" type="file" multiple hidden accept=".zip,.json,.eng,.ork" onChange={e => { bring([...(e.target.files ?? [])]); e.target.value = '' }} />
       <div role="status">{news.map((n, i) => <p key={i} className={n.ok ? 'ok-line' : 'problem'}>{n.ok && <Mark kind="good" />}{n.text}</p>)}</div>
       {own.length > 0 && <ul className="own">{own.map(p => <li key={p.id}><span>{L(p.name)}<small>{[p.author, p.license].filter(Boolean).join(', ') || L('eigenes Teil', 'your part')}</small></span>
         <button className="icon" onClick={() => drop(p)} aria-label={L('Löschen', 'Delete') + ': ' + L(p.name)}>×</button></li>)}</ul>}

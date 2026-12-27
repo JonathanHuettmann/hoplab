@@ -198,6 +198,10 @@ func computeHigh(c Config, k Kit, loads []Load) Report {
 	if h.Margin < 1 {
 		r.add("error", "build", "Der Schwerpunkt liegt zu tief, die Rakete fliegt nicht stabil. Leichterer Motor oder mehr Masse oben.", "The centre of gravity is too low for stable flight. Use a lighter motor or more mass at the top.")
 	}
+	// 8 flights each with 24 motors: up to .905 m 95 of 104 landed, above .912 m 39 of 64
+	if r.Risky = h.Empty.CG > .912; r.Risky {
+		r.add("warning", "build", "Leergebrannt ist dieser Motor zu leicht: Ohne Gewicht im Heck kippt die Rakete im Fallen oft nach vorn und endet am Fallschirm. Nimm einen mit schwererer Hülse.", "This motor is too light once it is empty: without weight in the tail the rocket often tips nose down in the fall and ends under the parachute. Take one with a heavier case.")
+	}
 	if r.TopSpeed > r.SpeedLimit {
 		r.add("error", "build", "Zu schnell: Über 250 m/s rechnet HopLab nicht mehr richtig.", "Too fast: HopLab does not calculate correctly above 250 m/s.")
 	}

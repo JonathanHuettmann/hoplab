@@ -35,7 +35,7 @@ export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
 export type Plan = { report: Report; program: Program }
 export type RocketConfig = { motor: string; count: number; stages?: number; fins: boolean; largeFins?: boolean; finFlaps?: boolean; tallBay?: boolean; clearBay?: boolean; camera?: string; assist: number; battery?: string; drive?: string; legs?: string; engine?: string; airframe?: string; hop?: number; speed?: number; rail?: number; toward?: number }
 export type Placed = {
-  uid: string; module: string; name?: string; mass?: number; settings?: Record<string, Setting['default']>
+  uid: string; module: string; name?: string; mass?: number; height?: number; settings?: Record<string, Setting['default']>
   signals?: Record<string, { off?: boolean; offset?: number }>
 }
 export type Block = {
@@ -111,20 +111,31 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const get = <T,>(path: string) => call<T>(path)
 export const post = <T,>(path: string, body: unknown = {}) => call<T>(path, body)
 
-export async function importPart(file: File): Promise<HopPart[]> {
-  const r = await fetch('/api/parts/import?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
+/** A design from OpenRocket and the rockets of HopLab that could do its job, see internal/openrocket. */
+export type Imported = {
+  design: {
+    name: string; designer: string; program: string; length: number; diameter: number; stages: number; pods: boolean; configs: { id: string; name: string }[]; config: string
+    motors: { maker: string; name: string; diameter: number; count: number }[]; masses: { name: string; mass: number; length: number; payload: boolean }[]
+    height: number; speed: number; weight: number; outdated: boolean
+  }
+  masses: number[]
+  fit: { options: { id: 'motor' | 'height' | 'first'; rocket: RocketConfig; motors: string; same: boolean; height: number; speed: number; mass: number }[]; dropped: boolean; unknown: string[]; unfit: string[] }
+  project?: Project
+}
+export const importDesign = (file: File, q: { config?: string; masses?: number[]; take?: string }) =>
+  sendFile<Imported>('openrocket?' + new URLSearchParams({ ...(q.config && { config: q.config }), ...(q.masses && { masses: q.masses.join() }), ...(q.take && { take: q.take }) }), file)
+
+export const importPart = (file: File) => sendFile<HopPart[]>('parts/import?name=' + encodeURIComponent(file.name), file)
+
+async function sendFile<T>(to: string, file: File): Promise<T> {
+  const r = await fetch('/api/' + to, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
   const d = await r.json().catch(() => ({ error: r.statusText }))
   if (!r.ok) throw new Error(d.error || r.statusText)
   return d
 }
 
 /** Sends a recorded flight, a .tlog or the .bin of a flight controller. */
-export async function importFlight<T>(file: File): Promise<T> {
-  const r = await fetch('/api/flights/import?name=' + encodeURIComponent(file.name.replace(/\.[^.]+$/, '')), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-HopLab': '1' }, body: file })
-  const d = await r.json().catch(() => ({ error: r.statusText }))
-  if (!r.ok) throw new Error(d.error || r.statusText)
-  return d
-}
+export const importFlight = <T,>(file: File) => sendFile<T>('flights/import?name=' + encodeURIComponent(file.name.replace(/\.[^.]+$/, '')), file)
 
 export function save(name: string, content: string, type = 'text/plain') {
   const a = document.createElement('a')

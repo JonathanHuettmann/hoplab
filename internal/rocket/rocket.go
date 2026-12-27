@@ -17,7 +17,7 @@ const (
 	PropCount     = 4
 	FinArea       = 0.006 // m², two opposite fins
 	SmallFinSpeed = 36.0  // m/s, faster than this the standard fins do not hold the rocket, however fast its propellers are
-	LargeFinSpeed = 45.0  // m/s, the same for large fins
+	LargeFinSpeed = 46.5  // m/s, the same for large fins
 	LargeFinArea  = 0.010 // the same for large fins: smaller ones do not hold a fast rocket, larger ones catch too much wind
 	FlapSpeed     = 55.0  // m/s, the same for large fins with moving flaps
 	FlapTurn      = 10.0  // degrees, a flap turns this far to each side. More steers better, but a stuck servo then tips the rocket over
@@ -269,6 +269,7 @@ type Report struct {
 	Legs  Legs       `json:"-"`
 	Cells int        `json:"-"`
 	Gap   float64    `json:"gap,omitempty"` // s between two pairs, long enough to stay below the speed limit
+	Risky bool       `json:"-"`             // allowed, but the motor suits the rocket badly, so nothing suggests it
 	Gain  [2]float64 `json:"-"`             // on the control settings for tilting and turning, 1 for the standard rocket
 }
 
@@ -397,11 +398,16 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	if c.Firings() > 1 {
 		r.Gap = minGap
 	}
-	var second float64 // speed at the second ignition
-	r.Apogee, r.TopSpeed, second = climb(c, m, kg, r.Drive, r.Gap)
+	var second, unused float64 // speed at the second ignition, part of the impulse that comes too late
+	r.Apogee, r.TopSpeed, second, unused = climb(c, m, kg, r.Drive, r.Gap)
 	for r.Gap > 0 && r.Gap < maxGap && r.TopSpeed > .8*r.SpeedLimit && second > 9 {
 		r.Gap = math.Round(r.Gap*10+1) / 10
-		r.Apogee, r.TopSpeed, second = climb(c, m, kg, r.Drive, r.Gap)
+		r.Apogee, r.TopSpeed, second, unused = climb(c, m, kg, r.Drive, r.Gap)
+	}
+	if r.Gap > 0 && second == 0 {
+		r.add("error", "build", "Das zweite Paar zündet nicht: Dafür ist die Rakete nach dem ersten zu tief oder zu langsam. Nimm stärkere Motoren oder nur ein Paar.", "The second pair does not ignite: after the first one the rocket is too low or too slow for it. Use stronger motors or one pair only.")
+	} else if r.Risky = unused > .3; r.Risky {
+		r.add("warning", "build", "Der Feststoffmotor ist schwach für diese Rakete: Er brennt noch, wenn das Flugprogramm schon auf die Landung umschaltet. Nimm einen stärkeren oder mehrere.", "The solid motor is weak for this rocket: it still burns when the flight program already prepares the landing. Use a stronger one or several.")
 	}
 	// The control settings were tuned with the standard rocket. Same reaction for others: more inertia needs more, stronger
 	// propellers on longer arms need less.
@@ -494,8 +500,11 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	}
 }
 
-// climb integrates a vertical flight without wind until apogee. A gap above 0 fires a second pair that long after the first.
-func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, vsecond float64) {
+// climb integrates a vertical flight without wind until apogee. It follows the rules of the flight program, see flight.lua:
+// little more push than from the propellers alone counts as burnout, even if the motor goes on. A gap above 0 fires a second
+// pair that long after the first, but only if the rocket is high and fast enough by then. If not, vsecond is 0.
+// unused is the part of the impulse that burns after the flight program has given up on the motor.
+func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, vsecond, unused float64) {
 	area := math.Pi * .13 * .13 / 4
 	if c.Camera != "" {
 		area += CameraDrag / .9
@@ -503,37 +512,61 @@ func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, v
 	if c.HasFlaps() {
 		area += FlapDrag / .9
 	}
-	const dt = .002
-	v, t := 0., 0.
-	first := m.BurnTime()
-	burn, second := first, math.Inf(1)
-	if gap > 0 {
-		second = first + gap
-		burn = second + first
-	}
-	for t < 30 {
-		assist := .3
+	const (
+		dt    = .005
+		boost = iota
+		waiting
+		boost2
+		coast
+	)
+	phase, began, weak, second := boost, 0., 0., math.Inf(1)
+	full := PropCount * d.Thrust / G / kg // of all propellers, multiple of the weight
+	v, burn := 0., m.BurnTime()
+	for t := 0.; t < 40; t += dt {
+		in := t - began
+		assist := c.Assist
+		if phase == boost && t < .15 {
+			assist = .8
+		} else if phase == coast {
+			assist = .6 + (c.Assist-.6)*math.Max(0, math.Min(1, (v-10)/5))
+		}
+		if c.Fins && c.Large || c.HasFlaps() { // too fast for the propellers: they turn faster to keep a grip
+			assist = math.Max(assist, .6*full*math.Max(0, math.Min(1, (v/(.52*d.Zero)-.7)/.3)))
+		}
+		push := 0.
 		if t < burn {
-			assist = c.Assist
-			if t < .15 {
-				assist = .8
+			push = m.Thrust(t)
+		}
+		if t > second {
+			push += m.Thrust(t - second)
+		}
+		f := push*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(assist/full)) - .5*Rho*.9*area*v*math.Abs(v)
+		if weak += dt; f/(kg*G) > c.Assist*1.1 || phase == boost && in < 1.2 || phase == boost2 && in < .6 {
+			weak = 0
+		}
+		over := weak > .1 || in > 4
+		switch {
+		case phase == boost && over && gap > 0:
+			phase, began = waiting, t
+		case (phase == boost || phase == boost2) && over:
+			phase, began = coast, t
+			for x := t; x < burn; x += dt {
+				unused += m.Thrust(x) * dt / m.Impulse()
+			}
+		case phase == waiting && (in+.1 >= gap || v < 8):
+			if phase, began = coast, t; h > 8 && v > 5 {
+				phase, second, vsecond, weak = boost2, t, v, 0
 			}
 		}
-		share := assist * kg / (PropCount * d.Thrust / G)
-		f := (m.Thrust(t)+m.Thrust(t-second))*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(share)) - .5*Rho*.9*area*v*math.Abs(v)
 		v += (f/kg - G) * dt
 		if h <= 0 && v < 0 {
 			v = 0
 		}
 		h += v * dt
-		t += dt
 		vmax = math.Max(vmax, v)
-		if t < second {
-			vsecond = v
-		}
-		if t > burn && v <= 0 {
+		if v <= 0 && phase == coast {
 			break
 		}
 	}
-	return h, vmax, vsecond
+	return h, vmax, vsecond, unused
 }

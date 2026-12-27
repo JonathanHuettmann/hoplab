@@ -123,6 +123,11 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 			} else if pl.Mass != 0 {
 				missing = append(missing, rocket.Issue{Level: "error", Area: "build", Text: rocket.Text{DE: l.Name.DE + ": Die Masse muss zwischen 0 und 1000 g liegen.", EN: l.Name.EN + ": the mass must be between 0 and 1000 g."}})
 			}
+			if pl.Height > 0 && pl.Height <= 500 {
+				l.Height = pl.Height
+			} else if pl.Height != 0 {
+				missing = append(missing, rocket.Issue{Level: "error", Area: "build", Text: rocket.Text{DE: l.Name.DE + ": Die Höhe muss zwischen 0 und 500 mm liegen.", EN: l.Name.EN + ": the height must be between 0 and 500 mm."}})
+			}
 			loads = append(loads, l)
 		} else {
 			missing = append(missing, rocket.Issue{Level: "error", Text: wiring.Missing(pl.Module), Area: "build"})
@@ -188,6 +193,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	s.projects(mux)
 	s.spaceRoutes(mux)
 	s.measuring(mux)
+	s.openRocketRoutes(mux)
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		list, problems := parts.Load(parts.Dir())
 		reply(w, map[string]any{"version": s.Version, "lan": s.LAN, "system": runtime.GOOS + "/" + runtime.GOARCH, "simulator": sim.Available(),

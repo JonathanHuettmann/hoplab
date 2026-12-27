@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import wasmUrl from 'manifold-3d/manifold.wasm?url'
 import type { Info, Project } from '../api'
-import { kitOf } from '../project'
+import { kitOf, partOf } from '../project'
 import { defaults, type Printed, type Rocket, type Rod, type Settings } from './cad'
 import { rocketOf, type Door, type Hole } from './plan'
 import type { Shape } from './Preview'
@@ -29,7 +29,7 @@ const load = () => engine ??= fetch(wasmUrl).then(async r => { if (!r.ok) throw 
 
 /** What the printed parts of a project depend on */
 export function order(project: Project, info: Info) {
-  const rocket = rocketOf(project, kitOf(info.parts, project.rocket), project.payload.flatMap(p => info.parts.find(x => x.kind === 'payload' && x.id === p.module) ?? []))
+  const rocket = rocketOf(project, kitOf(info.parts, project.rocket), project.payload.flatMap(p => partOf(info.parts, p) ?? []))
   const settings: Settings = { ...defaults, ...project.make }
   delete settings.antenna // changes no printed part
   return rocket && { rocket, settings, key: JSON.stringify([rocket, settings]) }

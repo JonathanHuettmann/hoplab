@@ -85,7 +85,7 @@ Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` 
 
 ## Parts
 
-Start from a [ready-made rocket](docs/ready-made-rockets.md), chosen by purpose and flight height. More than 160 motors, propeller drives, batteries, sensors and cameras from common shops are [included](docs/part-library.md). To add your own, drop a file into Build, "Import parts":
+Start from a [ready-made rocket](docs/ready-made-rockets.md), chosen by purpose and flight height. More than 180 motors, propeller drives, batteries, sensors and cameras from common shops are [included](docs/part-library.md). Got a design from OpenRocket? [Bring the `.ork` file along](docs/openrocket.md), and HopLab finds a rocket that does the same job and lands. To add your own parts, drop a file into Build, "Import parts":
 
 - **Payload:** a `.zip` or a single `part.json` in the open [part format](docs/part-format.md). An [example](examples/light-sensor) takes a few lines
 - **Solid motor:** a `.eng` file from [thrustcurve.org](https://www.thrustcurve.org)

@@ -13,8 +13,20 @@ const PURPOSES: Record<string, Text> = {
 }
 const HEIGHTS = { '': [0, Infinity], low: [0, 60], middle: [60, 300], high: [300, Infinity] } as const
 
+/** Asks whether a rocket goes into the open project or into a new one. */
+export function Where({ chosen, open, begin, replace, back, close }: { chosen: Project; open: string; begin: (p: Project) => void; replace: (p: Project) => void; back: () => void; close: () => void }) {
+  const { L } = useLang()
+  return <Dialog title={L(`„${chosen.name}“ übernehmen`, `Use "${chosen.name}"`)} close={close}>
+    <div className="where">
+      <button autoFocus onClick={() => replace(chosen)}><b>{L('Im offenen Projekt ersetzen', 'Replace the rocket in the open project')}</b><span>{L(`Rakete, Nutzlast und Bauplan in „${open || 'Ohne Namen'}“ werden überschrieben, für alle im Team. Der jetzige Stand wird vorher als Version gesichert.`, `Overwrites rocket, payload and blueprint in "${open || 'No name'}", for everybody in the team. The present state is saved as a version first.`)}</span></button>
+      <button onClick={() => begin(chosen)}><b>{L('Neues Projekt anlegen', 'Start a new project')}</b><span>{L(`„${open || 'Ohne Namen'}“ bleibt, wie es ist. Du findest es unter „Projekte“.`, `"${open || 'No name'}" stays as it is. You find it under "Projects".`)}</span></button>
+    </div>
+    <div className="actions"><button onClick={() => back()}>{L('Zurück zur Auswahl', 'Back to the list')}</button></div>
+  </Dialog>
+}
+
 /** open: name of the open project, if the rocket may also replace the one in there */
-export function StartDialog({ open, begin, replace, close }: { open?: string; begin: (p: Project) => void; replace: (p: Project) => void; close: () => void }) {
+export function StartDialog({ open, begin, replace, design, close }: { design: () => void; open?: string; begin: (p: Project) => void; replace: (p: Project) => void; close: () => void }) {
   const { L, N, lang } = useLang(), [list, setList] = useState<ReadyMade[]>([]), [error, setError] = useState('')
   const [purpose, setPurpose] = useState(''), [height, setHeight] = useState<keyof typeof HEIGHTS>(''), [chosen, setChosen] = useState<Project | null>(null)
   const use = open === undefined ? begin : setChosen
@@ -22,13 +34,7 @@ export function StartDialog({ open, begin, replace, close }: { open?: string; be
   const top = (r: ReadyMade) => r.tested?.height[1] ?? r.apogee
   const fits = (r: ReadyMade, p: string, h: keyof typeof HEIGHTS) => (!p || r.purpose.includes(p)) && top(r) >= HEIGHTS[h][0] && top(r) < HEIGHTS[h][1]
   const shown = list.filter(r => fits(r, purpose, height))
-  if (chosen) return <Dialog key="where" title={L(`„${chosen.name}“ übernehmen`, `Use "${chosen.name}"`)} close={close}>
-    <div className="where">
-      <button autoFocus onClick={() => replace(chosen)}><b>{L('Im offenen Projekt ersetzen', 'Replace the rocket in the open project')}</b><span>{L(`Rakete, Nutzlast und Bauplan in „${open || 'Ohne Namen'}“ werden überschrieben, für alle im Team. Der jetzige Stand wird vorher als Version gesichert.`, `Overwrites rocket, payload and blueprint in "${open || 'No name'}", for everybody in the team. The present state is saved as a version first.`)}</span></button>
-      <button onClick={() => begin(chosen)}><b>{L('Neues Projekt anlegen', 'Start a new project')}</b><span>{L(`„${open || 'Ohne Namen'}“ bleibt, wie es ist. Du findest es unter „Projekte“.`, `"${open || 'No name'}" stays as it is. You find it under "Projects".`)}</span></button>
-    </div>
-    <div className="actions"><button onClick={() => setChosen(null)}>{L('Zurück zur Auswahl', 'Back to the list')}</button></div>
-  </Dialog>
+  if (chosen) return <Where key="where" {...{ chosen, begin, replace, close }} open={open ?? ''} back={() => setChosen(null)} />
   return <Dialog key="list" title={open === undefined ? L('Neues Projekt', 'New project') : L('Fertige Raketen', 'Ready-made rockets')} close={close} wide>
     {error && <p className="problem" role="alert">{error}</p>}
     <div className="filters">
@@ -47,6 +53,6 @@ export function StartDialog({ open, begin, replace, close }: { open?: string; be
     </tbody></table></div>
     {list.length > 0 && !shown.length && <p>{L('Dafür gibt es noch keine fertige Rakete.', 'There is no ready-made rocket for this yet.')} <button onClick={() => { setPurpose(''); setHeight('') }}>{L('Filter löschen', 'Clear filters')}</button></p>}
     <p className="quiet">{L(`Höhe und Landungen stammen aus simulierten Flügen mit Wind bis ${N(list[0]?.tested?.wind ?? 4)} m/s. Keine davon ist schon echt geflogen.`, `Peak and landings come from simulated flights in wind up to ${N(list[0]?.tested?.wind ?? 4)} m/s. None of them has flown for real yet.`)}</p>
-    {open === undefined && <div className="actions"><button onClick={() => begin({ ...example(lang === 'de'), name: L('Neue Rakete', 'New rocket') })}>{L('Mit dem Beispielprojekt anfangen', 'Start with the example project')}</button></div>}
+    <div className="actions"><button onClick={design}>{L('Aus OpenRocket (.ork)', 'From OpenRocket (.ork)')}</button>{open === undefined && <button onClick={() => begin({ ...example(lang === 'de'), name: L('Neue Rakete', 'New rocket') })}>{L('Mit dem Beispielprojekt anfangen', 'Start with the example project')}</button>}</div>
   </Dialog>
 }

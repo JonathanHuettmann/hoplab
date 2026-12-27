@@ -132,7 +132,7 @@ Legs that fold along the body have `folds`, the time in seconds they take to ope
 |---|---|
 | Electronics, parachutes | mass, size, connections |
 | Body tubes, nose cones, fins | dimensions, so other airframes than ours can be built |
-| Import from [OpenRocket](https://openrocket.info) | read `.ork` designs and component databases |
+| Component databases of [OpenRocket](https://openrocket.info) | designs can be [imported](openrocket.md) already, tubes and nose cones not yet |
 | Bill of materials, printing notes | reuse [Open Know-How](https://www.internetofproduction.org/openknowhow) instead of inventing fields |
 | Public part library | a repository where teams share parts through pull requests |
 

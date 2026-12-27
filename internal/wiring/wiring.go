@@ -29,6 +29,7 @@ type Placed struct {
 	Module   string            `json:"module"`
 	Name     string            `json:"name,omitempty"`     // chosen by the team
 	Mass     float64           `json:"mass,omitempty"`     // g, weighed, 0 for the value of the part
+	Height   float64           `json:"height,omitempty"`   // mm, measured, 0 for the value of the part
 	Settings map[string]any    `json:"settings,omitempty"` // what differs from the defaults of the part
 	Signals  map[string]Adjust `json:"signals,omitempty"`
 }

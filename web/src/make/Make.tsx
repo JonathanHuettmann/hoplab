@@ -5,7 +5,7 @@ import { strToU8 } from 'fflate'
 import type { HopPart, Info, Plan, Project } from '../api'
 import { useLang } from '../lang'
 import { Num } from '../Inspect'
-import { kitOf, moduleName } from '../project'
+import { kitOf, moduleName, partOf } from '../project'
 import { Printing } from '../Printing'
 import { Issues } from '../ui'
 import { defaults } from './cad'
@@ -40,7 +40,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const job = useJob()
 
   const kit = kitOf(info.parts, project.rocket)
-  const modules = project.payload.map((p, i) => ({ part: info.parts.find(x => x.kind === 'payload' && x.id === p.module), i })).filter((m): m is { part: HopPart; i: number } => !!m.part)
+  const modules = project.payload.map((p, i) => ({ part: partOf(info.parts, p), i })).filter((m): m is { part: HopPart; i: number } => !!m.part)
   const wanted = order(project, info), ready = !!job?.design && job.key === wanted?.key && job.done === job.design.parts.length
   if (project.rocket.engine) return <div className="concept">
     <p className="tag-experiment">{L('Experiment, nur Simulation', 'Experiment, simulation only')}</p>

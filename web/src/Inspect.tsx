@@ -59,6 +59,7 @@ function ModuleSettings({ project, change, part, placed, index, removed }: { pro
     <About part={part} />
     <label className="field" htmlFor="mod-name">{L('Name', 'Name')}<input id="mod-name" value={placed.name ?? ''} maxLength={30} placeholder={L(part.name)} onChange={e => set({ name: e.target.value || undefined })} /></label>
     <Num id="mod-mass" label={L('Gewogene Masse', 'Weighed mass')} unit="g" min={0.1} max={1000} step={1} value={placed.mass ?? part.mass} onChange={v => set({ mass: v === part.mass ? undefined : v })} />
+    {part.id === 'any-payload' && <Num id="mod-height" label={L('Höhe im Fach', 'Height in the bay')} unit="mm" min={1} max={500} step={1} value={placed.height ?? part.height} onChange={height => set({ height })} />}
 
     {part.settings.length > 0 && <section><h3>{L('Einstellungen', 'Settings')}</h3>
       {part.settings.map(s => <SettingField key={s.id} uid={placed.uid} s={s} value={placed.settings?.[s.id] ?? s.default} set={v => set({ settings: { ...placed.settings, [s.id]: v } })} />)}

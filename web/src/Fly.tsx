@@ -5,7 +5,7 @@ import { OUTCOMES, phaseName, useLang } from './lang'
 import { Checklist } from './Checklist'
 import { liveTime, now, useLive } from './live'
 import { sampleAt } from './playhead'
-import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
+import { faultsOf, HIGH, kitOf, towerOf, variant, partOf } from './project'
 import { nameOf } from './Projects'
 import { sayEvent, sayWhy, worthSaying } from './say'
 import type { RocketScene } from './scene'
@@ -28,7 +28,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
   const live = useLive(l => l.track), [log, setLog] = useState<Sample[] | null>(null), [head, setHead] = useState(0), [error, setError] = useState('')
   const [cond, setCond] = useState<{ wind: number; fault: string; from?: number; hover: number; time: number }>({ wind: 3, fault: '', hover: 0, time: 20 }), [busy, setBusy] = useState(false)
   const [replay, setReplay] = useState<number | null>(null), [playing, setPlaying] = useState(false), [cursor, setCursor] = useState<number | null>(null)
-  const mods = useMemo(() => project.payload.map(p => info.parts.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
+  const mods = useMemo(() => project.payload.map(p => partOf(info.parts, p)).filter(m => !!m), [project.payload, info])
   const stage = status?.stage, s = status?.state, real = status?.kind === 'real'
   const issues = [...(plan?.report.issues ?? []), ...(plan?.program.issues ?? [])].filter(i => i.level === 'error')
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } }

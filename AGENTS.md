@@ -31,6 +31,7 @@ The simulator is downloaded on Linux/amd64. On macOS build it once with `./build
 | `internal/hybrid`, `internal/rocket/engine.go`, `internal/sim/hybrid.go`, `web/src/engineModel.ts`, `engines` | experiment: throttled, steerable engine, its rocket, flight model and 3D model. `rocket.engine` in a project selects it. Change `engine.json`, then `UPDATE=1 go test ./internal/hybrid` and `python3 engines/hybrid-80n/drawings/draw.py` |
 | `parts` | parts library, format in `docs/part-format.md` |
 | `rockets` | ready-made rockets, `docs/ready-made-rockets.md` |
+| `internal/openrocket` | reads `.ork` files and suggests rockets, `docs/openrocket.md` |
 | `web` | the interface, rules in `docs/interface.md` |
 | `demo` | test drive on the website: HopLab as WebAssembly. `node demo/build.mjs`, then `node demo/test.mjs` flies one rocket. `internal/pilot` stands in for ArduPilot there, never use it for results |
 | `firmware/sensor-board` | sensor board, tested in a chip emulator in `firmware/test` |

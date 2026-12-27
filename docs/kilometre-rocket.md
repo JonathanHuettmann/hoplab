@@ -27,7 +27,7 @@ The emergency parachute sits between arms and bay. It opens by itself if an arm 
 |---|---|
 | Size | 1.90 m high, body 98 mm |
 | Lift-off mass | 3.7 kg with a satellite of 330 g |
-| Motor | Cesaroni J453, 38 mm. Four weaker 38 mm motors are in the library, for lower flights |
+| Motor | Cesaroni J453, 38 mm. More 38 mm motors are in the library, most of them for lower flights |
 | Propellers | four 5 inch drives on folding arms, thrust 2.5 times the weight when landing |
 | Battery | 6S, 1480 mAh, 33 Wh |
 | Payload bay | 160 mm high, up to 450 g, one satellite |
@@ -44,6 +44,8 @@ The only part of this rocket you can build today. **Make** has the files to prin
 - **Mass:** 185 g with servo, springs and pins, 149 g of it printed in PETG. ASA saves about 20 g.
 
 **Grams at the top matter.** The first version of this bay weighed 235 g. With it 11 of 60 flights ended under the parachute: the rocket tipped nose down in the fall. The bay became lighter, and the battery moved 6 cm down, to right above the motor. How fast the satellite leaves made no difference, 1.5 or 2.2 m/s.
+
+**Grams in the tail help.** The empty motor keeps the tail down in the fall. We flew 8 times each with 24 motors: with cases above 240 g 95 of 104 flights landed, with light ones (127 to 212 g) 39 of 64, with the lightest 2 of 8. HopLab warns when the centre of gravity of the empty rocket lies above 912 mm.
 
 **Before you trust it,** lessons from a [camera ejector by BPS.space](https://www.youtube.com/watch?v=G61T-5d9jiA) that jammed many times:
 

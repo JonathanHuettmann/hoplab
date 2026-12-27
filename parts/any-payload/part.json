@@ -1,0 +1,14 @@
+{
+  "format": "hoplab-part/0.1",
+  "kind": "payload",
+  "id": "any-payload",
+  "version": "1",
+  "license": "GPL-3.0-or-later",
+  "color": "#8a7f6c",
+  "mass": 50,
+  "height": 40,
+  "category": "experiment",
+  "connection": "none",
+  "name": {"en": "Any payload", "de": "Beliebige Nutzlast"},
+  "about": {"en": "Something of your own that only has to come along. Enter its weight and height.", "de": "Etwas Eigenes, das nur mitfliegen soll. Trage Gewicht und Höhe ein."}
+}

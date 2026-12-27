@@ -8,7 +8,7 @@
     {"wait": ".library"},
     {"click": ".lang"},
     {"expect_visible": "h2 >> text=Nutzlastfach"},
-    {"click": ".library li:nth-child(2) button"},
+    {"click": ".library button >> text=Blinklicht"},
     {"expect_visible": "#mod-name"},
     {"fill": "#mod-name", "text": "Blinklicht unten"},
     {"expect_visible": ".tree >> text=Blinklicht unten"},

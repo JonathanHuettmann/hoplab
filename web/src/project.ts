@@ -22,6 +22,12 @@ export const CAMERAS = 'cam'
 export const withCameras = (p: Project): Placed[] => (p.rocket.camera && !p.rocket.engine ? [...p.payload, { uid: CAMERAS, module: p.rocket.camera }] : p.payload)
 export const CAMERA = 'camera-xiao-sense'
 
+/** The part of a module, as high as the team has measured it. Undefined if the part is not on this computer. */
+export function partOf(parts: HopPart[], m: Placed) {
+  const p = parts.find(x => x.kind === 'payload' && x.id === m.module)
+  return p && m.height ? { ...p, height: m.height } : p
+}
+
 /** Which rocket it is: '' the standard one, HIGH or the id of a throttled engine */
 export const variant = (c: RocketConfig) => c.engine || c.airframe || ''
 export const eventsOf = (c: RocketConfig) => EVENTS.filter(e => variant(c) !== HIGH ? !HIGH_EVENTS.includes(e) && (!c.engine || e !== 'BOOST2') : e !== 'BOOST2')

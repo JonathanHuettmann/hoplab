@@ -77,7 +77,7 @@ Can the rocket steer better if something moves? We compared large fixed fins wit
 | 3 x E30 | 56 m/s | not flown | 29 of 30 |
 | 3 x F44 | 72 m/s | not flown | 22 of 30 |
 
-HopLab therefore allows 55 m/s with flaps instead of 45 m/s. Nearly all others came down under the parachute. Two pairs in a row do better without flaps. We do not know why yet, so HopLab advises against that combination.
+HopLab therefore allows 55 m/s with flaps instead of 46.5 m/s. Nearly all others came down under the parachute. Two pairs in a row do better without flaps. We do not know why yet, so HopLab advises against that combination.
 
 **If one flap jams at full turn**, 20 flights each: with two E20 15 landed and 5 came down under the parachute, with three E31 5 and 15, with three E20 1 and 19. None crashed. The printed forks at the fin tips stop each flap at 10 degrees, so never file them away.
 
