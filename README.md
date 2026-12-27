@@ -100,7 +100,7 @@ A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a
 
 One to three motors that fire together, or **2 + 2**: two pairs, one after the other. The second pair ignites after the first has burnt out, and only if the rocket is upright, not spinning, above 8 m and still climbing. If anything is wrong it stays unlit and the rocket lands with it. HopLab picks the pause between the pairs so that the rocket stays slow enough for its propellers to steer.
 
-How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md). How the igniter gets its current, and what keeps it from getting any: [docs/ignition.md](docs/ignition.md).
+How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md). The first step is a [hover on a tether](docs/hover.md) without a solid motor. You can already practise it in the simulator. How the igniter gets its current, and what keeps it from getting any: [docs/ignition.md](docs/ignition.md).
 
 ## Where this is going
 

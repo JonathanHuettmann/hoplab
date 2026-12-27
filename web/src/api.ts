@@ -28,7 +28,7 @@ export type Setting = {
 export type Info = {
   wiring: Catalog
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
-  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
+  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean; hover?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
@@ -51,6 +51,7 @@ export type MakeSettings = { tube: number; wall: number; gap: number; printTube:
 export type FlightResult = {
   ok: boolean; outcome: string; wind: number; apogee: number; topSpeed: number; touchdown: number; sideways: number; distance: number
   maxTilt: number; time: number; energy: number; error?: string; payload?: string
+  hover?: { time: number; drift: number; taut: number }
   satellite?: { out: boolean; height: number; speed: number; time: number; distance: number; struck: boolean }
 }
 export type State = {
@@ -59,7 +60,7 @@ export type State = {
 }
 export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
-  result: FlightResult | null; error: string; count: number; wind: number; fault: string; flight?: string; recorded?: string
+  result: FlightResult | null; error: string; count: number; wind: number; fault: string; hover?: number; flight?: string; recorded?: string
 }
 /** A ready-made rocket to start from, see rockets/ */
 export type ReadyMade = {

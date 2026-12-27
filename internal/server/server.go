@@ -480,10 +480,20 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 		problem(w, 422, errors.New("the project still has errors"))
 		return
 	}
+	if k := &q.Conditions; k.Hover > 0 {
+		if !sim.CanHover(rep) {
+			problem(w, 422, errors.New("this rocket cannot hover on a tether"))
+			return
+		}
+		f.Case, f.Values = f.Case.Tethered(rep, k.Hover, k.Time), nil
+		k.Hover, k.Time = f.Case.Hover, f.Case.HoverTime
+	}
 	f.Case = conditions(f.Case, q.Conditions)
 	if q.Conditions.Fault != "" {
 		all := sim.AllFaults()
-		i := slices.IndexFunc(all, func(x sim.Fault) bool { return x.ID == q.Conditions.Fault && x.Applies(project.Rocket, rep) })
+		i := slices.IndexFunc(all, func(x sim.Fault) bool {
+			return x.ID == q.Conditions.Fault && x.Applies(project.Rocket, rep) && (q.Conditions.Hover == 0 || x.Hover)
+		})
 		if i < 0 {
 			problem(w, 400, errors.New("unknown fault"))
 			return

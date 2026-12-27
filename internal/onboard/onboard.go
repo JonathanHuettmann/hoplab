@@ -15,6 +15,12 @@ import (
 //go:embed flight.lua
 var flight string
 
+//go:embed hover.lua
+var hover string
+
+//go:embed selftest.lua
+var selftest string
+
 //go:embed hybrid.lua
 var hybrid string
 
@@ -35,12 +41,18 @@ var CopterParams string
 var ParamInfo []byte
 
 // Phases in the order of their HOP_PHASE number.
-var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2", "UNFOLD", "RELEASE", "FLIP"}
+var Phases = []string{"BOOT", "READY", "SPOOL", "BOOST", "COAST", "FALL", "BRAKE", "LAND", "DONE", "HOLD", "EMERGENCY", "BLIND", "GAP", "BOOST2", "UNFOLD", "RELEASE", "FLIP", "HOVER"}
 
 func IsPhase(s string) bool { return slices.Contains(Phases, s) }
 
 // FlightScript returns the flight script with the given HOP_ values as defaults.
-func FlightScript(values map[string]float64) (string, error) { return fill(flight, values) }
+func FlightScript(values map[string]float64) (string, error) { return fill(tested(flight), values) }
+
+// HoverScript is the script for hovering on a tether.
+func HoverScript(values map[string]float64) (string, error) { return fill(tested(hover), values) }
+
+// tested puts the self-test into a script.
+func tested(s string) string { return strings.Replace(s, "-- SELFTEST\n", selftest, 1) }
 
 // HighScript is the script of the kilometre rocket.
 func HighScript(values map[string]float64) (string, error) { return fill(high, values) }

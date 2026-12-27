@@ -51,7 +51,11 @@ type Case struct {
 	Rail       float64    // m, guided length of the launch tower, 0: none
 	Lean       [2]float64 // rad, how far the tower is out of plumb
 	Land       [2]float64 // m north and east, where to land. Beside the tower if there is one
-	WeakPack   bool       // battery voltage and thrust 25 % low
+	WeakPack   bool       // thrust 25 % low, the voltage breaks down under load
+	Skew       float64    // rad, flight controller not mounted straight
+	Hover      float64    // m, only hover at this height on a tether, 0: a real flight
+	HoverTime  float64    // s
+	Cord       float64    // m, length of the tether
 
 	// Only for the experiment with a throttled engine, see hybrid.go
 	Hybrid *Hybrid
@@ -147,6 +151,7 @@ type body struct {
 	legs          legs
 	high          *high
 	burnt         float64 // N s, solid motors
+	taut          float64 // s the tether was tight
 }
 
 func newBody(c Case) *body {
@@ -391,6 +396,23 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 			for i := range M {
 				M[i] -= .05 * b.w[i]
 			}
+		}
+	}
+
+	if c.Cord > 0 { // from the ground to the lower end of the rocket, elastic, pulls only
+		at := vec{0, 0, c.CG - c.Legs.Clearance/1000}
+		end, turn := toWorld(&R, at), toWorld(&R, cross(b.w, at))
+		far := 0.
+		for i := range end {
+			end[i] += b.p[i]
+			turn[i] += b.v[i]
+			far += end[i] * end[i]
+		}
+		if far = math.Sqrt(far); far > c.Cord {
+			b.taut += dt
+			out := (end[0]*turn[0] + end[1]*turn[1] + end[2]*turn[2]) / far
+			pull := math.Max(0, 400*(far-c.Cord)+6*out)
+			add(at, toBody(&R, vec{-pull * end[0] / far, -pull * end[1] / far, -pull * end[2] / far}))
 		}
 	}
 

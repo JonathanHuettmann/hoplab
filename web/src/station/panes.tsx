@@ -17,7 +17,7 @@ import { convert, QUANTITIES, resolve, type Resolved } from './quantities'
 
 export type PaneProps = { pane: Pane; change: (p: Partial<Pane>) => void; height: number; cursor: number | null; setCursor: (t: number | null) => void }
 
-const SPINNING = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND', 'UNFOLD', 'FLIP']
+const SPINNING = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND', 'UNFOLD', 'FLIP', 'HOVER']
 
 /** Big numbers. */
 export function Numbers({ pane }: PaneProps) {

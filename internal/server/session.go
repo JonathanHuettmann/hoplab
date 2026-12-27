@@ -83,6 +83,7 @@ type Status struct {
 	Count    float64          `json:"count"`    // s until launch, 0 without a countdown
 	Wind     float64          `json:"wind"`     // m/s, chosen for a simulated flight
 	Fault    string           `json:"fault"`    // failure being practised
+	Hover    float64          `json:"hover"`    // m, on the tether, 0: a real flight
 	Flight   string           `json:"flight"`   // recording of this connection
 	Recorded string           `json:"recorded"` // why the recording does not go on, empty if it does
 }
@@ -117,7 +118,7 @@ func (s *session) status() Status {
 			recorded = err.Error()
 		}
 	}
-	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault, flight, recorded}
+	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault, s.with.Hover, flight, recorded}
 }
 
 // maxTrack is one hour of samples.
@@ -296,6 +297,8 @@ type Conditions struct {
 	From  *float64 `json:"from"` // degrees, any direction if nil
 	Seed  uint64   `json:"seed"`
 	Fault string   `json:"fault"`
+	Hover float64  `json:"hover"` // m, hover on a tether instead of a flight
+	Time  float64  `json:"time"`  // s to hover
 }
 
 func (s *session) runSim(ctx context.Context) {

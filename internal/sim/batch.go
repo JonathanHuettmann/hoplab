@@ -4,6 +4,7 @@ package sim
 
 import (
 	"context"
+	"math"
 	"runtime"
 	"slices"
 	"sync"
@@ -25,6 +26,7 @@ type Fault struct {
 	Folding bool `json:"folding,omitempty"` // only with folding legs
 	High    bool `json:"high,omitempty"`    // only for the kilometre rocket
 	Release bool `json:"release,omitempty"` // only with a satellite on board
+	Hover   bool `json:"hover,omitempty"`   // can also be practised on the tether
 }
 
 // Applies reports whether the fault can happen to this rocket.
@@ -55,6 +57,9 @@ func (f *Fault) Passed(r Result) bool {
 	if f.ID == "false-speed" && r.Satellite != nil && r.Satellite.Out && r.Satellite.Height < r.Apogee-60 {
 		return false // opened while still fast: a real hatch and its arms would break
 	}
+	if r.Hover != nil && f.ID == "propeller" { // no parachute that low: the motors stop and the tether keeps it close
+		return r.Distance < 2.5 && slices.Contains([]string{"landed", "hard", "tipped"}, r.Outcome)
+	}
 	return slices.Contains(f.Want, r.Outcome)
 }
 
@@ -63,7 +68,7 @@ func faultScript(param, value, after string) map[string]string {
 	return map[string]string{"fault.lua": `local t0
 local function loop()
   local p = SRV_Channels:get_output_pwm(94)
-  if p and p > 1700 and not t0 then t0 = millis():tofloat() end
+  if (p and p > 1700 or param:get("HOP_PHASE") == 17) and not t0 then t0 = millis():tofloat() end
   if t0 and millis():tofloat() - t0 > ` + after + ` then param:set("` + param + `", ` + value + `) return end
   return loop, 50
 end
@@ -77,10 +82,11 @@ var Faults = []Fault{
 	{ID: "second-none", Name: rocket.Text{DE: "Zweites Paar zündet nicht", EN: "Second pair does not ignite"}, Want: []string{"landed"}, Change: func(c *Case) { c.Duds2 = c.Count }, Pairs: true},
 	{ID: "second-dud", Name: rocket.Text{DE: "Vom zweiten Paar zündet nur einer", EN: "Only one of the second pair ignites"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.Duds2 = 1 }, Pairs: true},
 	{ID: "together", Name: rocket.Text{DE: "Beide Paare zünden gleichzeitig", EN: "Both pairs ignite together"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.Together = true }, Pairs: true},
-	{ID: "range-stuck", Name: rocket.Text{DE: "Abstandssensor hängt", EN: "Range sensor stuck"}, Want: []string{"landed"}, Change: func(c *Case) { c.RangeStuck = true }},
-	{ID: "gps-loss", Name: rocket.Text{DE: "GPS fällt nach 5 s aus", EN: "GPS lost after 5 s"}, Want: []string{"landed", "far", "parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "5000")},
-	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }},
-	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }},
+	{ID: "range-stuck", Name: rocket.Text{DE: "Abstandssensor hängt", EN: "Range sensor stuck"}, Want: []string{"landed"}, Change: func(c *Case) { c.RangeStuck = true }, Hover: true},
+	{ID: "gps-loss", Name: rocket.Text{DE: "GPS fällt nach 5 s aus", EN: "GPS lost after 5 s"}, Want: []string{"landed", "far", "parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "5000"), Hover: true},
+	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }, Hover: true},
+	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }, Hover: true},
+	{ID: "skewed", Name: rocket.Text{DE: "Flugregler 8° schief eingebaut", EN: "Flight controller mounted 8° askew"}, Want: []string{"no-start"}, Change: func(c *Case) { c.Skew = 8 * math.Pi / 180 }, Hover: true},
 }
 
 // AllFaults returns the failures of all kinds of rocket.

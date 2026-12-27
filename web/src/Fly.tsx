@@ -8,11 +8,11 @@ import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
 import { nameOf } from './Projects'
 import { sayEvent, sayWhy, worthSaying } from './say'
 import type { RocketScene } from './scene'
-import { Chart, Issues, Mark, Slider } from './ui'
+import { Chart, Choice, Issues, Mark, Slider } from './ui'
 import { View } from './View'
 import { WindPanel } from './Wind'
 
-const LIVE = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND', 'UNFOLD', 'FLIP']
+const LIVE = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND', 'UNFOLD', 'FLIP', 'HOVER']
 
 /** At most 12 samples a second, always the same ones so that lines do not flicker. */
 const thin = (track: Sample[]) => track.filter((p, i) => !i || Math.floor(p.t * 12) !== Math.floor(track[i - 1].t * 12))
@@ -25,7 +25,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
   const boss = people.find(p => p.control), mine = !boss || boss.you, inCharge = boss ? nameOf(boss, L) : ''
   const scene = useRef<RocketScene>(null)
   const live = useLive(l => l.track), [log, setLog] = useState<Sample[] | null>(null), [head, setHead] = useState(0), [error, setError] = useState('')
-  const [cond, setCond] = useState<{ wind: number; fault: string; from?: number }>({ wind: 3, fault: '' }), [busy, setBusy] = useState(false)
+  const [cond, setCond] = useState<{ wind: number; fault: string; from?: number; hover: number; time: number }>({ wind: 3, fault: '', hover: 0, time: 20 }), [busy, setBusy] = useState(false)
   const [replay, setReplay] = useState<number | null>(null), [playing, setPlaying] = useState(false), [cursor, setCursor] = useState<number | null>(null)
   const mods = useMemo(() => project.payload.map(p => info.parts.find(m => m.id === p.module)).filter(m => !!m), [project.payload, info])
   const stage = status?.stage, s = status?.state, real = status?.kind === 'real'
@@ -91,11 +91,14 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
   useEffect(() => { if (playing && replay !== null && replay >= end) setPlaying(false) }, [playing, replay, end])
 
   const count = status && stage === 'ready' && status.count > 0 ? Math.ceil(status.count) : null
-  const prepare = async () => { setBusy(true); await run(async () => { await send(); await post('sim/start', { conditions: { ...cond, seed: 1 + Math.floor(Math.random() * 9999) } }) }); setBusy(false) }
+  const prepare = async () => { setBusy(true); await run(async () => { await send(); await post('sim/start', { conditions: { ...cond, hover, seed: 1 + Math.floor(Math.random() * 9999) } }) }); setBusy(false) }
   const say = (e: FlightEvent) => sayEvent(e, project, info, kind, L), why = (e: FlightEvent) => sayWhy(e, project.rocket, L)
   const fault = status?.fault && L(info.faults.find(f => f.id === status.fault)?.name ?? { de: status.fault, en: status.fault })
   const marks = events.filter(e => e.kind === 'phase' && e.text !== 'READY').map(e => ({ t: e.time, label: name(e.text) }))
   const shown = replay !== null || moving ? sampleAt(track, until) : null
+  const tied = !variant(project.rocket), hover = tied ? cond.hover : 0, hovering = !real && !!status?.hover
+  // What the self-test complains about, the latest word on each point
+  const checks = [...new Map(events.filter(e => /^check(ed)? /.test(e.text)).map(e => [e.text.split(' ')[1], e])).values()].filter(e => e.text.startsWith('check '))
   const v = shown ?? (s && status ? { ...s, t: status.t } : null), over = stage === 'finished' || stage === 'failed', res = status?.result
   const list = events.filter(e => worthSaying(e, !!engine))
   const payload = status?.flight && !real && project.wiring.nodes.length > 0 && <a className="button" id="follow-payload" href={'#wire/' + status.flight}>{over ? L('Was die Nutzlast getan hat', 'What the payload did') : L('Nutzlast live verfolgen', 'Follow the payload live')}</a>
@@ -112,9 +115,13 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
 
     <section className="control">
       {!status && <><h1>{L('Startplatz', 'Launch site')}</h1>
+        {tied && <Choice label={L('Was soll sie tun?', 'What should it do?')} value={hover > 0 ? 'hover' : 'flight'} options={[{ value: 'flight', label: L('Fliegen', 'Fly') }, { value: 'hover', label: L('An der Leine schweben', 'Hover on a tether') }]} onChange={k => setCond({ ...cond, hover: k === 'hover' ? 1 : 0, fault: '' })} />}
+        {hover > 0 && <><p className="quiet">{L('Ohne Feststoffmotor. Eine Leine am Boden hält die Rakete fest, falls etwas schiefgeht.', 'Without solid motors. A tether on the ground holds the rocket if something goes wrong.')}</p>
+          <Slider id="hover" label={L('Höhe', 'Height')} min={0.5} max={3} step={0.5} value={cond.hover} show={`${N(cond.hover, 1)} m`} onChange={hover => setCond({ ...cond, hover })} />
+          <Slider id="hovertime" label={L('Dauer', 'Duration')} min={5} max={60} step={5} value={cond.time} show={`${N(cond.time)} s`} onChange={time => setCond({ ...cond, time })} /></>}
         <Slider id="flywind" label={L('Wind, simuliert', 'Wind, simulated')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
         <label className="field">{L('Panne simulieren', 'Simulate a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
-          {faultsOf(info, project.rocket, !!plan?.report.high?.satellite, folds).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
+          {faultsOf(info, project.rocket, !!plan?.report.high?.satellite, folds, hover > 0).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Auf den Startplatz stellen', 'Put on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />
@@ -125,9 +132,10 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
           <li><Mark kind={checked ? 'good' : 'warn'} />{checked ? L('Testflüge bestanden', 'Test flights passed') : L('Testflüge fehlen für diesen Stand', 'No test flights for this version')}</li>
           <li><Mark kind={s?.connected ? 'good' : 'busy'} />{L('Verbindung zum Flugregler', 'Link to the flight controller')}</li>
           <li><Mark kind={(s?.sats ?? 0) > 5 ? 'good' : 'busy'} />{L('GPS', 'GPS')}{s?.sats ? `: ${s.sats} ${L('Satelliten', 'satellites')}` : ''}</li>
-          <li><Mark kind={stage === 'ready' ? 'good' : 'busy'} />{L('Selbsttest des Flugreglers', 'Flight controller self-test')}</li></ul>
+          <li><Mark kind={stage === 'ready' ? 'good' : 'busy'} />{L('Selbsttest der Rakete', 'Self-test of the rocket')}</li></ul>
+        {stage !== 'ready' && checks.map(e => <p key={e.text} className="problem">{say(e)}</p>)}
         {fault && <p className="quiet">{L('Simulierte Panne: ', 'Simulated failure: ')}{fault}</p>}
-        {count === null ? mine && <button className="big go" disabled={stage !== 'ready'} onClick={() => run(() => post('session/count'))}>{L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => run(() => post('session/hold'))}>{L('Countdown anhalten', 'Hold countdown')}</button>}
+        {count === null ? mine && <button className="big go" disabled={stage !== 'ready'} onClick={() => run(() => post('session/count'))}>{hovering ? L('Schweben', 'Hover') : L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => run(() => post('session/hold'))}>{L('Countdown anhalten', 'Hold countdown')}</button>}
         {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</>}
 
       {stage === 'flying' && s && <><h1>{name(s.phase)}</h1><button className="big stop" onClick={() => run(() => post('session/abort'))}>{L('Abbrechen und landen', 'Abort and land')}</button>{payload}</>}
@@ -144,6 +152,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
 
       {over && <><h1 className="result"><Mark kind={res?.ok ? 'good' : stage === 'failed' || !['parachute', 'no-ignition'].includes(res?.outcome ?? '') ? 'bad' : 'warn'} />{L(OUTCOMES[res?.outcome ?? 'error'] ?? 'Ende')}</h1>
         {status?.error && <p className="problem">{status.error}</p>}
+        {res?.hover && <dl className="facts"><div><dt>{L('In der Höhe gehalten', 'Held at the height')}</dt><dd>{N(res.hover.time)} s</dd></div><div><dt>{L('Größte Abweichung zur Seite', 'Largest drift to the side')}</dt><dd>{N(res.hover.drift * 100)} cm</dd></div><div><dt>{L('Leine gespannt', 'Tether tight')}</dt><dd>{res.hover.taut > 0 ? `${N(res.hover.taut, 1)} s` : L('nie', 'never')}</dd></div></dl>}
         {res && stage !== 'failed' && <dl className="facts"><div><dt>{L('Gipfelhöhe', 'Apogee')}</dt><dd>{N(res.apogee, 1)} m</dd></div><div><dt>{L('Höchstgeschwindigkeit', 'Top speed')}</dt><dd>{N(res.topSpeed, 1)} m/s</dd></div>
           {res.touchdown > 0 && <><div><dt>{L('Aufsetzen', 'Touchdown')}</dt><dd>{N(res.touchdown, 2)} m/s</dd></div><div><dt>{L('Abstand zum Landepunkt', 'Distance to landing point')}</dt><dd>{res.distance < 10 ? N(res.distance * 100) + ' cm' : N(res.distance) + ' m'}</dd></div></>}
           {res.satellite?.out && <div><dt>{L('Satellit', 'Satellite')}</dt><dd>{L(`${N(res.satellite.distance)} m entfernt, ${N(res.satellite.speed, 1)} m/s`, `${N(res.satellite.distance)} m away, ${N(res.satellite.speed, 1)} m/s`)}</dd></div>}</dl>}

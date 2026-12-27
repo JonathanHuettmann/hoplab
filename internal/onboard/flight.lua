@@ -7,7 +7,7 @@ local G = 9.81
 local CMD_LONG, CMD_USER1, KEY = 76, 31010, 4711
 
 -- Values below are replaced by HopLab from the project before upload.
-assert(param:add_table(72, "HOP_", 10))
+assert(param:add_table(72, "HOP_", 11))
 assert(param:add_param(72, 1, "ASSIST", 1.3))   -- propeller thrust while climbing, multiple of the weight
 assert(param:add_param(72, 2, "BRAKE", 6))      -- planned braking, m/s2
 assert(param:add_param(72, 3, "MARGIN", 3))     -- height at which braking is finished, m
@@ -18,6 +18,7 @@ assert(param:add_param(72, 7, "PHASE", 0))      -- read by the payload script
 assert(param:add_param(72, 8, "STAGES", 1))     -- 2: a second pair of solid motors fires after the first
 assert(param:add_param(72, 9, "GAP", 0.3))      -- pause between the two pairs, s
 assert(param:add_param(72, 10, "FAST", 1000))   -- climb speed from which large fins lead and the propellers only damp, m/s
+assert(param:add_param(72, 11, "CELLS", 0))     -- battery cells in series, 0: the self-test does not check the voltage
 local ASSIST, BRAKE, MARGIN, LEAN = Parameter("HOP_ASSIST"), Parameter("HOP_BRAKE"), Parameter("HOP_MARGIN"), Parameter("HOP_LEAN")
 local WEIGHT, AUTO, PHASE, STAGES, GAP = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE"), Parameter("HOP_STAGES"), Parameter("HOP_GAP")
 local FAST = Parameter("HOP_FAST")
@@ -41,6 +42,8 @@ local function enter(p)
     if f then f:write(p .. "\n"); f:close() end
   end
 end
+
+-- SELFTEST
 
 -- Thrust as a multiple of the weight. ArduPilot adds the minimum motor speed (MOT_SPIN_MIN 0.15, MOT_SPIN_MAX 0.95); undo that here.
 local function throttle(x)
@@ -129,16 +132,19 @@ local function step()
   local pos, v = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED()
 
   if phase == "BOOT" then
+    local bad = selftest()
     -- Check in the mode we fly in: it needs a valid position
     if t > 1 then
       t0 = now()
       if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) return end
-      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks()) and calm + 1 or 0
+      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks() and bad and #bad == 0) and calm + 1 or 0
       if calm >= 2 then calm = 0; enter("READY") end
     end
     return
   elseif phase == "READY" then
+    local bad = selftest()
     if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
+    if bad and #bad > 0 then return end   -- the self-test has said what is wrong
     if not IS_SIM then gcs:send_text(2, "HOP launch is disabled on hardware"); return end
     if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
     if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); ignited = false; abort = false; enter("SPOOL")

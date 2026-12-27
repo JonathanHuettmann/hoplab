@@ -34,14 +34,14 @@ Fly the first pair alone, many times, before you connect the second.
 | Step | Goal | Solid motor |
 |---|---|---|
 | 1. [Thrust stand](thrust-stand.md) | measure propeller thrust, compare with the simulation | none |
-| 2. Hover on a tether | the control works | none |
+| 2. [Hover on a tether](hover.md) | the control works | none |
 | 3. Free hover, then drop from height | the landing works, 20 times in a row | none |
 | 4. Parachute | opens reliably, tested on the ground and in the air | none |
 | 5. Motor on the ground | rocket tied down, igniter and launch box work | one |
 | 6. First flight | one motor, calm wind | one |
 | 7. More motors | pair, later two pairs | two, four |
 
-Still missing in the software: the self-test on real hardware, support for the launch box, and the release in the flight program. The [igniter circuit](ignition.md) with launch box and safety plugs is drawn, but nobody has built it.
+Still missing in the software: sending the programs to a real rocket, the [self-test](hover.md#self-test) proven on real hardware, support for the launch box, and the release in the flight program. The [igniter circuit](ignition.md) with launch box and safety plugs is drawn, but nobody has built it.
 
 ## Rules
 

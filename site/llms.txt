@@ -46,6 +46,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - [Cameras](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/cameras.md) and [antenna](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/antenna.md)
 - [Blueprints](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint.md) and their [reference](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/blueprint-reference.md): program the payload, made for people and agents
 - [Ground station](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/ground-station.md) and [thrust stand](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/thrust-stand.md)
+- [Hover on a tether](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/hover.md): the first step with a real rocket, and the self-test
 - [Flight dynamics](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/flight-dynamics.md): why fast rockets tip over, large fins, never trusting one sensor
 - [Satellites](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/satellites.md): what fits into the bay
 - [Measure](https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/docs/measure.md): sensor lab and file format

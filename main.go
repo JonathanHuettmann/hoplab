@@ -161,6 +161,7 @@ func simulate(ctx context.Context, args []string) int {
 	tall := fs.Bool("tall-bay", false, "taller payload bay for a can satellite, up to 350 g")
 	assist := fs.Float64("assist", 1.3, "propeller thrust while climbing, multiple of the weight")
 	engine := fs.String("engine", "", "experiment: hybrid-80n flies on the throttled engine, without solid motors and propellers")
+	hover := fs.Float64("hover", 0, "only hover on a tether at this height in m, for 20 s and without solid motors")
 	high := fs.Bool("high", false, "the kilometre rocket: large motor, lets a satellite of -payload grams out at the top")
 	hop := fs.Float64("hop", rocket.StandardHop, "height of the hop in m, only with -engine")
 	speed := fs.Float64("speed", rocket.StandardSpeed, "climb and descent speed in m/s, only with -engine")
@@ -212,6 +213,13 @@ func simulate(ctx context.Context, args []string) int {
 		}
 	}
 	base := sim.NewCase(cfg, rep)
+	if *hover > 0 {
+		if !sim.CanHover(rep) {
+			fmt.Fprintln(os.Stderr, "hoplab: only the standard rocket can hover on a tether")
+			return 1
+		}
+		base = base.Tethered(rep, *hover, 20)
+	}
 	cases := []*sim.Fault{nil}
 	if *only != "" {
 		*faults = true
@@ -220,7 +228,7 @@ func simulate(ctx context.Context, args []string) int {
 		cases = nil
 		all := sim.AllFaults()
 		for i := range all {
-			if all[i].Applies(cfg, rep) && (*only == "" || *only == all[i].ID) {
+			if all[i].Applies(cfg, rep) && (*hover == 0 || all[i].Hover) && (*only == "" || *only == all[i].ID) {
 				cases = append(cases, &all[i])
 			}
 		}
@@ -294,6 +302,19 @@ func simulate(ctx context.Context, args []string) int {
 		stat("tilt", func(r sim.Result) float64 { return r.MaxTilt })
 		stat("time", func(r sim.Result) float64 { return r.Time })
 		stat("energy", func(r sim.Result) float64 { return r.Energy })
+		if *hover > 0 {
+			of := func(g func(sim.Hover) float64) func(sim.Result) float64 {
+				return func(r sim.Result) float64 {
+					if r.Hover == nil {
+						return 0
+					}
+					return g(*r.Hover)
+				}
+			}
+			stat("at height", of(func(h sim.Hover) float64 { return h.Time }))
+			stat("drift", of(func(h sim.Hover) float64 { return h.Drift }))
+			stat("cord tight", of(func(h sim.Hover) float64 { return h.Taut }))
+		}
 		if h := rep.High; h != nil && h.Satellite > 0 {
 			of := func(g func(sim.Satellite) float64) func(sim.Result) float64 {
 				return func(r sim.Result) float64 {

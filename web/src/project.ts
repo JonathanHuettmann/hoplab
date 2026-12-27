@@ -44,7 +44,7 @@ export const towerOf = (c: RocketConfig) => {
 }
 
 /** Failures that make sense for a rocket. Matches Fault.Fits in internal/sim. */
-export const faultsOf = (info: Info, c: RocketConfig, satellite: boolean, folds: boolean) => { const high = variant(c) === HIGH; return info.faults.filter(f => (high ? f.high ? !f.release || satellite : !f.engine && ['no-ignition', 'late-ignition', 'range-stuck', 'weak-battery'].includes(f.id) : !f.high && !!f.engine === !!c.engine) && (!f.folding || folds) && c.count >= (f.motors ?? 0) && (!f.pairs || c.stages === 2)) }
+export const faultsOf = (info: Info, c: RocketConfig, satellite: boolean, folds: boolean, hover = false) => { const high = variant(c) === HIGH; return info.faults.filter(f => (!hover || f.hover) && (high ? f.high ? !f.release || satellite : !f.engine && ['no-ignition', 'late-ignition', 'range-stuck', 'weak-battery'].includes(f.id) : !f.high && !!f.engine === !!c.engine) && (!f.folding || folds) && c.count >= (f.motors ?? 0) && (!f.pairs || c.stages === 2)) }
 
 /** Name of a module, numbered if several have the same. Matches wiring.Compile. */
 export function moduleName(payload: Placed[], i: number, part: HopPart, L: (t: Text) => string) {

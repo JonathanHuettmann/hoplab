@@ -130,8 +130,16 @@ type Result struct {
 	Steps     string   `json:"-"`                 // trace.txt, what the payload program did
 	Curve     string   `json:"-"`                 // curve.txt, the flight as the payload program saw it
 
+	Hover     *Hover        `json:"hover,omitempty"`     // only on the tether
 	Engine    *EngineResult `json:"engine,omitempty"`    // only with a throttled engine
 	Satellite *Satellite    `json:"satellite,omitempty"` // only if the rocket carries one it can let out
+}
+
+// Hover is what a hover on the tether adds to a result.
+type Hover struct {
+	Time  float64 `json:"time"`  // s within 25 cm of the height
+	Drift float64 `json:"drift"` // m, the most
+	Taut  float64 `json:"taut"`  // s the tether was tight
 }
 
 // Flight is one run of the simulator.
@@ -239,7 +247,11 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		delete(values, "STAGES")
 		delete(values, "GAP")
 		flight, err = onboard.HybridScript(h.values(c, values), h.Curve)
+	} else if c.Hover > 0 {
+		values = map[string]float64{"WEIGHT": share, "HEIGHT": c.Hover, "TIME": c.HoverTime, "SLACK": c.Cord - c.Hover, "CELLS": float64(c.Cells), "AUTO": values["AUTO"]}
+		flight, err = onboard.HoverScript(values)
 	} else {
+		values["CELLS"] = float64(c.Cells)
 		flight, err = onboard.FlightScript(values)
 	}
 	if err != nil {
@@ -337,7 +349,7 @@ func (f *Flight) Folder() string {
 func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{}, res *Result) {
 	b := newBody(f.Case)
 	buf := make([]byte, 512)
-	still, touched, hit := 0., false, 0.
+	still, touched, hit, spun := 0., false, 0., false
 	var pace time.Time
 	var paceT float64
 	limit := 70. // s
@@ -400,12 +412,23 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 			}
 		}
 
+		if f.Case.Hover > 0 && b.fired < 0 && b.height() > .05 { // no ignition: the time counts from lift-off
+			b.fired, res.Hover = b.t, &Hover{}
+		}
 		if b.fired < 0 {
-			if f.Auto && b.t > 90 {
+			if spun = spun || b.engine == nil && b.high == nil && b.u[2] > .3; spun && b.quiet(&pwm) { // stopped again before it left the ground
+				still += dt
+			} else {
+				still = 0
+			}
+			if f.Auto && b.t > 90 || still > 1.5 {
 				res.Outcome = "no-start"
 				return
 			}
 			continue
+		}
+		if spun { // the time before does not count
+			still, spun = 0, false
 		}
 		t := b.t - b.fired
 		tilt := b.tilt()
@@ -418,7 +441,14 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 		if !b.contact {
 			res.MaxTilt = math.Max(res.MaxTilt, tilt)
 		}
-		if !touched && b.contact && !was && t > 1.5 && res.Apogee > 1 {
+		if h := res.Hover; h != nil && !touched {
+			h.Taut = b.taut
+			h.Drift = math.Max(h.Drift, math.Hypot(b.p[0], b.p[1]))
+			if math.Abs(b.height()-f.Case.Hover) < .25 {
+				h.Time += dt
+			}
+		}
+		if !touched && b.contact && !was && t > 1.5 && (res.Apogee > 1 || res.Hover != nil && res.Apogee > .2) {
 			touched, hit = true, math.Max(0, before[2])
 			res.Touchdown, res.Sideways, res.Distance, res.Time = hit, math.Hypot(before[0], before[1]), math.Hypot(b.p[0]-b.c.Land[0], b.p[1]-b.c.Land[1]), t
 			res.Energy = b.wattSec / 3600
@@ -469,15 +499,20 @@ func (b *body) message() []byte {
 		rng = .1
 	}
 	volts := 3.9*float64(b.c.Cells) - .015*b.amps
-	if b.c.WeakPack {
-		volts *= .85
+	if b.c.WeakPack { // looks fine as long as nobody draws current
+		volts -= .15 * 3.9 * float64(b.c.Cells) * math.Min(1, b.amps/10)
 	}
 	acc := b.acc
 	if t := b.t - b.fired; b.c.High != nil && b.c.High.FalseSpeed && b.fired >= 0 && t > 4 && t < 6 {
 		acc[2] += 80
 	}
+	w := b.w
+	if s, k := math.Sincos(b.c.Skew); b.c.Skew != 0 {
+		acc[1], acc[2] = k*acc[1]+s*acc[2], k*acc[2]-s*acc[1]
+		w[1], w[2] = k*w[1]+s*w[2], k*w[2]-s*w[1]
+	}
 	m := map[string]any{
-		"timestamp": b.t, "imu": map[string]any{"gyro": b.w, "accel_body": acc}, "position": vec{b.p[0], b.p[1], b.p[2] + b.c.CG}, "velocity": b.v, "quaternion": b.q,
+		"timestamp": b.t, "imu": map[string]any{"gyro": w, "accel_body": acc}, "position": vec{b.p[0], b.p[1], b.p[2] + b.c.CG}, "velocity": b.v, "quaternion": b.q,
 		// "attitude" is only needed because ArduPilot 4.7.3 otherwise ignores the range sensor (shifted index in SIM_JSON.cpp)
 		"attitude": vec{math.Atan2(R[2][1], R[2][2]), -math.Asin(math.Max(-1, math.Min(1, R[2][0]))), math.Atan2(R[1][0], R[0][0])},
 		"rng_1":    rng, "battery": map[string]any{"voltage": volts, "current": b.amps},
