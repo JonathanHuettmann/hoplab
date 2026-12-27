@@ -3,6 +3,9 @@
 {
   // Every visit starts fresh. Only the language stays.
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('hoplab') && k !== 'hoplab-lang') localStorage.removeItem(k) } catch { /* private mode */ }
+  // Opened with ?rocket=high-flyer: start with this ready-made rocket. The interface reads its project right after this script, so it cannot wait.
+  const wish = new URLSearchParams(location.search).get('rocket')
+  if (/^[a-z0-9-]+$/.test(wish ?? '')) try { const x = new XMLHttpRequest(); x.open('GET', `rockets/${wish}.json`, false); x.send(); if (x.status === 200) localStorage.setItem('hoplab-project', JSON.stringify(JSON.parse(x.responseText))) } catch { /* then the usual one */ }
   const worker = new Worker('worker.js'), open = new Map(), tell = m => { if (parent !== window) parent.postMessage({ demo: m }, location.origin) }
   let count = 0
   worker.onmessage = ({ data: m }) => m.id ? open.get(m.id)?.(m) : tell(m)

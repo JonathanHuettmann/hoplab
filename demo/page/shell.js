@@ -10,6 +10,7 @@ const TOUR = [
 ]
 const done = new Set()
 let now = 'build', first = ''
+const wish = new URLSearchParams(location.search).get('rocket')
 const list = TOUR.map((t, i) => {
   const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), s = document.createElement('span')
   b.type = 'button'; n.textContent = i + 1; s.textContent = t.name; b.append(n, s); b.title = t.name; b.setAttribute('aria-label', t.name); li.append(b); $('tour').append(li)
@@ -41,6 +42,6 @@ addEventListener('message', e => {
     if (m.path === 'check/start') tick('check')
   }
 })
-const begin = () => { done.clear(); first = ''; now = 'build'; bar.value = 0; say.className = ''; say.textContent = 'Loading, about 5 MB'; wait.classList.remove('gone'); show(); app.src = 'app/' }
+const begin = () => { done.clear(); first = ''; now = 'build'; bar.value = 0; say.className = ''; say.textContent = 'Loading, about 5 MB'; wait.classList.remove('gone'); show(); app.src = 'app/' + (wish ? '?rocket=' + encodeURIComponent(wish) : '') }
 $('again').addEventListener('click', begin)
 begin()

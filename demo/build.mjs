@@ -13,6 +13,7 @@ cpSync(join(root, 'demo/page'), out, { recursive: true })
 run('npx', ['vite', 'build', '--base', './', '--outDir', app, '--emptyOutDir'], {}, join(root, 'web'))
 const version = run('git', ['describe', '--tags', '--always'])
 run('go', ['build', '-trimpath', '-ldflags', `-s -w -X main.version=${version.replace(/^v/, '')}`, '-o', join(app, 'hoplab.wasm'), './demo'], { GOOS: 'js', GOARCH: 'wasm' })
+mkdirSync(join(app, 'rockets')); for (const f of readdirSync(join(root, 'rockets'))) if (f.endsWith('.json')) { const r = JSON.parse(readFileSync(join(root, 'rockets', f), 'utf8')); writeFileSync(join(app, 'rockets', f), JSON.stringify({ ...r.project, name: r.name.en })) }
 for (const f of ['files.js', 'start.js']) cpSync(join(root, 'demo', f), join(app, f))
 cpSync(join(run('go', ['env', 'GOROOT']), 'lib/wasm/wasm_exec.js'), join(app, 'wasm_exec.js'))
 writeFileSync(join(app, 'worker.js'), readFileSync(join(root, 'demo/worker.js'), 'utf8').replace('SIZE', statSync(join(app, 'hoplab.wasm')).size))
