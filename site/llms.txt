@@ -28,7 +28,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh`
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex`
-- Then run `hoplab`, it opens http://localhost:8711. For your user only, no administrator rights. On Windows without the flight simulator
+- Then run `hoplab`, it opens http://localhost:8711. For your user only, no administrator rights. The flight simulator is included or downloaded, except for macOS on Intel and Windows on ARM
 
 ## Command line, good for agents
 
