@@ -19,6 +19,7 @@ assert(param:add_param(72, 10, "ISP", 175))    -- s, to estimate how the mass dr
 assert(param:add_param(72, 11, "LEAST", 0.2))  -- smallest valve position while the engine runs
 assert(param:add_param(72, 12, "BRAKE", 2.5))  -- planned braking, m/s2
 assert(param:add_param(72, 13, "LEGS", 0))     -- 1: legs that open at the top
+assert(param:add_param(72, 14, "CELLS", 0))    -- battery cells in series, 0: the self-test does not check the voltage
 local function P(n) return Parameter("HOP_" .. n) end
 local PHASE, HOP, RISE, SINK, ISP, LEAST, BRAKE = P("PHASE"), P("HOP"), P("RISE"), P("SINK"), P("ISP"), P("LEAST"), P("BRAKE")
 local MASS, AUTO, LEGS = P("MASS"), P("AUTO"), P("LEGS")
@@ -99,6 +100,16 @@ local function push(want, pos, v, dt)
   steer(roll, pitch, engine)
 end
 
+-- SELFTEST
+-- HEIGHT
+
+-- On the ground no switch may report an open leg
+local function folded(wrong)
+  if LEGS:get() == 0 then return end
+  local n = rangefinder:has_data_orient(24) and rangefinder:distance_orient(24) - 1 or -1
+  if math.abs(n) > 0.4 then wrong("switch", n) end
+end
+
 local before = 0
 local function step()
   local t, dt = now() - t0, clamp(now() - before, 0.002, 0.05)
@@ -106,17 +117,20 @@ local function step()
   local pos, v, cmd = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED(), command()
   if phase == "BOOT" then
     valve(0)
+    local bad = selftest(folded)
     if t > 1 then
       t0 = now()
       if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) return end
-      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks()) and calm + 1 or 0
+      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks() and bad and #bad == 0) and calm + 1 or 0
       if calm >= 2 then calm = 0; enter("READY") end
     end
     return
   elseif phase == "READY" then
+    local bad = selftest(folded)
     if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
+    if bad and #bad > 0 then return end                       -- the self-test has said what is wrong
     if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
-    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); mass = MASS:get(); wx, wy = 0, 0; abort = false; enter("SPOOL")
+    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); mass = MASS:get(); wx, wy = 0, 0; abort = false; height_reset(); enter("SPOOL")
     elseif AUTO:get() == 0 then gcs:send_text(3, "HOP not ready to arm") end
     return
   elseif phase == "DONE" then valve(0) return
@@ -132,7 +146,7 @@ local function step()
 
   -- Without working roll jets the rocket turns slowly. Let it turn, and keep leaning in the right direction.
   local turned = (math.deg(ahrs:get_yaw_rad()) - yaw0 + 540) % 360 - 180
-  if math.abs(turned) > 10 then yaw0 = yaw0 + turned end
+  if math.abs(turned) > 10 then yaw0 = (yaw0 + turned + 540) % 360 - 180 end     -- ArduPilot refuses angles outside of a full circle
   local tilt = math.deg(math.acos(clamp(math.cos(ahrs:get_roll_rad()) * math.cos(ahrs:get_pitch_rad()), -1, 1)))
   tilted = (tilt > 45 or math.abs(ahrs:get_gyro():z()) > 5) and tilted + 1 or 0
   if tilted > 8 then emergency("tilt or spin") return end
@@ -141,8 +155,10 @@ local function step()
     if calm > 30 then if phase == "SPOOL" or phase == "HOLD" then valve(0); arming:disarm() else emergency("position lost") end end
     return
   end
-  local h, sink = -pos:z(), v:z()
-  if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and h < 12 then h = rangefinder:distance_orient(25) - 0.1 end
+  local sink = v:z()
+  local h, seen = best_height(-pos:z(), sink, math.cos(math.rad(tilt)), 3)
+  if hs.wrong and phase == "COAST" then h = hs.now end                  -- climbing: too low a height would send it too high
+  local blind = hs.wrong and not seen and h < 2                         -- further down than thought, no ground in sight
 
   if phase == "SPOOL" then
     if abort then arming:disarm() return end
@@ -187,12 +203,13 @@ local function step()
     if away > 1.5 and h < 4 and h > 1.5 and t < 30 then goal = 0 end    -- first back over the launch point
     -- Drifting sideways just above the ground: wait up to 4 s until a gust is over
     if h > 1 and h < 1.8 and waited < 4 and math.sqrt(v:x() ^ 2 + v:y() ^ 2) > 0.45 then goal = 0; waited = waited + dt end
+    if blind then goal = hs.now > 9 and 3 or 1.5 end                    -- go on sinking, never climb
     vref = clamp(goal, vref - 6 * dt, vref + 2.5 * dt)
     local ff = (goal < SINK:get() and rest > 0 and vref >= goal - 0.1 and goal > 0) and b or 0
     if goal > vref + 0.1 then ff = -2 end
     push(ff * 0.9 + 1.4 * (sink - vref), pos, v, dt)
     if phase == "FALL" and rest > 0 and t > 1 and goal < SINK:get() then enter("BRAKE") end
-    if h < 1.5 and phase ~= "LAND" then enter("LAND") end
+    if h < 1.5 and phase ~= "LAND" and not blind then enter("LAND") end
     -- The engine cannot hold the rocket any more
     sunk = (math.abs(sink - vref) > 4) and sunk + 1 or 0
     if sunk > 15 and h > 6 then emergency(sink > vref and "falling" or "too much thrust") return end   -- lower down the parachute is too late: keep braking

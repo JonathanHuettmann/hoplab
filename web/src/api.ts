@@ -28,7 +28,7 @@ export type Setting = {
 export type Info = {
   wiring: Catalog
   version: string; lan: boolean; system: string; simulator: boolean; parts: HopPart[]; partProblems: string[]; partDir: string; partFormat: string
-  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean; hover?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
+  faults: { id: string; name: Text; motors?: number; pairs?: boolean; engine?: boolean; folding?: boolean; high?: boolean; release?: boolean; hover?: boolean; any?: boolean }[]; bay: { height: number; mass: number }; highBay: { height: number; mass: number }; tallBay: { height: number; mass: number }
 }
 export type Channel = { name: string; signal: string; label: Text; unit: string }
 export type Program = { lua: string; issues: Issue[]; channels: Channel[] }
@@ -60,8 +60,10 @@ export type State = {
 }
 export type Status = {
   kind: 'sim' | 'real'; stage: 'starting' | 'ready' | 'flying' | 'finished' | 'failed'; state: State; t: number; channels: Channel[]
-  result: FlightResult | null; error: string; count: number; wind: number; fault: string; hover?: number; flight?: string; recorded?: string
+  result: FlightResult | null; error: string; count: number; wind: number; fault: string; hover?: number; flight?: string; recorded?: string; ticks?: Record<string, { by: string; at: string }>
 }
+/** One point of the checklist on the launch site, see internal/server/checklist.go */
+export type Point = { id: string; part: 'site' | 'rocket' | 'last' | 'after'; name: Text; why: Text }
 /** A ready-made rocket to start from, see rockets/ */
 export type ReadyMade = {
   id: string; name: Text; about: Text; purpose: string[]; project: Project; apogee: number; mass: number; motor: string; issues: number

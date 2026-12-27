@@ -54,7 +54,7 @@ func TestHighCase(t *testing.T) {
 			f.Change(&v)
 		}
 	}
-	if n != 10 {
+	if n != 14 {
 		t.Errorf("%d failures", n)
 	}
 }

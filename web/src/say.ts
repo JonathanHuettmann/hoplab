@@ -27,6 +27,8 @@ export function sayEvent(e: FlightEvent, project: Project, info: Info, kind: str
     'landing: too high': { de: 'Landet: zu hoch', en: 'Landing: too high' }, 'landing: drift': { de: 'Landet: zu weit abgetrieben', en: 'Landing: drifted too far' }, 'position lost': { de: 'Position verloren', en: 'Position lost' },
   }
   if (ends[e.text]) return L(ends[e.text])
+  const two = e.text.match(/^height (-?\d+) or (-?\d+) m\?$/)
+  if (two) return L(`Höhe unsicher: Barometer ${two[1]} m, GPS ${two[2]} m. Die Rakete nimmt die niedrigere.`, `Height unsure: barometer ${two[1]} m, GPS ${two[2]} m. The rocket uses the lower one.`)
   if (e.text === 'emergency: tilt') return L('Notfall: Rakete kippt', 'Emergency: rocket tipping over')
   if (e.text === 'satellite out') return L('Satellit ist draußen', 'Satellite is out')
   if (e.text === 'emergency: an arm stays shut') return L('Notfall: Ein Ausleger klappt nicht aus', 'Emergency: an arm stays shut')
@@ -51,6 +53,7 @@ function sayCheck(what: string, v: number, L: (de: string, en?: string) => strin
     case 'range': return v < 0 ? L('Selbsttest: Der Abstandssensor antwortet nicht.', 'Self-test: the range sensor does not answer.') : L(`Selbsttest: Der Abstandssensor misst am Boden ${d} m.`, `Self-test: the range sensor measures ${n} m on the ground.`)
     case 'speed': return L(`Selbsttest: Im Stand werden ${d} m/s gemeldet.`, `Self-test: ${n} m/s reported while standing still.`)
     case 'gps': return L(`Selbsttest: Nur ${v.toFixed(0)} GPS-Satelliten, mindestens 6 sind nötig.`, `Self-test: only ${v.toFixed(0)} GPS satellites, at least 6 are needed.`)
+    case 'switch': return v < 0 ? L('Selbsttest: Die Schalter an Auslegern und Beinen antworten nicht.', 'Self-test: the switches on arms and legs do not answer.') : L('Selbsttest: Ein Schalter meldet einen Ausleger oder ein Bein als offen. Alles einklappen oder den Schalter prüfen.', 'Self-test: a switch reports an open arm or leg. Fold everything or check the switch.')
     case 'battery': return L(`Selbsttest: Akku mit ${d} V je Zelle zu leer. Erst laden.`, `Self-test: battery too empty at ${n} V per cell. Charge it first.`)
   }
   return what

@@ -2,7 +2,11 @@
 
 **Not possible yet, on purpose.** The flight program refuses to launch on real hardware, and HopLab never sends a launch command to a real rocket. The [ground station](ground-station.md) can change settings and calibrate sensors on the bench, but it cannot launch. The only page that turns a motor is the [thrust stand](thrust-stand.md): one motor, while somebody holds a button, without a solid motor. Everything below is the plan. It only becomes reality step by step, after each test has passed.
 
+What can go wrong and what we do against it is in the [safety concept](safety.md).
+
 ## The sequence on launch day
+
+HopLab shows this as a checklist in **Fly** that everybody in the project ticks off together. [More about it](safety.md#before-and-after-every-flight).
 
 1. **Clear the area.** Permission, insurance, wind, distance and a fire extinguisher are checked first. One person is responsible for safety and can stop everything.
 2. **Set up without the igniter.** Rocket on the pad, battery in, live data in HopLab: position, battery, sensors, wind.

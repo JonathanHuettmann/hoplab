@@ -37,13 +37,18 @@ func TestHoverScript(t *testing.T) {
 			t.Errorf("the hover program contains %q", no)
 		}
 	}
-	for _, yes := range []string{"local function selftest()", "if not IS_SIM then"} {
+	for _, yes := range []string{"local function selftest(more)", "if not IS_SIM then"} {
 		if !strings.Contains(s, yes) {
 			t.Errorf("the hover program lacks %q", yes)
 		}
 	}
-	if f, err := onboard.FlightScript(nil); err != nil || !strings.Contains(f, "local function selftest()") {
+	if f, err := onboard.FlightScript(nil); err != nil || !strings.Contains(f, "local function selftest(more)") {
 		t.Error("the flight program has no self-test", err)
+	}
+	for name, script := range map[string]func(map[string]float64) (string, error){"high": onboard.HighScript, "hybrid": func(v map[string]float64) (string, error) { return onboard.HybridScript(v, nil) }} {
+		if f, err := script(nil); err != nil || !strings.Contains(f, "local function selftest(more)") || !strings.Contains(f, "selftest(folded)") {
+			t.Error(name, "has no self-test", err)
+		}
 	}
 	hoverCase(t)
 }

@@ -27,7 +27,7 @@ The program contains no command for igniters or the parachute. A test makes sure
 
 ## Self-test
 
-Both programs, hover and flight of the standard rocket, now check this before they get ready. HopLab shows in plain words what is wrong.
+All flight programs and the hover program check this before they get ready. HopLab shows in plain words what is wrong.
 
 | Check | Limit |
 |---|---|
@@ -38,8 +38,9 @@ Both programs, hover and flight of the standard rocket, now check this before th
 | No speed while standing | 1 m/s |
 | GPS | 3D position, 6 satellites |
 | Battery | 3.7 V per cell |
+| Switches of folding arms and legs | may not report "open" while folded (kilometre rocket and throttled engine) |
 
-ArduPilot's own checks come on top. The self-test does not see everything: a range sensor that is stuck at a plausible value passes, and nothing tests the propellers, the parachute servo or the igniter circuit yet. The programs of the kilometre rocket and of the throttled engine do not have it yet.
+ArduPilot's own checks come on top. The self-test does not see everything: a range sensor that is stuck at a plausible value passes, and nothing tests the propellers, the parachute servo or the igniter circuit yet. What only people can see is on the [checklist](safety.md#before-and-after-every-flight).
 
 ## The tether
 

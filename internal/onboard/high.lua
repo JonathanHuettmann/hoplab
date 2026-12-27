@@ -20,6 +20,7 @@ assert(param:add_param(72, 8, "CARGO", 0))      -- 1: a satellite is on board
 assert(param:add_param(72, 9, "AUTO", 0))       -- 1: launch without command (batch simulation)
 assert(param:add_param(72, 10, "NORTH", 0))    -- landing point, m from the launch point, where the tower stands
 assert(param:add_param(72, 11, "EAST", 0))
+assert(param:add_param(72, 12, "CELLS", 0))   -- battery cells in series, 0: the self-test does not check the voltage
 local function P(n) return Parameter("HOP_" .. n) end
 local WEIGHT, HEAVY, BRAKE, MARGIN, OPEN, FLIP, PHASE, CARGO, AUTO = P("WEIGHT"), P("HEAVY"), P("BRAKE"), P("MARGIN"), P("OPEN"), P("FLIP"), P("PHASE"), P("CARGO"), P("AUTO")
 local NORTH, EAST = P("NORTH"), P("EAST")
@@ -27,7 +28,7 @@ local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, UNFOLD = 14, RELEASE = 15, FLIP = 16 }
 local phase, t0, yaw0, calm, odd, last_sent, before = "BOOT", 0, 0, 0, 0, 0, 0
-local abort, share, standing, legs_at, no_pos, ranged, still = false, 0.4, nil, nil, 0, false, 0
+local abort, share, standing, legs_at, no_pos, still = false, 0.4, nil, nil, 0, 0
 local nose, lean, ix, iy, aim = 0, 0, 0, 0, 0             -- while falling: heading and lean of the nose, learned wind, preferred heading
 local SLOW = 7                                            -- m/s, upright. Faster, tail first, the fins want to turn the rocket over
 local BACK = 3                                            -- m/s2, how hard the air pushes back while falling
@@ -47,6 +48,9 @@ local function enter(p)
     if f then f:write(p .. "\n"); f:close() end
   end
 end
+
+-- SELFTEST
+-- HEIGHT
 
 -- Thrust as a multiple of the weight. ArduPilot adds the minimum motor speed (MOT_SPIN_MIN 0.15, MOT_SPIN_MAX 0.95); undo that here.
 local function throttle(x)
@@ -92,25 +96,34 @@ end
 -- Every arm and leg has a switch. All of them come as one signal.
 local function open(n) return rangefinder:has_data_orient(24) and rangefinder:distance_orient(24) > 0.8 * n + 0.6 end
 
+-- On the ground no switch may report an open arm or leg. Fixed legs always count as four open ones.
+local function folded(wrong)
+  local n = rangefinder:has_data_orient(24) and (rangefinder:distance_orient(24) - 1) / 0.8 or -1
+  if n < -0.4 or n > 0.4 and math.abs(n - 4) > 0.4 then wrong("switch", n) end
+end
+
 local function step()
   local cmd, t, dt = command(), now() - t0, clamp(now() - before, 0.002, 0.05)
   before = now()
   local pos, v = ahrs:get_relative_position_NED_home(), ahrs:get_velocity_NED()
 
   if phase == "BOOT" then
+    local bad = selftest(folded)
     if t > 1 then
       t0 = now()
       if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) return end
-      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks()) and calm + 1 or 0
+      calm = (ahrs:healthy() and pos and v and arming:pre_arm_checks() and bad and #bad == 0) and calm + 1 or 0
       if calm >= 2 then enter("READY") end
     end
     return
   elseif phase == "READY" then
+    local bad = selftest(folded)
     if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
+    if bad and #bad > 0 then return end                       -- the self-test has said what is wrong
     if not IS_SIM then gcs:send_text(2, "HOP launch is disabled on hardware"); return end
     if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
     -- The propellers are folded and must not turn before the arms are open
-    if arming:arm() then rc:run_aux_function(31, STOP); yaw0 = math.deg(ahrs:get_yaw_rad()); share = CARGO:get() > 0 and HEAVY:get() or WEIGHT:get(); abort = false; enter("SPOOL")
+    if arming:arm() then rc:run_aux_function(31, STOP); yaw0 = math.deg(ahrs:get_yaw_rad()); share = CARGO:get() > 0 and HEAVY:get() or WEIGHT:get(); abort = false; height_reset(); enter("SPOOL")
     else gcs:send_text(3, "HOP not ready to arm") end
     return
   elseif phase == "DONE" then return
@@ -135,14 +148,10 @@ local function step()
     if -ahrs:get_relative_position_D_home() > 40 then emergency("position lost") elseif vehicle:get_mode() ~= LAND then vehicle:set_mode(LAND) end
     return
   end
-  local h, sink = -pos:z(), v:z()
+  local sink = v:z()
+  -- A kilometre up and down leaves every height some metres off. Near the ground the range sensor knows better.
+  local h, seen = best_height(-pos:z(), sink, up, 15 + 0.05 * math.abs(hs.ref))
   pos:x(pos:x() - NORTH:get()); pos:y(pos:y() - EAST:get())      -- from here on: position beside the landing point
-  -- A kilometre up and down leaves the height a metre or two off. Near the ground the range sensor knows better.
-  if (phase == "BRAKE" or phase == "LAND") and h < 12 and tilt < 30 and rangefinder:has_data_orient(25) then
-    local r = rangefinder:distance_orient(25) * up - 0.1
-    if r > 2 and r < 7 and math.abs(r - h) < 4 then ranged = true end      -- a stuck sensor never shows this
-    if ranged and r < 7 then h = r end
-  end
 
   if phase == "SPOOL" then
     if abort then arming:disarm() return end
@@ -252,6 +261,8 @@ local function step()
     local away = math.sqrt(pos:x() ^ 2 + pos:y() ^ 2)
     if away > 1 and t < 60 and rest < 0.3 and not abort then want = clamp(0.8 * rest, -0.8, 0.8) end
     if away > 25 and rest < 25 and t < 60 and not abort then want = clamp(0.5 * (h - 20), -2, want) end   -- high enough above trees
+    -- Height unsure and no ground in sight: it is further down than thought. Go on sinking, never climb.
+    if hs.wrong and not seen and rest < 0.3 then want = hs.now > 9 and 3 or 1.5 end
     local side = clamp(2 + h / 10, 2, 9)
     local target, ff = Vector3f(), Vector3f()
     local k = math.min(0.6, side / math.max(0.1, away))
@@ -259,8 +270,8 @@ local function step()
     if want > 1 and want < SLOW - 0.1 and want < sink + 0.9 then ff:z(-a) end
     vehicle:set_target_velaccel_NED(target, ff, true, yaw0, false, 0, false)
     -- Told to sink but standing still: that is the ground, whatever the height says
-    still = (h < 8 and want >= 0.5 and math.abs(sink) < 0.15) and still + dt or 0
-    if h < 1.2 and sink < 1.2 or still > 2 then vehicle:set_mode(LAND); enter("LAND") end
+    still = ((h < 8 or hs.wrong) and want >= 0.5 and math.abs(sink) < 0.15) and still + dt or 0
+    if h < 1.2 and sink < 1.2 and (seen or not hs.wrong) or still > 2 then vehicle:set_mode(LAND); enter("LAND") end
   end
 end
 

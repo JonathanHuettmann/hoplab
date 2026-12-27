@@ -25,6 +25,8 @@ jobs:
           irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
           hoplab -version
           if ($LASTEXITCODE) { exit 1 }
+          hoplab sim -n 5
+          if ($LASTEXITCODE) { exit 1 }
           $app = Start-Process hoplab -ArgumentList '-no-browser -port 8799' -PassThru -WindowStyle Hidden
           Start-Sleep 5
           if ((Invoke-WebRequest -UseBasicParsing http://localhost:8799/).Content -notmatch '<title>HopLab') { exit 1 }

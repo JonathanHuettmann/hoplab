@@ -136,7 +136,7 @@ Text with values, for example: {{round(height; 1)}} m
 | `COAST` | Burnout | Accelerometer | Thrust drops to that of the propellers for 0.1 s, at the latest 4 s after ignition. |
 | `FALL` | Top of flight | Accelerometer, Barometer, GPS | Climb speed drops below 0: from now on the rocket descends. |
 | `BRAKE` | Braking | Accelerometer, Barometer, GPS | Height and descent speed: what is left is just enough to brake. |
-| `LAND` | Final approach, still in the air | Accelerometer, Barometer, GPS | Below 1.2 m and slower than 1.2 m/s. |
+| `LAND` | Final approach, still in the air | Range sensor, Accelerometer, Barometer, GPS | Below 1.2 m and slower than 1.2 m/s. Below 7 m the range sensor counts. Or it stands still although it should sink. |
 | `DONE` | Landed | Accelerometer, Barometer, GPS, Range sensor | The flight controller finds that nothing moves and switches the motors off. Also comes after an aborted launch. |
 | `EMERGENCY` | Emergency: parachute | Gyro, Accelerometer | Tilted by more than 50° or spinning too fast. Also if GPS fails high up. |
 

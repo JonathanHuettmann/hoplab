@@ -4,6 +4,9 @@ web/dist/*
 /dist/
 /.sitl/
 /arducopter
+/arducopter.exe
+/cyg*.dll
+/simulator-licences.txt
 /hoplab
 firmware/test/node_modules/
 /sitl/

@@ -50,7 +50,10 @@ type session struct {
 	project  json.RawMessage   // as it was when the rocket went to the pad
 	with     Conditions        // simulated flights only
 
+	list []Point // checklist, does not change
+
 	mu       sync.Mutex
+	ticks    map[string]Tick
 	stage    string    // starting, ready, flying, finished, failed
 	zero     time.Time // end of the countdown, if one is running
 	launched time.Time
@@ -86,6 +89,7 @@ type Status struct {
 	Hover    float64          `json:"hover"`    // m, on the tether, 0: a real flight
 	Flight   string           `json:"flight"`   // recording of this connection
 	Recorded string           `json:"recorded"` // why the recording does not go on, empty if it does
+	Ticks    map[string]Tick  `json:"ticks"`    // points of the checklist that are done
 }
 
 func (s *session) status() Status {
@@ -118,7 +122,7 @@ func (s *session) status() Status {
 			recorded = err.Error()
 		}
 	}
-	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault, s.with.Hover, flight, recorded}
+	return Status{s.kind, s.stage, st, t, len(s.events), s.first + len(s.track), s.channels, s.result, s.err, count, s.with.Wind, s.with.Fault, s.with.Hover, flight, recorded, s.ticks}
 }
 
 // maxTrack is one hour of samples.

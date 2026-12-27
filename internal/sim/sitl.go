@@ -34,7 +34,7 @@ const (
 	linuxSum = "37e8502e9dd7ed19f4e825c37e2992f4128d41f1cc92837c1dc07a172b62cb1e"
 )
 
-var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "/" + runtime.GOARCH + " found, put the arducopter program next to hoplab or set HOPLAB_SITL to its path")
+var ErrNoSimulator = errors.New("no ArduPilot simulator for " + runtime.GOOS + "/" + runtime.GOARCH + " found, put the arducopter program next to hoplab, see the README, or set HOPLAB_SITL to its path")
 
 var fetch sync.Mutex
 
@@ -239,6 +239,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		full := rocket.PropCount * c.Drive.Thrust
 		share = h.Empty.Mass * rocket.G / full
 		values["WEIGHT"], values["HEAVY"] = share, h.Burnt.Mass*rocket.G/full
+		values["CELLS"] = float64(c.Cells)
 		if h.Satellite > 0 {
 			values["CARGO"] = 1
 		}
@@ -246,6 +247,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	} else if h := c.Hybrid; h != nil {
 		delete(values, "STAGES")
 		delete(values, "GAP")
+		values["CELLS"] = float64(c.Cells)
 		flight, err = onboard.HybridScript(h.values(c, values), h.Curve)
 	} else if c.Hover > 0 {
 		values = map[string]float64{"WEIGHT": share, "HEIGHT": c.Hover, "TIME": c.HoverTime, "SLACK": c.Cord - c.Hover, "CELLS": float64(c.Cells), "AUTO": values["AUTO"]}
@@ -522,6 +524,9 @@ func (b *body) message() []byte {
 	}
 	if b.folding() != nil { // four switches in one signal: 1 V and 1 V more for every leg that is open
 		m["rng_2"] = 1 + float64(b.locked())
+	}
+	if v, ok := m["rng_2"].(float64); ok && b.c.Switch {
+		m["rng_2"] = v + 1
 	}
 	d, _ := json.Marshal(m)
 	return append(append([]byte("\n"), d...), '\n')

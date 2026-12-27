@@ -26,6 +26,9 @@ var Lamp string
 //go:embed selftest.lua
 var selftest string
 
+//go:embed height.lua
+var height string
+
 //go:embed hybrid.lua
 var hybrid string
 
@@ -56,11 +59,13 @@ func FlightScript(values map[string]float64) (string, error) { return fill(teste
 // HoverScript is the script for hovering on a tether.
 func HoverScript(values map[string]float64) (string, error) { return fill(tested(hover), values) }
 
-// tested puts the self-test into a script.
-func tested(s string) string { return strings.Replace(s, "-- SELFTEST\n", selftest, 1) }
+// tested puts the self-test and the second opinion on the height into a script.
+func tested(s string) string {
+	return strings.Replace(strings.Replace(s, "-- SELFTEST\n", selftest, 1), "-- HEIGHT\n", height, 1)
+}
 
 // HighScript is the script of the kilometre rocket.
-func HighScript(values map[string]float64) (string, error) { return fill(high, values) }
+func HighScript(values map[string]float64) (string, error) { return fill(tested(high), values) }
 
 // HybridScript is the script of the experiment with a throttled engine. The curve holds valve positions and thrust in N.
 func HybridScript(values map[string]float64, curve [][2]float64) (string, error) {
@@ -72,7 +77,7 @@ func HybridScript(values map[string]float64, curve [][2]float64) (string, error)
 	if strings.Count(hybrid, line) != 1 {
 		return "", errors.New("no place for the valve curve")
 	}
-	return fill(strings.Replace(hybrid, line, t+"}", 1), values)
+	return fill(tested(strings.Replace(hybrid, line, t+"}", 1)), values)
 }
 
 func fill(s string, values map[string]float64) (string, error) {

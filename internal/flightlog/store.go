@@ -225,6 +225,16 @@ func (r *Recorder) Keep(files map[string][]byte) error {
 	return nil
 }
 
+// Attach stores one more file with the recording, or replaces it.
+func (r *Recorder) Attach(name string, b []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.failed != nil {
+		return r.failed
+	}
+	return os.WriteFile(filepath.Join(r.store.Dir, r.ID, name), b, 0o644)
+}
+
 // Close ends the recording.
 func (r *Recorder) Close() {
 	r.mu.Lock()

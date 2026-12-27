@@ -1,7 +1,7 @@
 -- Self-test on the ground, once a second. The rocket has to stand still. Returns nil while it is still collecting,
--- otherwise the list of what is wrong. ArduPilot's own checks come on top.
+-- otherwise the list of what is wrong. ArduPilot's own checks come on top. A rocket with more to check passes a function.
 local st = { n = 0, a = { 0, 0, 0 }, w = { 0, 0, 0 }, bad = nil, told = {}, at = 0 }
-local function selftest()
+local function selftest(more)
   local a, w = ahrs:get_accel(), ahrs:get_gyro()
   local av, wv = { a:x(), a:y(), a:z() }, { w:x(), w:y(), w:z() }
   for i = 1, 3 do st.a[i] = st.a[i] + av[i]; st.w[i] = st.w[i] + wv[i] end
@@ -26,6 +26,7 @@ local function selftest()
   local cells = param:get("HOP_CELLS") or 0
   local volts = battery:num_instances() > 0 and battery:voltage(0) or 0
   if cells > 0 and volts / cells < 3.7 then wrong("battery", volts / cells) end
+  if more then more(wrong) end
   st.bad = bad
   -- Tell what is wrong when it is new and again every ten seconds, and what is right again. GPS needs a while after switching on.
   local t, now_bad = millis():tofloat() * 0.001, {}

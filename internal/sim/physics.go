@@ -53,6 +53,7 @@ type Case struct {
 	Land       [2]float64 // m north and east, where to land. Beside the tower if there is one
 	WeakPack   bool       // thrust 25 % low, the voltage breaks down under load
 	Skew       float64    // rad, flight controller not mounted straight
+	Switch     bool       // one switch of the arms or legs reports open all the time
 	Hover      float64    // m, only hover at this height on a tether, 0: a real flight
 	HoverTime  float64    // s
 	Cord       float64    // m, length of the tether

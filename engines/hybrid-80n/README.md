@@ -41,7 +41,9 @@ A 5.2 kg rocket hops to 50 m at 8 m/s and lands. Valve, flow, burn rate, efficie
 | Valve five times slower (0.3 s) | 30 of 30 landed |
 | Tank at 5 °C instead of 20 °C | 28 of 30 landed, 1 hard, 1 stayed on the ground |
 | Engine does not light | 32 of 32 stay on the ground |
-| Flame goes out, valve sticks or nozzle sticks | 96 of 96 under the parachute |
+| Flame goes out or valve sticks | 80 of 80 under the parachute (27 December) |
+| Nozzle sticks | fixed legs 20 of 20 under the parachute, folding legs 16 of 20, **4 crashed** (27 December) |
+| Barometer 8 m too high, or drifting | 76 of 80 landed, **4 hit hard** with up to 6 m/s (27 December) |
 | One folding leg stays shut | 12 of 12 under the parachute |
 | Roll jets fail | 18 of 20 safe, **2 crashed** |
 

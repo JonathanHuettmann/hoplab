@@ -71,7 +71,8 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 | macOS on Apple silicon | included in the package. From source: `./build-sitl.sh`, about 5 minutes, then put `arducopter` next to the `hoplab` program |
 | Linux on ARM | the same, untested |
 | macOS on Intel | with the same script, untested |
-| Windows | not yet |
+| Windows on Intel/AMD | included in the package from version 0.7. Windows may ask whether `arducopter` may use the network: it only talks to this computer, so you can refuse |
+| Windows on ARM | not included |
 
 Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
@@ -100,7 +101,7 @@ A [wind sensor](docs/wind-sensor.md) at the launch site takes one line of text a
 
 One to three motors that fire together, or **2 + 2**: two pairs, one after the other. The second pair ignites after the first has burnt out, and only if the rocket is upright, not spinning, above 8 m and still climbing. If anything is wrong it stays unlit and the rocket lands with it. HopLab picks the pause between the pairs so that the rocket stays slow enough for its propellers to steer.
 
-How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md). The first step is a [hover on a tether](docs/hover.md) without a solid motor. You can already practise it in the simulator. How the igniter gets its current, and what keeps it from getting any: [docs/ignition.md](docs/ignition.md).
+How a real launch would work, and what is still missing for it: [docs/launch.md](docs/launch.md). What can go wrong and what we do against it: the [safety concept](docs/safety.md). The first step is a [hover on a tether](docs/hover.md) without a solid motor. You can already practise it in the simulator. How the igniter gets its current, and what keeps it from getting any: [docs/ignition.md](docs/ignition.md).
 
 ## Where this is going
 
@@ -148,6 +149,8 @@ A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, withi
 | Solid motor does not ignite | 24 of 24 stay on the ground | - |
 | Solid motor ignites 3 s late | 24 of 24 landed | 0.5 m/s |
 | Range sensor stuck | 24 of 24 landed | 0.5 m/s |
+| Barometer 8 m too high, or drifting (27 December) | 20 of 20 landed | 0.7 m/s |
+| Radio fails after the ignition (27 December) | lands, in the simulator and 5 of 5 times over a real Wi-Fi link that we cut | - |
 | Battery with 25 % less thrust | 24 of 24 landed | 0.5 m/s |
 | One of two motors does not ignite | 18 of 18 landed | 0.5 m/s |
 | GPS lost while falling | 22 of 24 landed, 2 rough | up to 1.6 m/s |

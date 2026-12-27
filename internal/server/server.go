@@ -276,6 +276,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/wind/connect", s.connectWind)
 	mux.HandleFunc("POST /api/wind/end", s.endWind)
 	mux.HandleFunc("POST /api/session/{do}", s.sessionCommand)
+	s.listRoutes(mux)
 	mux.HandleFunc("GET /api/session/log", s.log)
 	mux.HandleFunc("GET /api/session/log.csv", s.logCSV)
 	mux.HandleFunc("GET /api/session/payload.csv", func(w http.ResponseWriter, r *http.Request) {
@@ -353,7 +354,7 @@ func download(w http.ResponseWriter, name string) {
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 }
 
-var checkFaults = []string{"no-ignition", "late-ignition", "propeller", "gps-loss"}
+var checkFaults = []string{"no-ignition", "late-ignition", "propeller", "gps-loss", "skewed", "height-high", "height-low"}
 
 func (s *Server) startCheck(w http.ResponseWriter, r *http.Request) {
 	var q struct {
@@ -521,6 +522,7 @@ func (s *Server) startSim(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	n := &session{kind: "sim", flight: f, cancel: cancel, stage: "starting", channels: prog.Channels, project: raw, with: q.Conditions}
+	n.list = s.listFor(x, project, rep, q.Conditions.Hover > 0)
 	s.record(n, x, d.name)
 	s.put(x, d, n, "")
 	go n.runSim(ctx)
@@ -595,7 +597,8 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	project := parse(raw)
-	_, prog := project.plan(false) // names of the payload values
+	rep, prog := project.plan(false) // names of the payload values
+	n.list = s.listFor(x, project, rep, false)
 	n.project, n.channels = raw, append([]wiring.Channel{}, prog.Channels...)
 	s.record(n, x, d.name)
 	l, err := open()

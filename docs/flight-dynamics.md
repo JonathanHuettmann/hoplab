@@ -59,7 +59,7 @@ The standard rocket is not affected in the same way: nothing opens at its top, a
 - **Keep it symmetrical.** A camera hood on one side makes a fast rocket roll. Ours sit opposite each other.
 - **Leave the rail fast.** Fins need air. See the [launch tower](launch-tower.md).
 - **Stop learning while the solid motor burns.** Vibration and hard acceleration disturb GPS and barometer most at that moment.
-- **Vent the barometer** with several small holes around the tube, smooth and away from edges.
+- **Vent the barometer** with several small holes around the tube, smooth and away from edges. Put open foam over the sensor itself. An error of 5 m was enough to crash the simulated rocket, until it learned to [compare two heights](safety.md#wrong-height).
 - **Calibrate after every hard landing.** A shifted acceleration sensor makes the rocket believe that leaning is upright.
 - **Measure your antennas**, even the ones that came with the radio. See [antenna](antenna.md).
 - **Everything that separates needs its own way to be found.** Protect cords where they run over the edge of a tube.

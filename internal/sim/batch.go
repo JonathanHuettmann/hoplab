@@ -27,10 +27,14 @@ type Fault struct {
 	High    bool `json:"high,omitempty"`    // only for the kilometre rocket
 	Release bool `json:"release,omitempty"` // only with a satellite on board
 	Hover   bool `json:"hover,omitempty"`   // can also be practised on the tether
+	Any     bool `json:"any,omitempty"`     // for every kind of rocket
 }
 
 // Applies reports whether the fault can happen to this rocket.
 func (f *Fault) Applies(c rocket.Config, r rocket.Report) bool {
+	if f.Any {
+		return true
+	}
 	if h := r.High; h != nil {
 		if f.High {
 			return (!f.Folding || h.Folding) && (!f.Release || h.Satellite > 0)
@@ -75,6 +79,19 @@ end
 return loop, 1000`}
 }
 
+// barometer adds a wrong height in m to both simulated barometers some milliseconds after ignition. In the formula t is the time since then in s.
+func barometer(after, wrong string) map[string]string {
+	return map[string]string{"fault.lua": `local t0
+local function loop()
+  local p = SRV_Channels:get_output_pwm(94)
+  if p and p > 1700 and not t0 then t0 = millis():tofloat() end
+  local t = t0 and (millis():tofloat() - t0 - ` + after + `) * 0.001 or -1
+  if t > 0 then local wrong = ` + wrong + `; param:set("SIM_BARO_GLITCH", wrong); param:set("SIM_BAR2_GLITCH", wrong) end
+  return loop, 50
+end
+return loop, 1000`}
+}
+
 var Faults = []Fault{
 	{ID: "no-ignition", Name: rocket.Text{DE: "Feststoffmotor zündet nicht", EN: "Solid motor does not ignite"}, Want: []string{"no-ignition"}, Change: func(c *Case) { c.Duds = c.Count }},
 	{ID: "late-ignition", Name: rocket.Text{DE: "Motor zündet 3 s zu spät", EN: "Motor ignites 3 s late"}, Want: []string{"landed"}, Change: func(c *Case) { c.LateFire = 3 }},
@@ -86,7 +103,9 @@ var Faults = []Fault{
 	{ID: "gps-loss", Name: rocket.Text{DE: "GPS fällt nach 5 s aus", EN: "GPS lost after 5 s"}, Want: []string{"landed", "far", "parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "5000"), Hover: true},
 	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }, Hover: true},
 	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }, Hover: true},
-	{ID: "skewed", Name: rocket.Text{DE: "Flugregler 8° schief eingebaut", EN: "Flight controller mounted 8° askew"}, Want: []string{"no-start"}, Change: func(c *Case) { c.Skew = 8 * math.Pi / 180 }, Hover: true},
+	{ID: "skewed", Name: rocket.Text{DE: "Flugregler 8° schief eingebaut", EN: "Flight controller mounted 8° askew"}, Want: []string{"no-start"}, Change: func(c *Case) { c.Skew = 8 * math.Pi / 180 }, Hover: true, Any: true},
+	{ID: "height-high", Name: rocket.Text{DE: "Barometer zeigt im Flug 8 m zu hoch", EN: "Barometer reads 8 m too high in flight"}, Want: []string{"landed"}, Script: barometer("3000", "8"), Any: true},
+	{ID: "height-low", Name: rocket.Text{DE: "Barometer sinkt langsam ab, 1 m je Sekunde", EN: "Barometer slowly drops, 1 m per second"}, Want: []string{"landed"}, Script: barometer("1000", "-t"), Any: true},
 }
 
 // AllFaults returns the failures of all kinds of rocket.

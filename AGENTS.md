@@ -16,7 +16,7 @@ go build -o hoplab . && ./hoplab sim -n 20               # expect "20 of 20 land
 ./hoplab blueprint                                       # write, check and fly a program for the payload
 ```
 
-The simulator is downloaded on Linux/amd64. On macOS build it once with `./build-sitl.sh`. Windows has none, leave out `sim` there.
+The simulator is downloaded on Linux/amd64. On macOS build it once with `./build-sitl.sh`. On Windows take `arducopter.exe` and the `cyg*.dll` files next to it from a release.
 
 ## Where things are
 

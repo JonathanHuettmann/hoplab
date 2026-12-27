@@ -272,6 +272,7 @@ PSC_NE_JERK 6
 
 // HighFaults are failures only the kilometre rocket can have.
 var HighFaults = []Fault{
+	{ID: "switch", High: true, Name: rocket.Text{DE: "Schalter meldet einen Ausleger schon am Boden offen", EN: "Switch reports an open arm on the ground"}, Want: []string{"no-start"}, Change: func(c *Case) { c.Switch = true }},
 	{ID: "hatch", High: true, Release: true, Name: rocket.Text{DE: "Klappe klemmt, der Satellit bleibt an Bord", EN: "Hatch jams, the satellite stays on board"}, Want: []string{"parachute", "landed"}, Change: func(c *Case) { c.High.HatchJams = true }},
 	{ID: "arm-stays", High: true, Name: rocket.Text{DE: "Ein Ausleger klappt nicht aus", EN: "One arm does not unfold"}, Want: []string{"parachute"}, Change: func(c *Case) { c.High.ArmStays = true }},
 	{ID: "high-leg", High: true, Folding: true, Name: rocket.Text{DE: "Ein Klappbein bleibt zu", EN: "One folding leg stays shut"}, Want: []string{"parachute"}, Change: func(c *Case) { c.High.LegStays = true }},

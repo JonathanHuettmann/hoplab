@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, post, type FlightEvent, type Info, type Plan, type Project, type Sample } from './api'
 import { OUTCOMES, phaseName, useLang } from './lang'
+import { Checklist } from './Checklist'
 import { liveTime, now, useLive } from './live'
 import { sampleAt } from './playhead'
 import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
@@ -135,6 +136,8 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
           <li><Mark kind={stage === 'ready' ? 'good' : 'busy'} />{L('Selbsttest der Rakete', 'Self-test of the rocket')}</li></ul>
         {stage !== 'ready' && checks.map(e => <p key={e.text} className="problem">{say(e)}</p>)}
         {fault && <p className="quiet">{L('Simulierte Panne: ', 'Simulated failure: ')}{fault}</p>}
+        <Checklist status={status} />
+        {stage === 'ready' && count === null && <p className="quiet">{L('Offene Punkte halten einen Testflug nicht auf. So könnt ihr den Ablauf üben.', 'Open points do not hold back a test flight. This way you can practise the routine.')}</p>}
         {count === null ? mine && <button className="big go" disabled={stage !== 'ready'} onClick={() => run(() => post('session/count'))}>{hovering ? L('Schweben', 'Hover') : L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => run(() => post('session/hold'))}>{L('Countdown anhalten', 'Hold countdown')}</button>}
         {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</>}
 
@@ -146,6 +149,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
             <li><Mark kind="info" />{s.armed ? L('Motoren scharf', 'Motors armed') : L('Motoren gesichert', 'Motors disarmed')}</li>
             {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
+        <Checklist status={status} /><Checklist status={status} after />
         <a className="button" href="#station">{L('Zur Bodenstation', 'Open the ground station')}</a>
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}
         {mine && <button onClick={() => { if (people.length < 2 || confirm(L('Die Verbindung für alle trennen?', 'Disconnect the rocket for everybody?'))) run(() => post('session/end')) }}>{L('Trennen', 'Disconnect')}</button>}</>}
@@ -158,6 +162,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
           {res.satellite?.out && <div><dt>{L('Satellit', 'Satellite')}</dt><dd>{L(`${N(res.satellite.distance)} m entfernt, ${N(res.satellite.speed, 1)} m/s`, `${N(res.satellite.distance)} m away, ${N(res.satellite.speed, 1)} m/s`)}</dd></div>}</dl>}
         {track.length > 1 && <div className="replay"><button onClick={() => { if (!playing && (replay ?? 0) >= end) setReplay(0); setPlaying(!playing) }}>{playing ? L('Pause', 'Pause') : L('Flug ansehen', 'Watch flight')}</button>
           <input id="replay" type="range" min={0} max={end} step={0.05} value={replay ?? end} onChange={e => { setPlaying(false); setReplay(+e.target.value) }} aria-label={L('Zeitpunkt', 'Time')} /></div>}
+        <Checklist status={status!} after />
         {mine && <button className="big go" disabled={busy || issues.length > 0} onClick={prepare}>{L('Noch einmal fliegen', 'Fly again')}</button>}
         <div className="actions">{payload}<a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>
           {now().events.some(e => e.text === 'recording on') && <a className="button" href="/api/session/payload.csv" download>{L('Messwerte (CSV)', 'Recorded values (CSV)')}</a>}

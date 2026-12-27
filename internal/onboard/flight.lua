@@ -26,7 +26,7 @@ local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11, GAP = 12, BOOST2 = 13 }
 local phase, t0, yaw0, ignited, calm, tilted, last_sent = "BOOT", 0, 0, false, 0, 0, 0
-local abort = false
+local abort, still = false, 0
 
 mavlink:init(1, 10)
 mavlink:register_rx_msgid(CMD_LONG)
@@ -44,6 +44,7 @@ local function enter(p)
 end
 
 -- SELFTEST
+-- HEIGHT
 
 -- Thrust as a multiple of the weight. ArduPilot adds the minimum motor speed (MOT_SPIN_MIN 0.15, MOT_SPIN_MAX 0.95); undo that here.
 local function throttle(x)
@@ -147,7 +148,7 @@ local function step()
     if bad and #bad > 0 then return end   -- the self-test has said what is wrong
     if not IS_SIM then gcs:send_text(2, "HOP launch is disabled on hardware"); return end
     if vehicle:get_mode() ~= GUIDED then vehicle:set_mode(GUIDED) end
-    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); ignited = false; abort = false; enter("SPOOL")
+    if arming:arm() then yaw0 = math.deg(ahrs:get_yaw_rad()); ignited = false; abort = false; height_reset(); enter("SPOOL")
     else gcs:send_text(3, "HOP not ready to arm") end
     return
   elseif phase == "DONE" then return
@@ -182,7 +183,8 @@ local function step()
     if why then emergency(why) end
     return
   end
-  local h, sink = -pos:z(), v:z()
+  local sink = v:z()
+  local h, seen = best_height(-pos:z(), sink, math.cos(math.rad(tilt)), 3)
   local force = -ahrs:get_accel():z() / G                          -- measured thrust, multiple of the weight
 
   if phase == "SPOOL" then
@@ -245,12 +247,16 @@ local function step()
     want = math.min(want, math.max(sink, 0.8))
     -- Down at the margin height: fly over the launch point first, then land
     local away = math.sqrt(pos:x() ^ 2 + pos:y() ^ 2)
-    if away > 1 and t < 25 and rest < 0.3 and not abort then want = clamp(0.8 * rest, 0.8) end
+    if away > 1 and t < 25 and rest < 0.3 and not abort and (seen or not hs.wrong) then want = clamp(0.8 * rest, 0.8) end
+    -- Height unsure and no ground in sight: it is further down than thought. Go on sinking, never climb.
+    if hs.wrong and not seen and rest < 0.3 then want = hs.now > 9 and 3 or 1.5 end
     local target, ff = Vector3f(), Vector3f()
     target:x(clamp(-0.6 * pos:x(), 4)); target:y(clamp(-0.6 * pos:y(), 4)); target:z(want)
     if want > 1 then ff:z(-a) end
     vehicle:set_target_velaccel_NED(target, ff, true, yaw0, false, 0, false)
-    if h < 1.2 and sink < 1.2 then vehicle:set_mode(LAND); enter("LAND") end
+    -- Told to sink but standing still: that is the ground, whatever the height says
+    still = (want >= 0.5 and math.abs(sink) < 0.15 and t > 1) and still + 1 or 0
+    if h < 1.2 and sink < 1.2 and (seen or not hs.wrong) or still > 150 then vehicle:set_mode(LAND); enter("LAND") end
   end
 end
 
