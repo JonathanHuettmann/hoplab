@@ -9,7 +9,7 @@ const DOCS = REPO + '/blob/main/docs/', MAKER = { name: 'mainly.design GmbH', ur
 const UPDATED = '2026-12-27'
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const TITLE = 'HopLab: open-source rocket that lands itself'
-const ABOUT = 'Open-source model rocket for universities, labs and makers. Climbs on a solid motor, lands on four propellers. Free software, STL files and plans.'
+const ABOUT = 'The open system for model rockets that land: design, program, simulate, print and fly. Free software, STL files and plans for labs, clubs and makers.'
 
 /** An icon from icons.svg */
 const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`
@@ -109,7 +109,7 @@ const home = shell({ path: '/', title: TITLE, about: ABOUT, head: `
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script src="/${JS}" defer></script>`, body: `
 <section class="hero"><video id="loop" poster="/hop-poster.webp" muted autoplay playsinline preload="auto" aria-label="Rendering: in a dark workshop the rocket rises calmly on its four propellers, loses control, clears the workbench and ends up on the floor. Only the desk lamp is still standing. It turns around and looks puzzled into the camera. Then, far too late, the solid motor ignites: the rocket shoots along the floor and out of the picture, and the lamp looks after it"><source src="/hop-tall.mp4" type="video/mp4" media="(max-width: 640px) and (orientation: portrait)"><source src="/hop-720.mp4" type="video/mp4" media="(max-width: 900px)"><source src="/hop-1080.mp4" type="video/mp4"></video>
 <picture><source srcset="/hop-poster-tall.webp" media="(max-width: 640px) and (orientation: portrait)"><img class="rest" src="/hop-poster.webp" width="1920" height="1080" alt=""></picture>
-<div class="say"><h1><b data-at=".4">HopLab</b> <span><b data-at="1.1">Open-source rocket</b> <b data-at="7.3">that lands itself</b></span></h1><p class="lead" data-at="1.9">Goes up on fire. Comes down on propellers. Everything in between is open source.</p>
+<div class="say"><h1><b data-at=".4">HopLab</b> <span><b data-at="1.1">Open-source rocket</b> <b data-at="7.3">that lands itself</b></span></h1><p class="lead" data-at="1.9">Design it, program it, fly it, print it. One open toolbox for labs, clubs and makers.</p>
 <p class="go" data-at="2.4">${button('#install', 'Install HopLab', 'terminal')}${button(REPO, 'View on GitHub', 'github', 'plain')}${button('/demo/', 'Test drive', 'play', 'plain')}</p><p class="stage" data-at="12.5">Motor first, then propellers. It is still learning the order. This is a rendering: so far we only crash in simulation.</p></div><button id="pause" type="button" aria-label="Pause the video">${icon('pause')}${icon('play')}</button></section>
 
 <section class="band install" id="install"><div><h2>Let your agent install it</h2><p>Paste it into Claude Code, Codex or Gemini CLI. Then get a coffee.</p></div>
@@ -160,7 +160,7 @@ ${player([['activity', 'Watch live', 'Every value gets its own curve.', 'measure
 <section class="band line"><h2>Current status</h2><p class="intro">What works, and what is still a drawing.</p><div class="state"><div><h3>Works today</h3>${list(['100 of 100 simulated flights landed, in wind up to 6 m/s and with sensor errors', 'Build, wire, check and make, all in the browser', 'Live data through a real ESP32, sent by a simulated rocket', 'Installs with one command on Linux, macOS and Windows'])}</div><div><h3>Up next</h3>${list(['Measure real thrust on a test bench', 'Print and assemble the first airframe', 'Hover on a tether, then land without a solid motor', 'First launch. Until then the program blocks real launches'], 'circle-dashed')}</div></div></section>
 
 <section class="band line"><h2>Open, down to the last screw</h2><p class="intro">Use it, change it, build it, sell it. Just share what you changed.</p><ul class="cards">${[['terminal', 'Software', 'GPL 3.0'], ['cuboid', 'Printed parts and plans', 'CERN-OHL-S 2.0'], ['book-open', 'Documentation', 'CC BY 4.0'], ['library', 'Parts library', 'CC0']].map(([i, a, b]) => `<li>${icon(i)}<h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>
-<div class="join"><div><h2>Build it with us</h2><p class="intro">Write a driver, print a part, break something useful.</p></div><p class="go">${button(REPO + '/blob/main/CONTRIBUTING.md#start-with-your-agent', 'Start contributing', 'git-pull-request')}${button(REPO, 'View on GitHub', 'github', 'plain')}</p></div></section>
+<div class="join"><div><h2>Build it with us</h2><p class="intro">Bring a sensor, an airframe, a class or a wild idea. Somebody has to print the first one.</p></div><p class="go">${button(REPO + '/blob/main/CONTRIBUTING.md#start-with-your-agent', 'Start contributing', 'git-pull-request')}${button(REPO, 'View on GitHub', 'github', 'plain')}</p></div></section>
 
 <section class="band line"><h2>Questions</h2><div class="faq">${FAQ.map(([q, a]) => `<details name="faq"><summary>${q}${icon('chevron-down')}</summary><p>${a}</p></details>`).join('')}</div></section>` })
 

@@ -1,7 +1,10 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="design/logo-on-dark.svg"><img src="design/logo.svg" alt="HopLab" height="76"></picture>
 
-Control centre for a model rocket that lifts off on a solid motor and lands on four propellers.
-Build it, wire its payload, check it in simulated wind, and fly it, all in the browser. Working title, early prototype.
+**The open system for model rockets that land.** Design one, program its payload, fly it with ArduPilot in the loop, print it, wire it and run the ground station. One program, in your browser, for labs, clubs and makers.
+
+[Test drive](https://hoplab.space/demo/) · [Website](https://hoplab.space) · [Join in](CONTRIBUTING.md)
+
+From a [30 m hop to a CanSat drop near 1 km](docs/ready-made-rockets.md), all in simulation today. **Next up:** thrust stand, first airframe, first hover on a tether. Bring your own sensors, parts, airframes or student projects.
 
 **Real launches are disabled.** The program flies simulated rockets. A real flight controller can be connected over Wi-Fi, USB or radio to [show its data](docs/live-data.md).
 
@@ -11,7 +14,7 @@ Build it, wire its payload, check it in simulated wind, and fly it, all in the b
 
 ![The Build page: a rocket in 3D with its parts, weight and expected height](docs/images/build.png)
 
-Three ways to use it:
+What is inside:
 
 - **[Measure](docs/measure.md):** a small sensor board and one sensor become a data logger with live curves, recordings and open files. No rocket needed. With a load cell it becomes a [thrust stand](docs/thrust-stand.md) that measures a propeller and feeds the result into the simulation.
 - **Rocket:** choose parts, simulate flights in wind and with failures, and get STL files, a shopping list, a step-by-step building guide in 3D and a wiring plan.
