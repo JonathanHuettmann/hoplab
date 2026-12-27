@@ -38,6 +38,7 @@ type pulse struct {
 	beats  int
 	at     float64       // simulated time of the last beat
 	waited time.Duration // since then
+	strict bool          // the lamp test measures the length of a signal, there a tenth of a second counts
 }
 
 const (
@@ -52,8 +53,12 @@ func (p *pulse) wait(pwm uint16, t float64) {
 		p.beats++
 		return
 	}
-	if p.beats > 10 && t-p.at > pulseGap && p.waited < pulseWait {
-		time.Sleep(time.Millisecond)
-		p.waited += time.Millisecond
+	gap, nap := pulseGap, time.Millisecond
+	if p.strict {
+		gap, nap = .025, 10*time.Millisecond
+	}
+	if p.beats > 10 && t-p.at > gap && p.waited < pulseWait {
+		time.Sleep(nap)
+		p.waited += nap
 	}
 }

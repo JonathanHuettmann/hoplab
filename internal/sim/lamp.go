@@ -106,7 +106,7 @@ func NewLamp(ctx context.Context) (*Lamp, error) {
 	l := &Lamp{dir: dir, exe: exe, speed: 1, halt: func() {}}
 	l.ctx, l.stop = context.WithCancel(ctx)
 	err = os.Mkdir(filepath.Join(dir, "scripts"), 0o755)
-	for name, text := range map[string]string{"copter.parm": onboard.CopterParams, "flight.parm": onboard.Params, "scripts/lamp.lua": onboard.Lamp} {
+	for name, text := range map[string]string{"copter.parm": onboard.CopterParams, "flight.parm": onboard.Params + Case{}.pulseParams(), "scripts/lamp.lua": onboard.Lamp, "scripts/pulse.lua": pulseScript} {
 		if err == nil {
 			err = os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644)
 		}
@@ -188,6 +188,7 @@ func (l *Lamp) run(conn *net.UDPConn) {
 	b := newBody(NewCase(rocket.Config{Motor: "d9", Count: 1}, rocket.Report{Mass: 1100, CG: 410}))
 	buf := make([]byte, 512)
 	begin, simulated, speed := time.Now(), 0., 0.
+	beat := pulse{strict: true}
 	for {
 		n, from, err := conn.ReadFromUDP(buf)
 		if err != nil {
@@ -198,6 +199,7 @@ func (l *Lamp) run(conn *net.UDPConn) {
 		}
 		dt := 1 / math.Max(400, float64(binary.LittleEndian.Uint16(buf[2:])))
 		b.t += dt // nothing moves
+		beat.wait(binary.LittleEndian.Uint16(buf[8+2*(Case{}.pulseOutput()-1):]), b.t)
 		conn.WriteToUDP(b.message(), from)
 		l.mu.Lock()
 		l.clock += dt
