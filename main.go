@@ -21,6 +21,7 @@ import (
 	"os/signal"
 	"runtime"
 	"sort"
+	"strings"
 	"syscall"
 	"time"
 
@@ -228,10 +229,19 @@ func simulate(ctx context.Context, args []string) int {
 	if *faults {
 		cases = nil
 		all := sim.AllFaults()
+		var names []string
 		for i := range all {
-			if all[i].Applies(cfg, rep) && (*hover == 0 || all[i].Hover) && (*only == "" || *only == all[i].ID) {
+			if !all[i].Applies(cfg, rep) || *hover != 0 && !all[i].Hover {
+				continue
+			}
+			names = append(names, all[i].ID)
+			if *only == "" || *only == all[i].ID {
 				cases = append(cases, &all[i])
 			}
+		}
+		if len(cases) == 0 {
+			fmt.Fprintf(os.Stderr, "hoplab sim: no failure %q for this rocket. Possible: %s\n", *only, strings.Join(names, ", "))
+			return 2
 		}
 	}
 	var jobs []sim.Job
