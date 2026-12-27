@@ -50,7 +50,7 @@ HopLab can add a second one. Every command then carries a signature (MAVLink 2 s
 
 **A trap we found:** ArduPilot sets its clock for signatures one minute ahead with every start. In our test it ignored correctly signed commands after two quick restarts. HopLab reads the clock of the rocket and follows it. Other ground stations may need a few minutes of patience.
 
-Tested with the original ArduPilot 4.7.3 on a computer: commands without a key and with a wrong key are ignored, ours arrive, also after four restarts in a row. Not yet tested on a real flight controller.
+Tested with the original ArduPilot 4.7.3 on a computer: commands without a key and with a wrong key are ignored, ours arrive, also after four restarts in a row. The same over a real ESP32 with DroneBridge: with the right key the rocket answered every time after about 40 ms, with a wrong key never. Not yet tested on a real flight controller.
 
 ## Antennas
 
