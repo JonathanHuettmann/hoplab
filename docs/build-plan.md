@@ -79,7 +79,7 @@ The weights assume solid parts, so real ones come out a little lighter. Weigh th
 - **One failed print costs the whole plate.** Start with a small part, and use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
 - Models that come with imported parts are not on the plates. Download them from the list of parts.
 
-Checked on 26 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One) and OrcaSlicer 2.5 (Bambu Lab P2S). Bambu Studio is related to OrcaSlicer, but we have not tried it, nor Cura. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** Nobody has printed a plate yet.
+Checked on 26 and 27 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One), OrcaSlicer 2.5 (Bambu Lab P2S) and Bambu Studio 2.9.2 (Bambu Lab P3C). We have not tried Cura. For the 65 parts of the standard rocket with cameras, Bambu Studio estimates 6.1 + 4.0 + 0.3 + 1.0 hours on the P3C, before the extra walls and supports of the parts with a star. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** Nobody has printed a plate yet.
 
 The printers are listed in [`printers.ts`](../web/src/make/printers.ts). Yours is missing? Add one line.
 
