@@ -13,14 +13,17 @@ type Moving = { object: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3 }
 export class Model {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(20, 1, 10, 20000); private stage = new THREE.Group()
   private moving: Moving[] = []; private shapes = new Map<string, { shape: THREE.BufferGeometry; edges: THREE.BufferGeometry }>(); private controls?: OrbitControls
-  private frame = 0; private began = 0; private look = { z: 0, size: 100 }
+  private glide = 0; private frame = 0; private began = 0; private look = { z: 0, size: 100 }
 
   constructor(private renderer: THREE.WebGLRenderer, private guide: Guide, private design: Design, private made: (Made | undefined)[], interactive: boolean) {
     this.camera.up.set(0, 0, 1)
     this.scene.background = new THREE.Color('#ffffff')
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#a9b2b6', 2.3), this.stage)
     const sun = new THREE.DirectionalLight('#ffffff', 2); sun.position.set(-300, -500, 700); this.scene.add(sun)
-    if (interactive) { this.controls = new OrbitControls(this.camera, renderer.domElement); this.controls.enableZoom = false; this.controls.enablePan = false; this.controls.addEventListener('change', () => this.draw()) }
+    if (interactive) {
+      renderer.domElement.addEventListener('wheel', e => e.stopImmediatePropagation(), { capture: true }) // the wheel scrolls the page, two fingers zoom
+      const c = this.controls = new OrbitControls(this.camera, renderer.domElement); c.enablePan = false; c.minDistance = 2000; c.maxDistance = 12000; c.enableDamping = true; c.dampingFactor = 0.12
+      c.addEventListener('change', () => { this.draw(); this.glide ||= requestAnimationFrame(() => { this.glide = 0; c.update() }) }) }
   }
 
   private geometry(key: string, make: () => THREE.BufferGeometry) {
@@ -129,7 +132,7 @@ export class Model {
     this.stage.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; m?.dispose(); if (o instanceof THREE.Line && !(o instanceof THREE.LineSegments)) o.geometry.dispose() })
     this.stage.clear()
   }
-  dispose() { this.clear(); this.controls?.dispose(); for (const g of this.shapes.values()) { g.shape.dispose(); g.edges.dispose() } this.renderer.dispose() }
+  dispose() { this.clear(); cancelAnimationFrame(this.glide); this.controls?.dispose(); for (const g of this.shapes.values()) { g.shape.dispose(); g.edges.dispose() } this.renderer.dispose() }
 }
 
 const body = (id: string) => id.startsWith('tube') || id === 'coupler'

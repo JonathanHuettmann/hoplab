@@ -34,7 +34,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected), flying = useLive(l => l.status?.stage === 'flying')
   const file = useRef<HTMLInputElement>(null)
   const locked = useLive(l => l.locked), saves = useLive(l => l.room.saves), recording = useLive(l => l.room.recording), space = useLive(l => l.space)
-  const [dialog, setDialog] = useState<'' | 'projects' | 'start' | 'team'>(''), [note, setNote] = useState('')
+  const [dialog, setDialog] = useState<'' | 'projects' | 'start' | 'ready' | 'team'>(''), [note, setNote] = useState('')
   const reload = () => get<Info>('info').then(i => { setCatalog(i.wiring); setInfo(i) }).catch(e => setError(e.message))
 
   useEffect(() => { start() }, [])
@@ -65,6 +65,8 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const openId = (id: string) => enter({ id }).then(() => setDialog('')).catch(fail)
   const begin = (p: Project) => enter({ project: p }).then(() => setDialog('')).catch(fail)
   const restore = (v: Saved) => keep().then(() => { replace(parse(JSON.stringify(v.project))); setDialog('') }).catch(fail)
+  // The name of the project stays, everything the rocket consists of is exchanged
+  const exchange = (p: Project) => keep().then(v => { const { rocket, payload, wiring } = parse(JSON.stringify(p)); change({ rocket, payload, wiring }); setDialog(''); setNote(L(`Ersetzt. Der alte Stand ist Version ${v.rev} unter „Projekte“`, `Replaced. The old state is version ${v.rev} under "Projects"`)) }).catch(fail)
   const toFile = () => project && save((project.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'hoplab') + '.hoplab.json', JSON.stringify(project, null, 2), 'application/json')
   const open = async (f?: File) => { if (!f) return; let p; try { p = parse(await f.text()) } catch { return alert(L('Das ist keine HopLab-Datei.', 'This is not a HopLab file.')) } begin(p) }
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
@@ -93,11 +95,11 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
     {dialog === 'projects' && <ProjectDialog current={id} saves={saves} open={openId} start={() => setDialog('start')} restore={restore} fromFile={() => file.current?.click()} toFile={toFile} close={() => setDialog('')} />}
-    {dialog === 'start' && <StartDialog begin={begin} close={() => setDialog('')} />}
+    {(dialog === 'start' || (dialog === 'ready' && project)) && <StartDialog open={dialog === 'ready' ? project!.name : undefined} begin={begin} replace={exchange} close={() => setDialog('')} />}
     {dialog === 'team' && <TeamDialog people={people} lan={!!info?.lan} close={() => setDialog('')} />}
     <main>
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
-      {info && project && step === 'build' && <Build readyMade={() => setDialog('start')} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
+      {info && project && step === 'build' && <Build readyMade={() => setDialog('ready')} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
       {info && project && step === 'wire' && <Wire key={id} {...{ id, project, change, info, plan }} />}
       {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}

@@ -1,6 +1,6 @@
 # Ready-made rockets
 
-"Projects", then "New project" lists rockets that have been flown in simulation. Choose what you want to do and how high you want to go. Every one can be changed afterwards.
+"Ready-made rockets" in Build lists rockets that have been flown in simulation. After "Use" you decide: replace rocket, payload and blueprint in the open project, or start a new project. If you replace, the present state is saved as a version first, see "Projects", "Versions". The same list opens with "Projects", "New project". Choose what you want to do and how high you want to go. Every one can be changed afterwards.
 
 ![The list of ready-made rockets with filters for purpose and flight height](images/ready-made.png)
 

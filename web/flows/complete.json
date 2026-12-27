@@ -94,6 +94,13 @@
     {"click": "text=Flug ansehen"},
     {"wait": 5000, "shot": "11-wiedergabe"},
     {"click": ".control .actions button"},
-    {"expect_visible": "text=Auf den Startplatz stellen"}
+    {"expect_visible": "text=Auf den Startplatz stellen"},
+    {"click": "nav a >> text=Bauen"},
+    {"click": ".ready-made"},
+    {"click": "table.ready tbody tr:nth-child(2) .go"},
+    {"expect_visible": ".where >> text=Neues Projekt anlegen", "shot": "ersetzen-oder-neu"},
+    {"click": ".where button:nth-child(1)"},
+    {"expect_visible": ".toast >> text=Ersetzt"},
+    {"expect_hidden": "dialog"}
   ]
 }
