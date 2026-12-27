@@ -235,7 +235,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     // seen from the axis: right is -y. In a joint both numbers stand upright, one above the other, if the pieces are turned correctly
     const BARS: Record<number, string> = { 1: 'bc', 2: 'abged', 3: 'abgcd' }, W = 5, H = 7, B = 1.2, deep = Math.min(0.4, 0.4 * s.wall)
     const digit = (n: number, z: number) => M.union([...BARS[n]].map(k => {
-      const [r0, r1, z0, z1] = ({ a: [0, W, H - B, H], g: [0, W, (H - B) / 2, (H + B) / 2], d: [0, W, 0, B], b: [W - B, W, H / 2, H], c: [W - B, W, 0, H / 2] } as Record<string, number[]>)[k]
+      const [r0, r1, z0, z1] = ({ a: [0, W, H - B, H], g: [0, W, (H - B) / 2, (H + B) / 2], d: [0, W, 0, B], b: [W - B, W, H / 2, H], c: [W - B, W, 0, H / 2], e: [0, B, 0, H / 2] } as Record<string, number[]>)[k]
       return box(ri - 3, ri + deep, W / 2 - r1, W / 2 - r0, z + z0, z + z1)
     })).rotate(0, 0, MARK)
     const marks = [[digit(1, at[1] - 9)], [digit(2, at[1] + 2), digit(2, at[2] - 9)], [digit(3, at[2] + 2)]]

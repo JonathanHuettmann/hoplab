@@ -23,6 +23,7 @@ const cases = {
   'tall bay': { tallBay: true, modules: [] },
   'clear bay': { clearBay: true }, 'clear tall bay with cameras': { clearBay: true, tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
   'cameras': { camera: { width: 17.8, height: 21, depth: 15 } }, 'cameras above a tall bay': { tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
+  'printed tube': { settings: { printTube: true } },
   'other tube, printed': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true } },
 }
 let bad = 0
@@ -65,6 +66,18 @@ for (const [name, change] of Object.entries(cases)) {
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
     const v = placed[i][1].intersect(placed[j][1]).volume()
     if (v > 0.5) fail(placed[i][0], 'and', placed[j][0], 'overlap by', v.toFixed(1), 'mm³')
+  }
+  // Numbers in the printed tube: complete, nowhere near a hole, hidden behind the coupler, and at least half of the wall stays
+  if (s.printTube) {
+    const pieces = [1, 2, 3].map(i => parts.find(p => p.id === 'tube-' + i).solid), cut = body().subtract(wasm.Manifold.union(pieces)).decompose().filter(x => x.volume() > 0.01)
+    const coupler = parts.find(p => p.id === 'coupler'), covered = wasm.Manifold.union([[0, 0, 0], ...coupler.others].map(o => { const b = coupler.solid.translate(0, 0, o[2]).boundingBox(); return wasm.Manifold.cube([200, 200, b.max[2] - b.min[2]], true).translate(0, 0, (b.max[2] + b.min[2]) / 2) }))
+    const area = { 1: 7 * 1.2, 2: 3 * 5 * 1.2 + 2 * 1.2 * 2.6, 3: 3 * 5 * 1.2 + 7 * 1.2 - 3 * 1.44 }, want = [1, 2, 2, 3].reduce((t, n) => t + area[n], 0), got = cut.reduce((t, x) => t + x.volume(), 0) / Math.min(0.4, 0.4 * s.wall)
+    if (Math.abs(got / want - 1) > 0.25) fail('numbers in the tube', got.toFixed(1), 'instead of', want.toFixed(1), 'mm²')
+    for (const x of cut) {
+      if (x.subtract(covered).volume() > 0.01) fail('a number is not covered by the coupler', x.boundingBox())
+      if (x.subtract(wasm.Manifold.cylinder(900, s.tube / 2 - s.wall / 2, s.tube / 2 - s.wall / 2, 200)).volume() > 0.01) fail('a number is cut too deep')
+    }
+    console.log(`  numbers: ${cut.length} cuts, ${got.toFixed(1)} of ${want.toFixed(1)} mm²`)
   }
   if (rods.some(r => !(r.length > 30))) fail('rods', rods)
   console.log(`${name}: ${parts.length} parts, ${grams.toFixed(0)} g, rods ${rods.map(r => r.length).join(' ')}`)
