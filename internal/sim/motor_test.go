@@ -52,10 +52,12 @@ func TestMotor(t *testing.T) {
 	// A second ground station watches what reaches the motors
 	var mu sync.Mutex
 	var out [4]uint16
+	seen := 0
 	watcher, err := link.WiFi(b.Addr().String(), link.Hooks{Frame: func(f frame.Frame, _ bool) {
 		if m, ok := f.GetMessage().(*ardupilotmega.MessageServoOutputRaw); ok {
 			mu.Lock()
 			out = [4]uint16{m.Servo1Raw, m.Servo2Raw, m.Servo3Raw, m.Servo4Raw}
+			seen++
 			mu.Unlock()
 		}
 	}})
@@ -97,6 +99,7 @@ func TestMotor(t *testing.T) {
 		}
 	}
 	until("connection", 30*time.Second, func() bool { return l.Ready() == nil })
+	until("watching", 30*time.Second, func() bool { mu.Lock(); defer mu.Unlock(); return seen > 3 }) // its request may get lost too
 	prepare := func(n int) *link.Motor {
 		t.Helper()
 		var m *link.Motor
