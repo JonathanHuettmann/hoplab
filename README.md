@@ -146,7 +146,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
 simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
-## Results, 27 December 2026 (version 0.7.0)
+## Results, 27 December 2026 (version 0.8.0)
 
 A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m of the launch point and upright. Standard rocket: one Klima D9-P,
 100 g payload, fins, mean wind 0-6 m/s plus gusts.
@@ -169,7 +169,7 @@ A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, withi
 the parachute are assumptions until the test bench has run. Simulated GPS is more accurate than real GPS.
 
 - Without fins one of 24 rockets tipped over, even at low thrust and light payload. Use fins.
-- Three solid motors make the rocket too fast for the propellers to control. HopLab rejects this setup.
+- Three D9 or E20 motors are too fast for the propellers with standard fins, and HopLab rejects this setup. With [moving flaps on large fins](docs/flight-dynamics.md#moving-fins-or-tilting-arms) three E20 landed in 30 of 30 flights, with large fixed fins in 21.
 - ArduPilot 4.7.3 ignores the range sensor of external flight models. `internal/sim/sitl.go` works around it.
 - On a busy computer the onboard scripts could stand still for seconds while the simulated rocket flew on. The simulation now waits for them (`internal/sim/pulse.go`): slowed down on purpose, 12 of 12 flights land instead of 6.
 
