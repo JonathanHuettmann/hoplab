@@ -2,10 +2,11 @@
 
 What keeps the rocket straight on the way up, where it fails, and what we changed after flying it a few thousand times in the simulator. **Everything here is simulated.** The simulator treats the rocket as a stiff body, see [what it leaves out](#what-the-simulator-cannot-show).
 
-## Two ways to steer
+## Three ways to steer
 
 - **Propellers** push air down. The faster the rocket already moves through the air, the less they can add. The standard drive loses its grip at about 26 m/s, faster drives at 32 to 40 m/s.
 - **Fins** do nothing on the pad and get stronger with the square of the speed.
+- **Flaps on the fins** turn that strength into steering. They are an option for fast rockets, see [moving fins or tilting arms](#moving-fins-or-tilting-arms).
 
 So the propellers have to rule at the start and the fins at high speed. In between, both have to want the same thing.
 
@@ -34,9 +35,53 @@ What helped, both together:
 | 2 + 2 x E31 | 41 m/s | 197 m | 30 of 30 |
 | 2 + 2 x E20 | 45 m/s | 254 m | 28 of 30 |
 
-With failures, two E20 and 10 flights each: no ignition, late ignition, one dud motor, stuck range sensor, GPS loss and a lost propeller all end safely, some under the parachute. With a weak battery 6 of 10 landed, 4 came down under the parachute.
+With failures, two E20 and 10 flights each: no ignition, late ignition, one dud motor, stuck range sensor, GPS loss and a lost propeller all end safely, some under the parachute. A weak battery was the exception, see [falling gently](#falling-gently).
 
 Beyond 45 m/s it fails more often: three E20 at 56 m/s landed 14 of 20. Hard acceleration is a problem of its own: one F67 at 41 m/s landed 23 of 30, so we left that motor out of the library. HopLab therefore reports a problem above that speed and offers rockets that work instead, each with its height and speed. In **Build**, click a fin to change its size, or use one of the proposals.
+
+## Falling gently
+
+While falling tail first, large fins want to turn the rocket around. Above about 17 m/s propellers at low thrust could not always prevent that, and with a weak battery some rockets hit the ground at up to 12 m/s. Now the propellers push a little more from 12 m/s on. With a battery that gives 25 % less thrust, two E20 and 40 flights each:
+
+| | Before | Now |
+|---|---|---|
+| Large fixed fins | 25 landed | 36 landed, 4 under the parachute |
+| With flaps | 35 landed, 4 hard | 39 landed, 1 hard |
+
+## Moving fins or tilting arms
+
+Can the rocket steer better if something moves? We compared large fixed fins with two ideas, 20 flights each with the same wind up to 6 m/s:
+
+| Motors | Top speed | Fixed fins | Whole fins turn 15° | Propeller arms tilt 15° |
+|---|---|---|---|---|
+| 1 x D9 | 13 m/s | 20 | 20 | 20 |
+| 2 x E20 | 40 m/s | 18 | 20 | 19 |
+| 2 + 2 x E20 | 45 m/s | 19 | 18 | 19 |
+| 3 x E31 | 49 m/s | 18 | 20 | 20 |
+| 3 x E20 | 55 m/s | 17 | 20 | 18 |
+| 3 x E30 | 59 m/s | 13 | 18 | 14 |
+| 3 x F44 | 75 m/s | 9 | 15 | 9 |
+
+**Tilting arms: dropped.** They turn the thrust of propellers that hardly push any more at high speed, so they help little where help is needed. In wind up to 13 m/s they landed 19 of 20 instead of 18, which can be chance. And they are dangerous: with one arm servo stuck at full tilt only 5 of 10 slow flights landed and one crashed.
+
+**Moving fins: built in, but smaller.** A whole fin that jams at 15° tipped every fast rocket over. A flap on the lower edge that turns only 10° steers almost as well and forgives more. In **Build**, choose tail fins "With flaps". 30 flights each with the program that ships with HopLab:
+
+| Motors | Top speed | Large fixed fins | With flaps |
+|---|---|---|---|
+| 1 x D9 | 13 m/s | not flown | 30 of 30 |
+| 2 x E20 | 40 m/s | 30 of 30 | 30 of 30 |
+| 2 + 2 x E20 | 42 m/s | 29 of 30 | **26 of 30**: keep the fixed fins |
+| 3 x E31 | 49 m/s | 22 of 30 | 30 of 30 |
+| 3 x E20 | 51 m/s, 56 without flaps | 21 of 30 | 30 of 30 |
+| 2 x F44 | 52 m/s | not flown | 29 of 30 |
+| 3 x E30 | 56 m/s | not flown | 29 of 30 |
+| 3 x F44 | 72 m/s | not flown | 22 of 30 |
+
+HopLab therefore allows 55 m/s with flaps instead of 45 m/s. Nearly all others came down under the parachute. Two pairs in a row do better without flaps. We do not know why yet, so HopLab advises against that combination.
+
+**If one flap jams at full turn**, 20 flights each: with two E20 15 landed and 5 came down under the parachute, with three E31 5 and 15, with three E20 1 and 19. None crashed. The printed forks at the fin tips stop each flap at 10 degrees, so never file them away.
+
+What it costs: 120 g, about 10 m of height, four small servos with their own 5 V supply, and three of the four switched outputs of the payload. The flaps work only while the rocket climbs faster than 6 m/s. On the pad they answer when you lean the rocket by hand, so you can check their direction. Nobody has built them yet.
 
 ## Never trust one number
 
@@ -74,7 +119,7 @@ The standard rocket is not affected in the same way: nothing opens at its top, a
 
 ## Ideas worth trying
 
-- **Moving flaps on the fins.** A small servo per fin would steer exactly where propellers get weak. Nobody has built this for HopLab yet.
+- **Landing with a lost propeller.** Tilting arms could cancel the spin of the remaining three. ArduPilot's own control cannot do that, it needs a program of its own.
 - Different control gains by air speed, measured with a small pitot tube
 - A second, independent flight computer that only watches
 

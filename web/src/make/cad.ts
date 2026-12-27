@@ -13,7 +13,7 @@ export type Rocket = {
   hatch?: boolean // kilometre rocket: only its payload bay, nothing else counts then
   motor: { diameter: number; length: number }; offsets: [number, number][]
   battery: { height: number; width: number; depth: number }
-  propeller: number; fins: boolean; largeFins?: boolean; tallBay?: boolean; clearBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
+  propeller: number; fins: boolean; largeFins?: boolean; finFlaps?: boolean; tallBay?: boolean; clearBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
   modules: number[] // heights of modules that need a carrier plate
 }
 export type Name = { de: string; en: string }
@@ -53,6 +53,9 @@ export const MARK = 105
 
 /** Tail fins: width, height of the outer and of the inner end. Areas as in internal/rocket/rocket.go */
 export const FIN = [50, 193, 215], LARGE_FIN = [62, 209, 233]
+/** Moving flaps. Distances out are measured from the outside of the tail ring. hinge, servo: heights of the hinge wire and of the middle of the servo,
+ * shaft: height of its shaft, horn: how far the push rod sits beside the fin, at: how far out it runs, turn: degrees to each side */
+export const FLAP = { from: 5, to: 57.5, bottom: 157.6, hinge: 181, horn: 14, at: 14.75, servo: 281, shaft: 275.5, out: 8.7, turn: 10 }
 
 export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   if (r.hatch) return hatch(wasm, s)
@@ -193,8 +196,27 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     const [wide, tip, root] = r.largeFins ? LARGE_FIN : FIN, outline = C.evenOdd([[[0, 155], [wide, 155], [wide, tip], [0, root]]])
     const fin = outline.extrude(1.4, 0, 0, [1, 1], true).rotate(90, 0, 0).translate(ro + g, 0, 0)
     tail = tail.add(four(fin)).add(collar(155, root, 1).intersect(four(box(0, 60, -5, 5, 150, root + 5)))) // a strip to glue each fin on
+    if (r.finFlaps && r.largeFins) {
+      const o = ro + g, H = FLAP.hinge, pin = along(1.05, o + 1, 200, 0, H), rib = o + FLAP.to + 1, end = o + wide + 0.5
+      const post = (x0: number, x1: number) => box(x0, x1, -3, 3, 155, H + 5).add(M.hull([box(x0, x1, -3, 3, H + 4, H + 5), box(x0, x1, -1, 1, H + 8, H + 9)]))
+      const thick = outline.extrude(2, 0, 0, [1, 1], true).rotate(90, 0, 0).translate(o, 0, 0).subtract(box(o + 3, rib + 1, -5, 5, 100, H + 3.5))
+      // The outer post ends in a fork: a flap cannot turn further than this, whatever its servo does
+      const fork = box(rib - 3.5, end, -7.4, 7.4, 155, 156.6).add(box(rib - 3.5, end, 5, 7.4, 155, 162)).add(box(rib - 3.5, end, -7.4, -5, 155, 162))
+      tail = tail.subtract(four(box(o + 1.45, 200, -2, 2, 100, 300))).add(four(M.union([thick, post(o + 0.5, o + 4), post(rib, end), fork]))).subtract(four(pin))
+      const x0 = o + FLAP.from, x1 = o + FLAP.to, hx = o + FLAP.at
+      const dot = (y: number, z: number, rad: number) => along(rad, hx - 1.25, hx + 1.25, y, z)
+      const flap = M.union([along(2.6, x0, x1, 0, H), box(x0, x1, -0.8, 0.8, FLAP.bottom, H), M.hull([dot(0, H, 2.6), dot(FLAP.horn, H, 2.4), dot(0, H - FLAP.horn - 3, 0.8)])])
+        .subtract(along(1.1, 0, 200, 0, H)).subtract(along(0.65, 0, 200, FLAP.horn, H))
+      add('fin-flap', 'Fin flap', 'Heckklappe', flap, { count: 4, others: quarter, walls: 4, note: { en: 'Stands on its thin edge: print it with a brim. It has to turn easily on the wire.', de: 'Steht auf der dünnen Kante: mit Rand (Brim) drucken. Sie muss sich leicht auf dem Draht drehen.' } })
+      const S = FLAP.servo, mid = o + FLAP.out
+      const holder = M.union([ring(o + 2.2, o, S - 23, S + 23).intersect(box(0, 60, -10, 12, 200, 400)), box(ro - 4, mid + 9, 4, 7, S - 23, S + 19), M.hull([box(ro - 4, mid + 9, 4, 7, S - 23, S - 20), box(ro - 4, ro + 3, -8, 7, S - 23, S - 20)])])
+        .subtract(cyl(o, 0, 1000)).subtract(box(mid - 6.3, mid + 6.3, -30, 30, S - 11.7, S + 11.7)).subtract(M.union([-14, 14].map(z => along(0.8, -30, 30, 0, 0).rotate(0, 0, 90).translate(mid, 0, S + z))))
+      add('flap-servo-holder', 'Flap servo holder', 'Halter für ein Klappenservo', holder, { count: 4, others: quarter, walls: 5, infill: 50, note: { en: 'Glue it on the tube above each fin. The servo goes in from the back and is held by its two screws.', de: 'Über jeder Flosse auf das Rohr kleben. Das Servo kommt von hinten hinein und hält mit seinen beiden Schrauben.' } })
+      drill.push({ z: 308, angles: [340, 70, 160, 250], size: 5, what: { en: 'cables of the flap servos', de: 'Kabel der Klappenservos' } })
+    }
   }
-  add('tail', r.fins ? 'Tail with fins and leg brackets' : 'Ring with leg brackets', r.fins ? 'Heck mit Flossen und Beinhaltern' : 'Ring mit Beinhaltern', tail)
+  add('tail', r.fins ? 'Tail with fins and leg brackets' : 'Ring with leg brackets', r.fins ? 'Heck mit Flossen und Beinhaltern' : 'Ring mit Beinhaltern', tail,
+    r.fins && r.largeFins && r.finFlaps ? { walls: 4, note: { en: 'The edge above each flap is a bridge of 55 mm: print it slowly with full cooling, then clean it with a file. Leave the forks at the tips as they are.', de: 'Die Kante über jeder Klappe ist eine Brücke von 55 mm: langsam und mit voller Kühlung drucken, danach mit der Feile säubern. Die Gabeln an den Spitzen so lassen, wie sie sind.' } } : {})
 
   // Legs: two struts each. Rods are measured from the pivots
   const lift = r.legs.clearance - 150, foot = { r: r.legs.radius, z: 10 - lift }, px = ro + 8.5

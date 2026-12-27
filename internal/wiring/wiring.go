@@ -104,8 +104,7 @@ var phases = []string{"BOOST", "BOOST2", "COAST", "FALL", "BRAKE", "LAND", "DONE
 var okName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
 
 const (
-	maxOutputs = 4 // servo functions Script3 to Script6
-	maxNodes   = 60
+	maxNodes = 60
 )
 
 func quote(s string) string {
@@ -135,8 +134,16 @@ func quote(s string) string {
 	return b.String()
 }
 
-// Compile checks the diagram and generates the script. In simulated flights module values are generated instead of read.
-func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Program {
+// tooFew by the number of switched outputs that are free, the last one for all others
+var tooFew = [3]rocket.Text{
+	{DE: "Bei dieser Rakete ist kein Schaltausgang für die Nutzlast frei: Heckklappen und zweites Motorpaar brauchen alle.", EN: "This rocket has no switched output left for the payload: tail flaps and the second pair of motors need them all."},
+	{DE: "Bei dieser Rakete ist nur ein Schaltausgang für die Nutzlast frei, die Heckklappen brauchen die anderen. Es ist der erste in der Nutzlast.", EN: "This rocket has only one switched output left for the payload, the tail flaps need the others. It is the first one in the payload."},
+	{DE: "So viele Schaltausgänge hat diese Rakete nicht: Es sind drei, bei der Standardrakete vier.", EN: "This rocket does not have that many switched outputs: there are three, four on the standard rocket."},
+}
+
+// Compile checks the diagram and generates the script. The rocket has free switched outputs left for the payload, 4 at most
+// (servo functions Script3 to Script6). In simulated flights module values are generated instead of read.
+func Compile(g Graph, placed []Placed, mods []parts.Part, free int, simulated bool) Program {
 	p := Program{Issues: []rocket.Issue{}, Channels: []Channel{}}
 	add := func(level, de, en string) {
 		p.Issues = append(p.Issues, rocket.Issue{Level: level, Text: rocket.Text{DE: de, EN: en}, Area: "wire"})
@@ -516,8 +523,8 @@ func Compile(g Graph, placed []Placed, mods []parts.Part, simulated bool) Progra
 				at(id, "error", fmt.Sprintf("Den Schaltausgang %q gibt es nicht. Vielleicht ist sein Modul nicht mehr im Nutzlastfach.", nd.Output), fmt.Sprintf("There is no output %q. Perhaps its module is no longer in the payload bay.", nd.Output))
 				continue
 			}
-			if o >= maxOutputs {
-				at(id, "error", "Die Rakete hat nur 4 Schaltausgänge.", "The rocket has only 4 switched outputs.")
+			if o >= free {
+				at(id, "error", tooFew[min(free, 2)].DE, tooFew[min(free, 2)].EN)
 				continue
 			}
 			used[o] = true

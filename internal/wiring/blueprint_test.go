@@ -47,7 +47,7 @@ func TestBlueprint(t *testing.T) {
 	if len(pay) != 2 || cam != "camera-xiao-sense" || len(g.Nodes) != 6 || g.Nodes[1].ID != "n2" || g.Nodes[1].Y < 400 || g.Nodes[2].Signal != "m2.temp" || g.Edges[2].Filter != "height > 20 and m2.temp < 40" || g.Nodes[4].Text != "{{round(height)}} m, {{m2.temp}} C" || g.Edges[0].From != "n2" {
 		t.Errorf("%+v %s %+v", pay, cam, g)
 	}
-	if p := Compile(g, append(pay, Placed{UID: Cameras, Module: cam}), list, true); !p.OK() {
+	if p := Compile(g, append(pay, Placed{UID: Cameras, Module: cam}), list, 4, true); !p.OK() {
 		t.Errorf("%+v", p.Issues)
 	}
 	// Into an empty one: the sensor comes along with its setting

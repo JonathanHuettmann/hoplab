@@ -20,7 +20,7 @@ const wasm = await Module(); wasm.setup()
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
 const camera = { width: 17.8, height: 21, depth: 15 }, L = (de, en) => (typeof de === 'object' ? de.en : en)
 const cases = {
-  standard: {}, 'rigid legs, no modules': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'three motors': { n: 3 }, 'two pairs': { n: 2, stages: 2 },
+  standard: {}, 'rigid legs, no modules': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'three motors': { n: 3 }, 'two pairs': { n: 2, stages: 2 }, flaps: { largeFins: true, finFlaps: true },
   'clear bay with cameras': { clearBay: true, camera }, 'tall bay with cameras': { tallBay: true, modules: [], camera }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
   'printed tube, antennas': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true, antenna: '868' } },
 }
@@ -28,7 +28,7 @@ let bad = 0
 const fail = (...a) => { bad++; console.log('  FAIL', ...a) }
 for (const [name, change] of Object.entries(cases)) {
   const c = { ...base, ...change }, s = { ...defaults, ...c.settings }, rocket = { ...c, offsets: offsets(c.n, c.motor.diameter, c.stages) }, d = design(wasm, rocket, s)
-  const payload = { sensors: [{ name: 'Air' }], serial: undefined, cameras: !!c.camera, outputs: [{ module: { en: 'Flash', de: 'Blitz' }, output: { en: 'Light', de: 'Licht' } }] }
+  const payload = { sensors: [{ name: 'Air' }], serial: undefined, cameras: !!c.camera, flaps: !!c.finFlaps, outputs: [{ module: { en: 'Flash', de: 'Blitz' }, output: { en: 'Light', de: 'Licht' } }] }
   const { things, steps } = guide({ rocket, settings: s, printed: d.parts, armRadius: d.armRadius, door: d.door, drill: d.drill, payload, modules: [], soldered: [], twoPairs: c.stages === 2, ownModels: [] })
   const used = new Map(), screws = {}
   for (const x of steps) {

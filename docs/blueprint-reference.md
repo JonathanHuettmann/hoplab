@@ -171,7 +171,7 @@ Use them as `signal` or in formulas. Those without a dot are built in, they need
 
 ## Outputs in this payload bay
 
-The rocket has four switched outputs.
+This rocket has 4 switched outputs for the payload.
 
 | Output | |
 |---|---|

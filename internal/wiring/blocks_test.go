@@ -44,7 +44,7 @@ func play(t *testing.T, g Graph) string {
 	t.Helper()
 	exe := lua(t)
 	mods, _ := parts.Load("")
-	p := Compile(g, bay, mods, false)
+	p := Compile(g, bay, mods, 4, false)
 	if !p.OK() {
 		t.Fatalf("%+v", p.Issues)
 	}
@@ -115,7 +115,7 @@ func TestStepErrors(t *testing.T) {
 		"trigger comes first":   {[]Node{a, {ID: "b", Type: "phase", Phase: "DONE"}}, line("a b")},
 		"which routes":          {[]Node{a, {ID: "b", Type: "router", Mode: "x"}}, line("a b")},
 	} {
-		p := Compile(g, bay, mods, true)
+		p := Compile(g, bay, mods, 4, true)
 		if p.OK() || p.Lua != "" || !strings.Contains(p.Issues[0].Text.EN, want) || p.Issues[0].Node == "" {
 			t.Errorf("%s: %+v", want, p.Issues)
 		}

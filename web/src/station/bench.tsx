@@ -125,7 +125,7 @@ export function Settings({ height }: PaneProps) {
     setBusy(''); if (bad.length) setError(bad.join('. '))
   }
   const compare = (name: string, text: string) => { const values = readParams(text); if (!Object.keys(values).length) return setError(L('In dieser Datei stehen keine Einstellungen.', 'This file contains no settings.')); setError(''); setOther({ name, values }); setOnly(true) }
-  const plan = () => compare(L('HopLab-Verkabelungsplan', 'HopLab wiring plan'), parameters(payloadOf(kitOf(s.info.parts, s.project.rocket), s.project.payload.map((p, i) => ({ i, part: s.info.parts.find(m => m.id === p.module)! })).filter(m => m.part).map(m => ({ part: m.part, name: moduleName(s.project.payload, m.i, m.part, L) }))), s.project.rocket.stages === 2))
+  const plan = () => compare(L('HopLab-Verkabelungsplan', 'HopLab wiring plan'), parameters(payloadOf(kitOf(s.info.parts, s.project.rocket), s.project.payload.map((p, i) => ({ i, part: s.info.parts.find(m => m.id === p.module)! })).filter(m => m.part).map(m => ({ part: m.part, name: moduleName(s.project.payload, m.i, m.part, L) })), s.project.rocket), s.project.rocket.stages === 2))
   const keep = () => save('flight-controller.param', Object.keys(all).sort().map(n => `${n},${plain(all[n].value)}`).join('\n') + '\n')
   const have = Object.keys(all).length
   return <div className="table-pane settings-pane">

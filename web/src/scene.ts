@@ -8,7 +8,8 @@ import { CAMERA_RING, HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
 import { cameraRing } from './cameraModel'
 import { highRocket, makeSatellite } from './highModel'
-import { HOLES, offsets, STRUT } from './make/cad'
+import { FLAP, HOLES, offsets, STRUT } from './make/cad'
+import { hasFlaps } from './make/wiring'
 import { makeTower } from './towerModel'
 import { towerOf } from './project'
 
@@ -355,9 +356,15 @@ export class RocketScene {
       part = 'fins'
       if (config.fins) {
         const [wide, tip, root] = config.largeFins ? [0.062, 0.209, 0.233] : [0.05, 0.193, 0.215]
-        const s = new THREE.Shape(); s.moveTo(0, 0.155); s.lineTo(wide, 0.155); s.lineTo(wide, tip); s.lineTo(0, root)
-        const f = add(new THREE.ExtrudeGeometry(s, { depth: 0.0015, bevelEnabled: false }), mat(ORANGE), 0, x * R, z * R)
-        f.rotation.y = Math.PI / 2 - a
+        const sheet = (points: [number, number][], colour: string | number) => { add(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p => new THREE.Vector2(...p))), { depth: 0.0015, bevelEnabled: false }), mat(colour), 0, x * R, z * R).rotation.y = Math.PI / 2 - a }
+        if (hasFlaps(config)) { // see FLAP in make/cad.ts
+          const [from, to, bottom, top] = [FLAP.from, FLAP.to, FLAP.bottom, FLAP.hinge + 3.5].map(v => v / 1000), out = R + FLAP.out / 1000
+          sheet([[0, 0.155], [0.004, 0.155], [0.004, top], [to + 0.001, top], [to + 0.001, 0.155], [wide, 0.155], [wide, tip], [0, root]], ORANGE)
+          sheet([[from, bottom], [to, bottom], [to, top - 0.001], [from, top - 0.001]], '#30363a')
+          add(new THREE.BoxGeometry(0.0275, 0.0228, 0.0122), mat('#30363a'), FLAP.servo / 1000, x * out, z * out).rotation.y = -a
+          const at = R + FLAP.at / 1000, side = -FLAP.horn / 1000
+          cyl(0.0008, FLAP.hinge / 1000, FLAP.shaft / 1000, mat('#aeb4b8')).position.set(x * at + z * side, (FLAP.hinge + FLAP.shaft) / 2000, z * at - x * side)
+        } else sheet([[0, 0.155], [wide, 0.155], [wide, tip], [0, root]], ORANGE)
       }
 
       // Damped leg, turned by 45 degrees

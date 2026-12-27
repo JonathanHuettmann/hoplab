@@ -30,6 +30,7 @@ func TestWaysOut(t *testing.T) {
 		"three D9":         {rocket.Config{Motor: "d9", Count: 3, Fins: true, Assist: 1.3}, "Faster propellers"},
 		"two E20":          {rocket.Config{Motor: "e20", Count: 2, Fins: true, Assist: 1.3}, "Large tail fins"},
 		"two pairs of E20": {rocket.Config{Motor: "e20", Count: 2, Stages: 2, Fins: true, Assist: 1.3}, "Large tail fins"},
+		"three E31":        {rocket.Config{Motor: "motor-cesaroni-e31", Count: 3, Fins: true, Large: true, Assist: 1.3}, "Tail fins with flaps"},
 		"two F44":          {rocket.Config{Motor: "motor-aerotech-f44", Count: 2, Fins: true, Large: true, Assist: 1.3}, "Only 1 motor"},
 	} {
 		var fixes []rocket.Fix

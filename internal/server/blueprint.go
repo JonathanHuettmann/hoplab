@@ -228,7 +228,7 @@ func part(path string, from int64) (string, int64) {
 // Guide is what an agent needs to know to write a blueprint for this project.
 func (p *Project) Guide() string {
 	list, _ := parts.Load(parts.Dir())
-	return wiring.Guide(wiring.Kind(p.Rocket.Airframe, p.Rocket.Engine), p.placed(list), list)
+	return wiring.Guide(wiring.Kind(p.Rocket.Airframe, p.Rocket.Engine), p.placed(list), list, p.Rocket.Outputs())
 }
 
 // Export writes the wiring of the project as a blueprint.

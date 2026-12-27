@@ -40,7 +40,7 @@ func TestCompile(t *testing.T) {
 		t.Fatal(bad, len(mods))
 	}
 	for _, simulated := range []bool{true, false} {
-		p := Compile(sample(), bay, mods, simulated)
+		p := Compile(sample(), bay, mods, 4, simulated)
 		if !p.OK() || len(p.Issues) > 0 || p.Lua == "" {
 			t.Fatalf("%+v", p.Issues)
 		}
@@ -66,7 +66,7 @@ func TestModules(t *testing.T) {
 	mods, _ := parts.Load("")
 	set := func(p Placed) *Program {
 		p.UID, p.Module = "m1", "air"
-		r := Compile(Graph{}, []Placed{p}, mods, false)
+		r := Compile(Graph{}, []Placed{p}, mods, 4, false)
 		return &r
 	}
 	p := set(Placed{Name: "  Außenluft ", Settings: map[string]any{"interval": .5}, Signals: map[string]Adjust{"humidity": {Off: true}, "temp": {Offset: -1.5}}})
@@ -107,7 +107,7 @@ func TestReject(t *testing.T) {
 		"edge":    {[]Node{{ID: "a", Type: "once"}}, line("a z")},
 		"timer 0": {[]Node{{ID: "a", Type: "timer"}}, nil},
 	} {
-		if p := Compile(g, bay, mods, true); p.OK() || p.Lua != "" {
+		if p := Compile(g, bay, mods, 4, true); p.OK() || p.Lua != "" {
 			t.Errorf("%s: accepted", name)
 		}
 	}
@@ -120,7 +120,7 @@ func TestSensorBoard(t *testing.T) {
 		for i, id := range ids {
 			bay = append(bay, Placed{UID: "m" + string(rune('1'+i)), Module: id})
 		}
-		p := Compile(Graph{}, bay, mods, false)
+		p := Compile(Graph{}, bay, mods, 4, false)
 		if !p.OK() {
 			t.Fatal(ids, p.Issues)
 		}

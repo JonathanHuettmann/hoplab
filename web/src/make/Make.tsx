@@ -59,10 +59,10 @@ export function Make({ project, change, info, plan }: { project: Project; change
   const built = job?.design, named = modules.map(m => ({ part: m.part, name: moduleName(project.payload, m.i, m.part, L) })), sensors = bay ? [] : modules.filter(m => m.part.driver)
   // The guide starts over only when the rocket or the payload changes, not with every part that is computed
   const guideKey = built ? JSON.stringify([job.key, project.rocket, named.map(n => [n.part.id, n.name]), settings, lang]) : ''
-  const made = useMemo(() => !built || !wanted ? null : bay ? { guide: hatchGuide(built.parts, built.rods), payload: payloadOf(kit, named), twoPairs: false } : guideOf(project, kit, wanted.rocket, settings, built, named), [guideKey, built])
+  const made = useMemo(() => !built || !wanted ? null : bay ? { guide: hatchGuide(built.parts, built.rods), payload: payloadOf(kit, named, project.rocket), twoPairs: false } : guideOf(project, kit, wanted.rocket, settings, built, named), [guideKey, built])
   const printed = useMemo(() => ready ? job!.design!.parts.map((p, i) => ({ ...p, made: job!.made[i]! })) : [], [job, ready])
   const circuit = made && !bay ? wiringPlan(made.payload, made.twoPairs, L, lang === 'de') : ''
-  const spark = ignition(L), outputs = payloadOf(kit, named).outputs
+  const spark = ignition(L), outputs = payloadOf(kit, named, project.rocket).outputs
   const own = bay ? [] : modules.filter((m, i) => m.part.model && modules.findIndex(x => x.part.id === m.part.id) === i)
   const missing = items.filter(i => !have.has(i.id) && i.group !== 'launch'), sums = new Map<string, number>()
   for (const i of missing) if (i.price) sums.set(i.price.currency, (sums.get(i.price.currency) ?? 0) + i.price.amount * i.count)

@@ -26,7 +26,7 @@ Of the 1 km rocket only the [bay with its hatch](kilometre-rocket.md#the-bay-wit
 
 ## What switches what
 
-A table in **Make** and **Wire** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
+A table in **Make** and **Wire** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, [tail flaps](flight-dynamics.md#moving-fins-or-tilting-arms), payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
 
 ## Wiring plan
 

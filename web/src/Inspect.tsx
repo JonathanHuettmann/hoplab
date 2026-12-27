@@ -9,6 +9,7 @@ import { CAMERA, CAMERAS, eventsOf, EVENTS, HIGH, highScale, kitOf, legsScale, m
 import { addRule, changeRule, removeModule, removeRule, rulesOf } from './rules'
 import { eventOrigin } from './wire/catalog'
 import { From, Choice, Panel, Slider } from './ui'
+import { hasFlaps, outputsLeft } from './make/wiring'
 
 /** What is selected: 'bay', 'motor' and so on, or 'm:' with the uid of a module. */
 export type Selection = string
@@ -83,6 +84,7 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
 }) {
   const { L, N } = useLang()
   const c = project.rocket, set = (p: Partial<typeof c>) => change({ rocket: { ...c, ...p } })
+  const switches = new Set(project.wiring.nodes.filter(n => n.type === 'switch').map(n => n.output)).size
   const high = variant(c) === HIGH, scale = high ? highScale : c.engine ? legsScale : { radius: 1, mass: 1 }
   const kit = kitOf(info.parts, c), of = (kind: HopPart['kind']) => info.parts.filter(p => p.kind === kind && (kind !== 'solid-motor' || p.id === c.motor || p.motor!.diameter > 30 === high))
   const figures = {
@@ -121,10 +123,12 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
     case 'fins': if (high) return panel(L('Heckflossen', 'Tail fins'), <><p>{L('Sie halten die Rakete im Steigflug gerade. Ohne sie fliegt diese Rakete nicht.', 'They keep the rocket straight on the way up. This rocket cannot fly without them.')}</p>{contents}
         {plan?.report.high && <p className="quiet">{L(`Stabil: Der Druckpunkt liegt ${N(plan.report.high.margin, 1)} Rumpfdurchmesser unter dem Schwerpunkt.`, `Stable: the centre of pressure lies ${N(plan.report.high.margin, 1)} body diameters below the centre of gravity.`)}</p>}</>)
       return panel(L('Heckflossen', 'Tail fins'), <>
-      <Choice label={L('Größe', 'Size')} value={!c.fins ? 'none' : c.largeFins ? 'large' : 'small'} onChange={v => set({ fins: v !== 'none', largeFins: v === 'large' || undefined })}
-        options={[{ value: 'none', label: L('Keine', 'None'), note: '0 g' }, { value: 'small', label: L('Normal', 'Standard'), note: '17 g' }, { value: 'large', label: L('Groß', 'Large'), note: '30 g' }]} />
+      <Choice label={L('Größe', 'Size')} value={!c.fins ? 'none' : hasFlaps(c) ? 'flaps' : c.largeFins ? 'large' : 'small'} onChange={v => set({ fins: v !== 'none', largeFins: v === 'large' || v === 'flaps' || undefined, finFlaps: v === 'flaps' || undefined })}
+        options={[{ value: 'none', label: L('Keine', 'None'), note: '0 g' }, { value: 'small', label: L('Normal', 'Standard'), note: '17 g' }, { value: 'large', label: L('Groß', 'Large'), note: '30 g' }, { value: 'flaps', label: L('Mit Klappen', 'With flaps'), note: '150 g' }]} />
       <p className="quiet">{L('Sie halten die Rakete im Wind gerade.', 'They keep the rocket straight in wind.')}</p>
-      <p className="quiet">{L('Große Flossen sind für starke Motoren: Ist die Rakete zu schnell für ihre Propeller, führen die Flossen, und die Propeller dämpfen nur noch.', 'Large fins are for strong motors: when the rocket is too fast for its propellers, the fins lead and the propellers only damp.')}</p></>)
+      <p className="quiet">{L('Große Flossen sind für starke Motoren: Ist die Rakete zu schnell für ihre Propeller, führen die Flossen, und die Propeller dämpfen nur noch.', 'Large fins are for strong motors: when the rocket is too fast for its propellers, the fins lead and the propellers only damp.')}</p>
+      {hasFlaps(c) && <p className="quiet">{L(`Vier Servos bewegen je eine Klappe und steuern, wo die Propeller schwach werden. Das hält auch noch schnellere Raketen gerade. Dafür bleibt ${outputsLeft(c) ? 'nur ein' : 'kein'} Schaltausgang für die Nutzlast. Bisher nur simuliert, gebaut hat es noch niemand.`, `Four servos each move a flap and steer where the propellers get weak. That keeps even faster rockets straight. In return ${outputsLeft(c) ? 'only one' : 'no'} switched output is left for the payload. Simulated only, nobody has built it yet.`)}</p>}
+      {hasFlaps(c) && switches > outputsLeft(c) && <p className="problem">{L(`Deine Schritte nutzen ${switches} Schaltausgänge, das sind zu viele.`, `Your steps use ${switches} switched outputs, that is too many.`)} <a href="#wire">{L('Schritte ändern', 'Change the steps')}</a></p>}</>)
     case 'cameras': {
       const all = info.parts.filter(p => p.kind === 'payload' && p.category === 'camera'), on = !!c.camera, inner = high ? 46 : 32
       const why = (p: HopPart) => !p.camera ? L('Maße unbekannt', 'Size unknown') : p.camera.height > 21.5 || Math.hypot(p.camera.width / 2, p.camera.depth + 1) > inner ? L('Zu groß für den Ring', 'Too large for the ring') : ''

@@ -247,3 +247,24 @@ func TestHigh(t *testing.T) {
 		}
 	}
 }
+
+func TestFlaps(t *testing.T) {
+	c := Config{Motor: "motor-cesaroni-e31", Count: 3, Fins: true, Large: true, Assist: 1.3}
+	fixed := compute(c, nil)
+	c.Flaps = true
+	flaps := compute(c, nil)
+	if flaps.SpeedLimit != FlapSpeed || fixed.SpeedLimit != LargeFinSpeed || flaps.Mass-fixed.Mass < 100 {
+		t.Errorf("limits %v and %v, masses %v and %v", fixed.SpeedLimit, flaps.SpeedLimit, fixed.Mass, flaps.Mass)
+	}
+	if c.Outputs() != 1 {
+		t.Error("one output is left beside the flaps")
+	}
+	c.Count, c.Stages = 2, 2
+	if c.Outputs() != 0 {
+		t.Error("the second pair needs the last output")
+	}
+	c.Large = false
+	if c.HasFlaps() || c.Outputs() != 4 {
+		t.Error("small fins carry no flaps")
+	}
+}

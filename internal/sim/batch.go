@@ -27,6 +27,7 @@ type Fault struct {
 	High    bool `json:"high,omitempty"`    // only for the kilometre rocket
 	Release bool `json:"release,omitempty"` // only with a satellite on board
 	Hover   bool `json:"hover,omitempty"`   // can also be practised on the tether
+	Flaps   bool `json:"flaps,omitempty"`   // only with moving flaps on the fins
 	Any     bool `json:"any,omitempty"`     // for every kind of rocket
 }
 
@@ -42,6 +43,9 @@ func (f *Fault) Applies(c rocket.Config, r rocket.Report) bool {
 		return !f.Engine && slices.Contains([]string{"no-ignition", "late-ignition", "range-stuck", "weak-battery"}, f.ID)
 	}
 	if f.High || f.Engine != (r.Engine != nil) || f.Folding && !r.Engine.Folding {
+		return false
+	}
+	if f.Flaps && !c.HasFlaps() {
 		return false
 	}
 	return f.Engine || c.Count >= f.Motors && (!f.Pairs || c.Firings() > 1)
@@ -103,6 +107,7 @@ var Faults = []Fault{
 	{ID: "gps-loss", Name: rocket.Text{DE: "GPS fällt nach 5 s aus", EN: "GPS lost after 5 s"}, Want: []string{"landed", "far", "parachute"}, Script: faultScript("SIM_GPS1_ENABLE", "0", "5000"), Hover: true},
 	{ID: "weak-battery", Name: rocket.Text{DE: "Schwacher Akku, 25 % weniger Schub", EN: "Weak battery, 25 % less thrust"}, Want: []string{"landed"}, Change: func(c *Case) { c.WeakPack = true }, Hover: true},
 	{ID: "propeller", Name: rocket.Text{DE: "Ein Propeller fällt nach 2 s aus", EN: "One propeller fails after 2 s"}, Want: []string{"parachute"}, Change: func(c *Case) { c.PropOut = 2 }, Hover: true},
+	{ID: "flap-stuck", Name: rocket.Text{DE: "Eine Heckklappe klemmt voll ausgeschlagen", EN: "One tail flap jams at full travel"}, Want: []string{"landed", "parachute"}, Change: func(c *Case) { c.FlapStuck = .3 }, Flaps: true},
 	{ID: "skewed", Name: rocket.Text{DE: "Flugregler 8° schief eingebaut", EN: "Flight controller mounted 8° askew"}, Want: []string{"no-start"}, Change: func(c *Case) { c.Skew = 8 * math.Pi / 180 }, Hover: true, Any: true},
 	{ID: "height-high", Name: rocket.Text{DE: "Barometer zeigt im Flug 8 m zu hoch", EN: "Barometer reads 8 m too high in flight"}, Want: []string{"landed"}, Script: barometer("3000", "8"), Any: true},
 	{ID: "height-low", Name: rocket.Text{DE: "Barometer sinkt langsam ab, 1 m je Sekunde", EN: "Barometer slowly drops, 1 m per second"}, Want: []string{"landed"}, Script: barometer("1000", "-t"), Any: true},

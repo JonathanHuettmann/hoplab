@@ -28,7 +28,10 @@ type Case struct {
 	Firings    int
 	Gap        float64 // s between two firings
 	Fins       bool
-	Fast       float64 // m/s, above it large fins lead. 0: the rocket has no large fins
+	Fast       float64    // m/s, above it large fins lead. 0: the rocket has no large fins
+	Flaps      bool       // four servos move a flap on each fin
+	FlapTrim   [4]float64 // rad, how crooked each flap is set
+	FlapStuck  float64    // s after ignition when the first flap jams at full travel, 0 = never
 	Drive      rocket.Propulsion
 	Legs       rocket.Legs
 	Cells      int
@@ -83,7 +86,7 @@ func NewCase(c rocket.Config, r rocket.Report) Case {
 	if c.Fins && c.Large {
 		fast = r.PropSpeed
 	}
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Fast: fast, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Fast: fast, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Flaps: c.HasFlaps(), Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -106,6 +109,12 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 		c.Thrust[i] = k * g(1, .02)
 	}
 	c.Spool, c.WashLoss, c.Solid = u(.03, .07), u(0, .3), g(1, .04)
+	if c.Flaps {
+		s := rand.New(rand.NewPCG(seed, 8))
+		for i := range c.FlapTrim {
+			c.FlapTrim[i] = s.NormFloat64() * .0175
+		}
+	}
 	if c.Rail > 0 { // set up with a spirit level
 		s := rand.New(rand.NewPCG(seed, 7))
 		c.Lean = [2]float64{s.NormFloat64() * .0087, s.NormFloat64() * .0087}
@@ -129,6 +138,7 @@ const (
 	sensorZ    = .100                         // range sensor above ground, m
 	chuteArea  = .55                          // drag area of the emergency parachute, m²
 	friction   = .6
+	finRadius  = .066        // from the centre line to the middle of a fin, m
 	yawPerLift = .013 / .129 // turning moment per thrust and propeller diameter
 )
 
@@ -151,8 +161,9 @@ type body struct {
 	push          float64 // N, of the throttled engine
 	legs          legs
 	high          *high
-	burnt         float64 // N s, solid motors
-	taut          float64 // s the tether was tight
+	burnt         float64    // N s, solid motors
+	taut          float64    // s the tether was tight
+	flap          [4]float64 // rad: front, back, right, left
 }
 
 func newBody(c Case) *body {
@@ -202,6 +213,28 @@ func (b *body) height() float64 { return -b.p[2] - b.c.CG }
 func (b *body) tilt() float64 {
 	R := b.matrix()
 	return math.Acos(math.Max(-1, math.Min(1, R[2][2]))) * 180 / math.Pi
+}
+
+// FlapPulse is how far the servo signal leaves its middle for full travel, in µs.
+const FlapPulse = 270
+
+// moveFlaps follows the servo signals: outputs 5 to 8 are the front, back, right and left flap. All four sit on the rocket in the
+// same way, so for the same signal opposite flaps push in opposite directions.
+func (b *body) moveFlaps(pwm *[16]uint16, dt float64) {
+	const most, fastest = rocket.FlapTurn * math.Pi / 180, 4. // rad, rad/s
+	for i := range b.flap {
+		want := 0.
+		if pwm[4+i] > 500 { // no signal: the servo stays in the middle
+			want = max(-1, min(1, (float64(pwm[4+i])-1500)/FlapPulse)) * most
+			if i%2 == 1 {
+				want = -want
+			}
+		}
+		if i == 0 && b.c.FlapStuck > 0 && b.fired >= 0 && b.t-b.fired > b.c.FlapStuck {
+			want = most
+		}
+		b.flap[i] += max(-fastest, min(fastest, (want+b.c.FlapTrim[i]-b.flap[i])/.03)) * dt
+	}
 }
 
 // step advances the model by dt with ArduPilot's servo outputs.
@@ -327,6 +360,24 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		if c.Fast > 0 {
 			fin *= rocket.LargeFinArea / rocket.FinArea
 		}
+	}
+	if c.Flaps {
+		b.moveFlaps(pwm, dt)
+		if up > 0 { // falling, the air meets the flaps first and they hardly turn it
+			for i, d := range b.flap {
+				f := fin / 2 * rocket.FlapEffect * up * math.Sin(d)
+				at, push := vec{finRadius, 0, finZ}, vec{0, f, 0}
+				if i > 1 {
+					at, push = vec{0, finRadius, finZ}, vec{f, 0, 0}
+				}
+				if i%2 == 1 {
+					at[0], at[1] = -at[0], -at[1]
+				}
+				push[2] = math.Abs(f * math.Sin(d))
+				add(at, push)
+			}
+		}
+		axial *= 1 + rocket.FlapDrag/axialArea
 	}
 	if b.high != nil {
 		b.airHigh(va, add)

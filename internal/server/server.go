@@ -132,12 +132,15 @@ func (p *Project) plan(simulated bool) (rocket.Report, wiring.Program) {
 	if rep.High == nil && rep.Engine == nil && rep.TopSpeed > rep.SpeedLimit {
 		for i := range rep.Issues {
 			if strings.HasPrefix(rep.Issues[i].Text.EN, "Too fast") {
-				rep.Issues[i].Fixes = slower(p.Rocket, list, loads, rep)
+				rep.Issues[i].Fixes = slower(p.Rocket, list, loads, rep, func(c rocket.Config) bool {
+					prog := wiring.Compile(p.Wiring, p.placed(list), list, c.Outputs(), simulated)
+					return c.Outputs() >= p.Rocket.Outputs() || prog.OK()
+				})
 			}
 		}
 	}
 	rep.Issues = append(rep.Issues, missing...)
-	prog := wiring.Compile(p.Wiring, p.placed(list), list, simulated)
+	prog := wiring.Compile(p.Wiring, p.placed(list), list, p.Rocket.Outputs(), simulated)
 	events := wiring.Events(wiring.Kind(p.Rocket.Airframe, p.Rocket.Engine))
 	for _, n := range p.Wiring.Nodes {
 		if n.Type == "phase" && wiring.IsEvent(n.Phase) && (!slices.Contains(events, n.Phase) || n.Phase == "BOOST2" && p.Rocket.Firings() < 2) {

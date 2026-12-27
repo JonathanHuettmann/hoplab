@@ -19,6 +19,10 @@ const (
 	SmallFinSpeed = 36.0  // m/s, faster than this the standard fins do not hold the rocket, however fast its propellers are
 	LargeFinSpeed = 45.0  // m/s, the same for large fins
 	LargeFinArea  = 0.010 // the same for large fins: smaller ones do not hold a fast rocket, larger ones catch too much wind
+	FlapSpeed     = 55.0  // m/s, the same for large fins with moving flaps
+	FlapTurn      = 10.0  // degrees, a flap turns this far to each side. More steers better, but a stuck servo then tips the rocket over
+	FlapEffect    = .55   // a flap of a third of the fin turns the air as much as 0.55 of the whole fin would
+	FlapDrag      = .0014 // m², the four servos on the outside
 	NozzleHeight  = 0.150 // m above ground on the standard legs. All heights below refer to these legs
 	BayFloor      = 699.0 // mm above ground
 	BayHeight     = 85.0  // mm
@@ -145,6 +149,7 @@ type Config struct {
 	Stages int     `json:"stages,omitempty"` // 2: a second group fires after the first has burnt out
 	Fins   bool    `json:"fins"`
 	Large  bool    `json:"largeFins,omitempty"` // larger fins that lead when the rocket is too fast for its propellers, standard rocket only
+	Flaps  bool    `json:"finFlaps,omitempty"`  // four servos move a flap on each of the large fins
 	Tall   bool    `json:"tallBay,omitempty"`   // payload bay for a can satellite
 	Clear  bool    `json:"clearBay,omitempty"`  // payload bay with windows of clear film, standard rocket only
 	Assist float64 `json:"assist"`              // propeller thrust while climbing, multiple of the weight
@@ -167,6 +172,24 @@ type Config struct {
 	// the tower stands, so it lands LandAway m from it, Toward degrees from north. The others lift off from their own legs.
 	Rail   float64 `json:"rail,omitempty"`
 	Toward float64 `json:"toward,omitempty"`
+}
+
+// HasFlaps reports whether moving flaps steer the rocket. Only the large fins of the standard rocket can carry them.
+func (c Config) HasFlaps() bool {
+	return c.Flaps && c.Fins && c.Large && c.Engine == "" && c.Airframe == ""
+}
+
+// Outputs is how many switched outputs are left for the payload.
+func (c Config) Outputs() int {
+	switch {
+	case c.HasFlaps() && c.Firings() > 1:
+		return 0
+	case c.HasFlaps():
+		return 1
+	case c.Airframe == High:
+		return 3 // the hatch takes one
+	}
+	return 4
 }
 
 // LandAway is the distance between a launch tower and the landing point in m. Guy wires need some of it.
@@ -320,7 +343,9 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		bayTop += TallBay
 	}
 	r.addCameras(c, k.Camera, bayTop-8, bodyRadius*1000-2, CameraRingMass) // the GPS plate sits inside the top of the bay
-	if c.Fins && c.Large {
+	if c.HasFlaps() {
+		r.Parts = append(r.Parts, Part{Text{"4 large tail fins with flaps", "4 große Heckflossen mit Klappen"}, 48, 187, .07, "fins"}, Part{Text{"4 flap servos with holders and power supply", "4 Klappenservos mit Haltern und Stromversorgung"}, 102, 275, .04, "fins"})
+	} else if c.Fins && c.Large {
 		r.Parts = append(r.Parts, Part{Text{"4 large tail fins", "4 große Heckflossen"}, 30, 190, .07, "fins"})
 	} else if c.Fins {
 		r.Parts = append(r.Parts, Part{Text{"4 tail fins", "4 Heckflossen"}, 17, 185, .06, "fins"})
@@ -365,6 +390,9 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	r.SpeedLimit = math.Min(r.PropSpeed, SmallFinSpeed)
 	if c.Fins && c.Large {
 		r.SpeedLimit = math.Max(r.SpeedLimit, LargeFinSpeed)
+	}
+	if c.HasFlaps() {
+		r.SpeedLimit = math.Max(r.SpeedLimit, FlapSpeed)
 	}
 	if c.Firings() > 1 {
 		r.Gap = minGap
@@ -433,6 +461,9 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if c.Firings() > 1 && r.PayloadMass > 200 {
 		r.add("warning", "build", "Zwei Paare nacheinander sind mit so schwerer Nutzlast heikel: In der Simulation endete jeder fünfte Flug am Fallschirm. Nimm lieber ein Paar.", "Two pairs in a row are risky with such a heavy payload: in simulation one flight in five ended under the parachute. Better use one pair.")
 	}
+	if c.Firings() > 1 && c.HasFlaps() {
+		r.add("warning", "build", "Bei zwei Paaren nacheinander helfen Klappen nicht: In der Simulation landeten 26 von 30 Flügen, mit großen festen Flossen 29.", "Flaps do not help two pairs in a row: in simulation 26 of 30 flights landed, with large fixed fins 29.")
+	}
 	r.checkPayload(c)
 	strong := c.Assist > 1.4 || c.Count > 1 || m.Impulse()/m.BurnTime() > 12
 	if !c.Fins && strong {
@@ -468,6 +499,9 @@ func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, v
 	area := math.Pi * .13 * .13 / 4
 	if c.Camera != "" {
 		area += CameraDrag / .9
+	}
+	if c.HasFlaps() {
+		area += FlapDrag / .9
 	}
 	const dt = .002
 	v, t := 0., 0.

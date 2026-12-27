@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Shopping list, drill template and what the building guide needs, derived from the project and its printed parts.
-import type { HopPart, Project, Text } from '../api'
+import type { HopPart, Project, RocketConfig, Text } from '../api'
 import type { Kit } from '../project'
 import type { Rocket, Rod, Settings } from './cad'
 import type { Design, Part } from './workshop'
 import { guide, type Guide } from './assembly'
-import type { Output, Payload } from './wiring'
+import { hasFlaps, outputsLeft, type Output, type Payload } from './wiring'
 import { film, FILM, offsets } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
@@ -25,7 +25,7 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
   // Of the kilometre rocket only the bay with its hatch is designed. It depends on nothing else
   if (p.rocket.airframe) return { hatch: true, motor: { diameter: 0, length: 0 }, offsets: [], battery: { height: 0, width: 0, depth: 0 }, propeller: 0, fins: true, legs: { radius: 0, clearance: 0, damping: 0 }, modules: [] }
   return {
-    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, largeFins: !!p.rocket.largeFins, tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
+    motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, largeFins: !!p.rocket.largeFins, finFlaps: hasFlaps(p.rocket), tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
     legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite').map(x => x.height),
   }
 }
@@ -63,6 +63,13 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
     add('pigtail', 'electronics', 2, T('Coax cable with IPEX-1 plug, 20 cm, other end open', 'Koaxkabel mit IPEX-1-Stecker, 20 cm, anderes Ende offen'))
   } else add('receiver', 'electronics', 1, T('Radio receiver Radiomaster RP1 (ELRS)', 'Funkempfänger Radiomaster RP1 (ELRS)'), { price: eur(24.9), url: FPV + 'radiomaster/radiomaster-rp1-elrs-24ghz-nano-receiver', note: T('To stop the rocket by hand. Needs a matching remote control.', 'Um die Rakete von Hand zu stoppen. Braucht eine passende Fernsteuerung.') })
   add('servo', 'electronics', 1, T('Micro servo, 9 g', 'Mikroservo, 9 g'), { note: T('Releases the parachute.', 'Löst den Fallschirm aus.') })
+
+  if (hasFlaps(p.rocket)) {
+    add('flap-servo', 'electronics', 4, T('Micro servo with metal gear, 23 x 12.2 x 29 mm, 13 g (size of an MG90S)', 'Mikroservo mit Metallgetriebe, 23 x 12,2 x 29 mm, 13 g (Größe eines MG90S)'), { note: T('Move the flaps on the tail fins. All four of the same kind. Longer arms and screws come in their bags.', 'Bewegen die Klappen an den Heckflossen. Alle vier vom selben Typ. Hebel und Schrauben liegen in der Tüte.') })
+    add('flap-bec', 'electronics', 1, T('Voltage regulator (BEC) 5 V, 3 A, for 3 to 6 cells', 'Spannungsregler (BEC) 5 V, 3 A, für 3 bis 6 Zellen'), { note: T('Feeds only the four flap servos. A jammed servo draws so much current that the flight controller could switch off if they shared a supply.', 'Versorgt nur die vier Klappenservos. Ein klemmendes Servo zieht so viel Strom, dass der Flugregler ausfallen könnte, wenn beide an derselben Versorgung hängen.') })
+    add('hinge-wire', 'body', 4, T('Steel wire 2 mm, 61 mm long', 'Stahldraht 2 mm, 61 mm lang'), { note: T('Hinges of the flaps.', 'Scharniere der Klappen.') })
+    add('push-rod', 'body', 4, T('Spring steel wire 1.2 mm, 120 mm long', 'Federstahldraht 1,2 mm, 120 mm lang'), { note: T('From servo to flap, both ends bent by 90 degrees.', 'Vom Servo zur Klappe, beide Enden um 90 Grad gebogen.') })
+  }
 
   if (!s.printTube) add('tube', 'body', 1, T(`Cardboard or glass fibre tube, ${s.tube} mm outside, ${s.wall} mm wall, 540 mm long`, `Rohr aus Pappe oder GFK, ${s.tube} mm außen, ${s.wall} mm Wand, 540 mm lang`), { note: T('Enter the size you really got on the right, all printed parts follow.', 'Trag rechts das Maß ein, das du wirklich bekommst, alle Druckteile passen sich an.') })
   for (const r of rods) add('rod-' + r.name.en, 'body', r.count, r.name, { note: T(`Cut to ${r.length} mm each, ${mm(r.count * r.length / 10) / 100} m in total.`, `Je ${r.length} mm lang zuschneiden, zusammen ${String(mm(r.count * r.length / 10) / 100).replace('.', ',')} m.`) })
@@ -120,13 +127,13 @@ const SOLDERED: Record<string, string> = {
 }
 
 /** What the payload needs from the flight controller */
-export function payloadOf(kit: Kit, modules: { part: HopPart; name: string }[]): Payload {
+export function payloadOf(kit: Kit, modules: { part: HopPart; name: string }[], rocket: RocketConfig): Payload {
   const same = (t: string): Text => ({ en: t, de: t }), sensors = modules.filter(m => m.part.driver).map(m => ({ name: m.name, driver: m.part.driver! }))
-  // Outputs are numbered through the payload like in wiring.Compile, four at most. The cameras come last
+  // Outputs are numbered through the payload like in wiring.Compile, as many as this rocket has left. The cameras come last
   const xiao: Record<string, string> = kit.camera?.id === 'camera-xiao-sense' ? { video: 'D0', shutter: 'D1' } : {}
   const outputs: Output[] = modules.flatMap(m => m.part.outputs.map(o => ({ module: same(m.name), output: o.name })))
-    .concat(kit.camera?.outputs.map(o => ({ module: T('Both cameras', 'Beide Kameras'), output: o.name, pin: xiao[o.id] })) ?? []).slice(0, 4)
-  return { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera }
+    .concat(kit.camera?.outputs.map(o => ({ module: T('Both cameras', 'Beide Kameras'), output: o.name, pin: xiao[o.id] })) ?? []).slice(0, outputsLeft(rocket))
+  return { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera, flaps: hasFlaps(rocket) }
 }
 
 /** Everything the building guide needs to know about this project */
@@ -135,7 +142,7 @@ export function guideOf(p: Project, kit: Kit, rocket: Rocket, s: Settings, d: De
   const plugged = sensors.filter(x => !(x.driver in SOLDERED)), names = plugged.map(x => x.name).join(', ')
   const soldered = [...(plugged.length ? [T(`Connect these with the plug cables, one after the other, in any order: ${names}.`, `Diese mit den Steckkabeln verbinden, einen an den anderen, Reihenfolge egal: ${names}.`)] : []),
     ...sensors.filter(x => x.driver in SOLDERED).map(x => T(`Solder ${x.name} to the QT Py: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`, `${x.name} an den QT Py löten: ${SOLDERED[x.driver]}, VIN - 3V, GND - GND.`))]
-  const payload = payloadOf(kit, modules)
+  const payload = payloadOf(kit, modules, p.rocket)
   const stacked = modules.filter(m => m.part.height > 0 && !m.part.model && m.part.category !== 'satellite').map(m => same(m.name))
   return { payload, twoPairs, guide: guide({ rocket, settings: s, printed: d.parts, armRadius: d.armRadius, door: d.door, drill: d.drill, payload, modules: stacked, soldered, twoPairs, ownModels: modules.filter(m => m.part.model).map(m => same(m.name)) }) }
 }

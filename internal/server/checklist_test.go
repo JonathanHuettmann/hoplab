@@ -31,6 +31,7 @@ func TestChecklistFitsTheRocket(t *testing.T) {
 		has, not []string
 	}{
 		{"standard", std, false, []string{"permit", "igniter", "chute", "level", "plug"}, []string{"tether", "tower", "folded"}},
+		{"flaps", rocket.Config{Motor: "e20", Count: 2, Fins: true, Large: true, Flaps: true, Assist: 1.3}, false, []string{"flaps"}, nil},
 		{"hover", std, true, []string{"tether", "battery", "away"}, []string{"igniter", "chute", "plug", "wait", "permit"}},
 		{"kilometre", high, false, []string{"tower", "folded", "igniter"}, []string{"tether", "level"}},
 		{"engine", rocket.Config{Engine: "hybrid-80n"}, false, []string{"igniter", "chute"}, []string{"tether", "tower"}},

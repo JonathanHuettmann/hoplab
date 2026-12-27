@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Wiring plan for the flight controller of the shopping list (H743, firmware MatekH743) and its settings.
 // Names of pads as printed on the boards, read from photos and manuals of the makers in December 2026. Nobody has built it yet.
-import type { Text } from '../api'
+import type { RocketConfig, Text } from '../api'
 
 const T = (en: string, de: string): Text => ({ en, de })
 export type Colour = 'plus' | 'minus' | 'battery' | 'to' | 'from' | 'bus' | 'signal'
@@ -19,7 +19,14 @@ export type Output = { module: Text; output: Text; pin?: string }
  * on S3 and S4 and cannot drive servos. The kilometre rocket needs S7 for its hatch and has three outputs for the payload instead of four. */
 export const PADS: Record<number, { pad: string; channel: number }> = { 9: { pad: 'S9', channel: 9 }, 10: { pad: 'S10', channel: 10 }, 11: { pad: 'S11', channel: 11 }, 12: { pad: 'S12', channel: 12 }, 13: { pad: 'LED', channel: 13 }, 14: { pad: 'S7', channel: 7 }, 15: { pad: 'S8', channel: 8 } }
 
-export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean }
+/** Moving flaps on the tail fins need four outputs: front, back, right, left. One is left for the payload, none if a second pair of motors needs it. */
+export const FLAP_PADS = [{ pad: 'S7', channel: 7 }, { pad: 'S11', channel: 11 }, { pad: 'S12', channel: 12 }, { pad: 'LED', channel: 13 }]
+export const hasFlaps = (r: RocketConfig) => !!(r.finFlaps && r.fins && r.largeFins && !r.engine && !r.airframe)
+/** Switched outputs left for the payload, as in rocket.Outputs */
+export const outputsLeft = (r: RocketConfig) => hasFlaps(r) ? (r.stages === 2 ? 0 : 1) : r.airframe && !r.engine ? 3 : 4
+export const payloadPad = (i: number, flaps?: boolean) => flaps ? PADS[15] : PADS[11 + i]
+
+export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean; flaps?: boolean }
 
 export function devices(p: Payload): Device[] {
   const power: Wire[] = [{ pin: '5V', pad: '5V', colour: 'plus' }, { pin: 'GND', pad: 'G', colour: 'minus' }]
@@ -31,6 +38,8 @@ export function devices(p: Payload): Device[] {
     { id: 'esc', side: 'right', name: T('Motor controller, GEPRC Taker E55', 'Motorregler, GEPRC Taker E55'), note: T('8-pin plugs: + and - are swapped!', '8-polige Stecker: + und - sind vertauscht!'), wires: [{ pin: '+', pad: '+ (Vbat)', colour: 'battery' }, { pin: '-', pad: '- (G)', colour: 'minus' }, ...[1, 2, 3, 4].map(n => ({ pin: String(n), pad: `${n} (S${n})`, colour: 'signal' as const })), { pin: 'C', pad: 'C (Curr)', colour: 'signal' }, { pin: 'T', pad: 'R (RX8)', colour: 'to' }] },
     { id: 'servo', side: 'right', name: T('Servo for the parachute', 'Servo für den Fallschirm'), wires: [{ pin: 'red', pad: '5V', colour: 'plus' }, { pin: 'brown', pad: 'G', colour: 'minus' }, { pin: 'orange', pad: 'S10', colour: 'signal' }] },
   ]
+  if (p.flaps) out.push({ id: 'flap-servos', side: 'right', name: T('Four servos for the tail flaps', 'Vier Servos für die Heckklappen'), note: T('red: to the 5 V supply (BEC), not here', 'rot: ans 5-V-Netzteil (BEC), nicht hier'),
+    wires: [{ pin: 'brown', pad: 'G', colour: 'minus' }, ...['front', 'back', 'right', 'left'].map((n, i) => ({ pin: `orange, ${n}`, pad: FLAP_PADS[i].pad, colour: 'signal' as const }))] })
   if (p.sensors.length || p.serial) out.push({
     id: 'payload', side: 'right', plug: true, name: p.sensors.length ? T('Sensor board, Adafruit QT Py RP2040', 'Sensorplatine, Adafruit QT Py RP2040') : { en: p.serial!, de: p.serial! },
     note: p.sensors.length ? T('Sensors plug into it: ', 'Daran stecken: ') : undefined, wires: [...power, { pin: 'TX', pad: 'RX7', colour: 'to' }, { pin: 'RX', pad: 'TX7', colour: 'from' }],
@@ -40,21 +49,21 @@ export function devices(p: Payload): Device[] {
   p.outputs.forEach((o, i) => {
     const key = o.module.en
     const d = by.get(key) ?? { id: 'switched-' + by.size, side: 'right' as const, plug: true, name: o.module, wires: [...power] }
-    d.wires.push({ pin: o.pin ? `${o.pin} (${o.output.en})` : o.output.en, pad: PADS[11 + i].pad, colour: 'signal' }); by.set(key, d)
+    d.wires.push({ pin: o.pin ? `${o.pin} (${o.output.en})` : o.output.en, pad: payloadPad(i, p.flaps).pad, colour: 'signal' }); by.set(key, d)
   })
   out.push(...by.values())
-  if (p.cameras && !p.outputs.length) out.push({ id: 'cameras', side: 'right', plug: true, name: T('Both cameras', 'Beide Kameras'), wires: power })
+  if (p.cameras && !p.outputs.some(o => o.module.en === 'Both cameras')) out.push({ id: 'cameras', side: 'right', plug: true, name: T('Both cameras', 'Beide Kameras'), wires: power })
   return out
 }
 
-const WORDS: Record<string, string> = { red: 'rot', brown: 'braun', orange: 'orange', Shutter: 'Auslöser', Light: 'Licht', 'Switched output': 'Schaltausgang' }
+const WORDS: Record<string, string> = { red: 'rot', brown: 'braun', orange: 'orange', front: 'vorn', back: 'hinten', right: 'rechts', left: 'links', Shutter: 'Auslöser', Light: 'Licht', 'Switched output': 'Schaltausgang' }
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 /** The plan as a drawing. Every wire is a straight line from the device to a pad, so nothing crosses. */
 export function plan(p: Payload, twoPairs: boolean, L: (t: Text) => string, de: boolean): string {
   const ROW = 22, HEAD = 40, GAP = 22, W = 1120, BOX = 270, FC0 = 430, FC1 = 690, all = devices(p), o: string[] = []
   const txt = (x: number, y: number, t: string, a: { size?: number; bold?: boolean; end?: boolean; mid?: boolean; fill?: string } = {}) => o.push(`<text x="${x}" y="${y}" font-size="${a.size ?? 13}"${a.bold ? ' font-weight="700"' : ''}${a.end ? ' text-anchor="end"' : a.mid ? ' text-anchor="middle"' : ''} fill="${a.fill ?? '#15191b'}">${esc(t)}</text>`)
-  const word = (pin: string) => de ? pin.replace(/red|brown|orange|Shutter|Light|Switched output/, m => WORDS[m]) : pin
+  const word = (pin: string) => de ? pin.replace(/red|brown|orange|front|back|right|left|Shutter|Light|Switched output/g, m => WORDS[m]) : pin
   const top = 96, y = { left: top, right: top }, body: { d: Device; y: number; h: number }[] = []
   for (const d of all) { const h = HEAD + (d.note ? 16 : 0) + d.wires.length * ROW + 6; body.push({ d, y: y[d.side], h }); y[d.side] += h + GAP }
   // Pads that stay empty
@@ -102,10 +111,10 @@ export function plan(p: Payload, twoPairs: boolean, L: (t: Text) => string, de: 
 
 /** Settings of ArduPilot that belong to this wiring, to load in Mission Planner or QGroundControl. */
 export function parameters(p: Payload, twoPairs: boolean): string {
-  const functions: [number, number][] = [[10, 95], ...p.outputs.map((_, i): [number, number] => [PADS[11 + i].channel, 96 + i])], used = new Set(functions.map(f => f[0]))
+  const functions: [number, number][] = [[10, 95], ...p.outputs.map((_, i): [number, number] => [payloadPad(i, p.flaps).channel, 96 + i])], used = new Set(functions.map(f => f[0]))
   return `# HopLab: settings for the wiring plan. ArduPilot Copter, firmware MatekH743, on the H743 board of the shopping list.
 # Never tried on a real board. Read every line, check each device on its own, propellers off.
-# Pads: ${Object.entries(PADS).filter(([, v]) => used.has(v.channel)).map(([n, v]) => `output ${n} = ${v.pad}`).join(', ')}
+# Pads: ${p.flaps ? ['output 10 = S10', ...p.outputs.map((_, i) => `output ${11 + i} = ${payloadPad(i, true).pad}`), ...FLAP_PADS.map((x, i) => `output ${5 + i} = ${x.pad}`)].join(', ') : Object.entries(PADS).filter(([, v]) => used.has(v.channel)).map(([n, v]) => `output ${n} = ${v.pad}`).join(', ')}
 FRAME_CLASS,1
 FRAME_TYPE,0
 # Motors 1 to 4 on S1 to S4, DShot300
@@ -119,7 +128,9 @@ SERVO9_FUNCTION,0
 ${twoPairs ? 'SERVO8_FUNCTION,0\n' : ''}# Parachute and payload, switched by the program on board
 SCR_ENABLE,1
 ${functions.map(([c, f]) => `SERVO${c}_FUNCTION,${f}\nSERVO${c}_MIN,1000\nSERVO${c}_TRIM,1000\nSERVO${c}_MAX,2000`).join('\n')}
-# UART7: payload board, read by the program
+${p.flaps ? `# Flaps on the tail fins: front, back, right, left. The middle is 1500, they move by 270 at most
+${FLAP_PADS.map((x, i) => `SERVO${x.channel}_FUNCTION,${101 + i}\nSERVO${x.channel}_MIN,1000\nSERVO${x.channel}_TRIM,1500\nSERVO${x.channel}_MAX,2000`).join('\n')}
+` : ''}# UART7: payload board, read by the program
 SERIAL1_PROTOCOL,28
 SERIAL1_BAUD,115
 BRD_SER1_RTSCTS,0

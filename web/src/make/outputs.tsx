@@ -3,7 +3,7 @@
 import type { Project, Text } from '../api'
 import { useLang } from '../lang'
 import { Mark } from '../ui'
-import { PADS, type Output } from './wiring'
+import { FLAP_PADS, hasFlaps, outputsLeft, payloadPad, type Output } from './wiring'
 
 const T = (en: string, de: string): Text => ({ en, de })
 type State = 'ready' | 'open' | 'locked'
@@ -27,7 +27,9 @@ export function switched(p: Project, outputs: Output[]): Switched[] {
       when: T('Arms at the top. Legs when it stands upright, at about 130 m', 'Ausleger am Gipfel. Beine nach dem Aufrichten, bei etwa 130 m'), missing: T('Not designed yet, simulated only', 'Noch nicht konstruiert, nur simuliert') })
   list.push({ id: 'chute', pad: 'S10', name: T('Emergency parachute', 'Notfallschirm'), state: high ? 'open' : 'ready', how: T('Servo lets go of a cord, a spring pushes the parachute and the bay out', 'Servo lässt eine Schnur los, eine Feder drückt Fallschirm und Fach heraus'),
     when: T('Only in an emergency: loses its position, spins, falls too fast or tips over', 'Nur im Notfall: Position verloren, Drall, zu schneller Fall oder Umkippen'), ...(high && { missing: T('Designed for the standard rocket, not for this one yet', 'Für die Standard-Rakete konstruiert, für diese noch nicht') }) })
-  outputs.slice(0, high ? 3 : 4).forEach((o, i) => list.push({ id: 'own-' + i, pad: PADS[11 + i].pad, name: { en: `${o.module.en}: ${o.output.en}`, de: `${o.module.de}: ${o.output.de}` }, state: 'ready', own: true, how: T('Your payload', 'Deine Nutzlast'), when: T('Whenever your steps in Wire say so', 'Wann immer deine Schritte in Verschalten es sagen') }))
+  if (hasFlaps(p.rocket)) list.push({ id: 'flaps', pad: FLAP_PADS.map(x => x.pad).join(', '), name: T('Flaps on the tail fins', 'Klappen an den Heckflossen'), state: 'ready', how: T('Four servos on a 5 V supply of their own', 'Vier Servos an einem eigenen 5-V-Netzteil'),
+    when: T('While climbing faster than 6 m/s. On the pad they answer when you lean the rocket by hand', 'Beim Steigen ab 6 m/s. Auf dem Startplatz antworten sie, wenn du die Rakete von Hand neigst') })
+  outputs.slice(0, outputsLeft(p.rocket)).forEach((o, i) => list.push({ id: 'own-' + i, pad: payloadPad(i, hasFlaps(p.rocket)).pad, name: { en: `${o.module.en}: ${o.output.en}`, de: `${o.module.de}: ${o.output.de}` }, state: 'ready', own: true, how: T('Your payload', 'Deine Nutzlast'), when: T('Whenever your steps in Wire say so', 'Wann immer deine Schritte in Verschalten es sagen') }))
   return list
 }
 

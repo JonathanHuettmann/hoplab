@@ -7,7 +7,7 @@ local G = 9.81
 local CMD_LONG, CMD_USER1, KEY = 76, 31010, 4711
 
 -- Values below are replaced by HopLab from the project before upload.
-assert(param:add_table(72, "HOP_", 11))
+assert(param:add_table(72, "HOP_", 13))
 assert(param:add_param(72, 1, "ASSIST", 1.3))   -- propeller thrust while climbing, multiple of the weight
 assert(param:add_param(72, 2, "BRAKE", 6))      -- planned braking, m/s2
 assert(param:add_param(72, 3, "MARGIN", 3))     -- height at which braking is finished, m
@@ -19,9 +19,12 @@ assert(param:add_param(72, 8, "STAGES", 1))     -- 2: a second pair of solid mot
 assert(param:add_param(72, 9, "GAP", 0.3))      -- pause between the two pairs, s
 assert(param:add_param(72, 10, "FAST", 1000))   -- climb speed from which large fins lead and the propellers only damp, m/s
 assert(param:add_param(72, 11, "CELLS", 0))     -- battery cells in series, 0: the self-test does not check the voltage
+assert(param:add_param(72, 12, "FLAPS", 0))     -- how strongly the flaps on the fins turn the rocket, 1/m2. 0: it has none
+assert(param:add_param(72, 13, "REVERSE", 10))  -- flap servos that turn the other way: 1 front + 2 back + 4 right + 8 left
 local ASSIST, BRAKE, MARGIN, LEAN = Parameter("HOP_ASSIST"), Parameter("HOP_BRAKE"), Parameter("HOP_MARGIN"), Parameter("HOP_LEAN")
 local WEIGHT, AUTO, PHASE, STAGES, GAP = Parameter("HOP_WEIGHT"), Parameter("HOP_AUTO"), Parameter("HOP_PHASE"), Parameter("HOP_STAGES"), Parameter("HOP_GAP")
-local FAST = Parameter("HOP_FAST")
+local FAST, FLAPS = Parameter("HOP_FAST"), Parameter("HOP_FLAPS")
+local REVERSE = Parameter("HOP_REVERSE")
 local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11, GAP = 12, BOOST2 = 13 }
@@ -54,7 +57,31 @@ local function throttle(x)
   return math.max(0.002, 0.35 * s + 0.65 * s * s)
 end
 
+-- Flaps on the tail fins: front, back, right, left. They steer in fast air, where propellers get weak. They only ever turn 10 degrees,
+-- so a servo that jams does not decide the flight.
+local FN_FLAPS, TURN = 101, math.rad(10)
+local function flaps(front, back, right, left)
+  if FLAPS:get() <= 0 then return end
+  for i, d in ipairs({front, back, right, left}) do
+    if math.floor(REVERSE:get() / 2 ^ (i - 1)) % 2 == 1 then d = -d end   -- opposite servos are mounted the other way round
+    SRV_Channels:set_output_pwm(FN_FLAPS + i - 1, math.floor(1500.5 + 270 * clamp(d / TURN, 1)))
+  end
+end
+
+-- Turn back to the wanted lean (degrees) and damp every rotation
+local function steer(roll, pitch)
+  local v, w = ahrs:get_velocity_NED(), ahrs:get_gyro()
+  local up = v and -v:z() or 0
+  if up < 6 or FLAPS:get() <= 0 then flaps(0, 0, 0, 0) return end
+  local grip = FLAPS:get() * up * up
+  local a = -(100 * (math.rad(roll) - ahrs:get_roll_rad()) - 17 * w:x()) / grip
+  local b = (100 * (math.rad(pitch) - ahrs:get_pitch_rad()) - 17 * w:y()) / grip
+  local c = -10 * w:z() / (5 * grip)
+  flaps(a + c, a - c, b - c, b + c)
+end
+
 local function upright(thrust, roll, pitch)
+  steer(roll or 0, pitch or 0)
   vehicle:set_target_angle_and_rate_and_throttle(roll or 0, pitch or 0, yaw0, 0, 0, 0, throttle(thrust))
 end
 
@@ -143,6 +170,7 @@ local function step()
     end
     return
   elseif phase == "READY" then
+    flaps(ahrs:get_roll_rad(), ahrs:get_roll_rad(), -ahrs:get_pitch_rad(), -ahrs:get_pitch_rad())   -- lean it by hand to see them move
     local bad = selftest()
     if not (cmd == 1 or (AUTO:get() > 0 and t > 1)) then return end
     if bad and #bad > 0 then return end   -- the self-test has said what is wrong
@@ -153,6 +181,7 @@ local function step()
     return
   elseif phase == "DONE" then return
   elseif phase == "EMERGENCY" then
+    flaps(0, 0, 0, 0)
     rc:run_aux_function(31, 2)                                     -- stop all motors
     if t > 0.1 then SRV_Channels:set_output_pwm(FN_CHUTE, 2000) end
     if t > 40 then arming:disarm() end
@@ -237,10 +266,12 @@ local function step()
     hold_course(climbing(sink), pos, v)
     if sink > 0 then enter("FALL") end
   elseif phase == "FALL" then
-    hold_course(0.6, pos, v)
+    -- Falling tail first above about 17 m/s the fins turn the rocket around, stronger than propellers at low thrust can prevent
+    hold_course(0.6 + 0.12 * clamp(math.max(sink - 12, 0), 5), pos, v)
     -- 0.25 s ahead, until thrust has built up
     if h - 0.25 * sink < sink * sink / (2 * BRAKE:get()) + MARGIN:get() or abort then enter("BRAKE") end
   elseif phase == "BRAKE" then
+    flaps(0, 0, 0, 0)
     local a, rest = BRAKE:get(), h - MARGIN:get()
     local want = 0.8
     if rest > 0 then want = math.sqrt(0.64 + 2 * a * rest) end

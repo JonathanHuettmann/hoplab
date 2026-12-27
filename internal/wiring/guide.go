@@ -12,7 +12,7 @@ import (
 
 // Guide is the reference for people and agents who write blueprints. It is made from the catalogue, so it is always complete.
 // rocket is a key of Origins, placed what is in the payload bay.
-func Guide(rocket string, placed []Placed, list []parts.Part) string {
+func Guide(rocket string, placed []Placed, list []parts.Part, free int) string {
 	var b strings.Builder
 	w := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	w("# HopLab blueprint reference\n")
@@ -108,7 +108,7 @@ func Guide(rocket string, placed []Placed, list []parts.Part) string {
 		}
 	}
 	if len(outs) > 0 {
-		w("\n## Outputs in this payload bay\n\nThe rocket has four switched outputs.\n\n| Output | |\n|---|---|\n%s", strings.Join(outs, "\n"))
+		w("\n## Outputs in this payload bay\n\nThis rocket has %d switched outputs for the payload.\n\n| Output | |\n|---|---|\n%s", free, strings.Join(outs, "\n"))
 	}
 	w("\n## Other modules that can be added\n\nPut `<module id=\"m5\" part=\"...\"/>` into the blueprint and use `m5.value`. HopLab adds the part to the payload bay when the blueprint is imported.\n\n| `part` | Name | Values | Outputs |\n|---|---|---|---|")
 	for _, m := range list {
@@ -136,7 +136,7 @@ func Guide(rocket string, placed []Placed, list []parts.Part) string {
 	for _, r := range Recipes {
 		w("\n**%s.** %s\n\n```xml\n%s\n```", r.Name.EN, r.About.EN, strings.TrimSpace(r.XML.EN))
 	}
-	w("\n## Limits\n\nAt most %d steps, 20 variables, 4 switched outputs, %d characters for a formula. The program runs 20 times a second. Values and `when` are only watched during the flight, from ignition to touchdown. Text and level messages share a slow radio link: a few per second at most, use `limit` for more.", maxNodes, maxFormula)
+	w("\n## Limits\n\nAt most %d steps, 20 variables, %d switched outputs, %d characters for a formula. The program runs 20 times a second. Values and `when` are only watched during the flight, from ignition to touchdown. Text and level messages share a slow radio link: a few per second at most, use `limit` for more.", maxNodes, free, maxFormula)
 	return b.String()
 }
 

@@ -99,6 +99,9 @@ func checklist(c rocket.Config, kit rocket.Kit, rep rocket.Report, hover bool, w
 	if rep.High != nil && rep.High.Satellite > 0 {
 		add(pt("satellite", partRocket, "Der Satellit gleitet frei aus der Klappe", "The satellite slides freely out of the hatch", "Einmal am Boden auslösen, dann neu laden.", "Release it once on the ground, then load it again."))
 	}
+	if c.HasFlaps() && !hover {
+		add(pt("flaps", partRocket, "Heckklappen antworten beim Neigen von Hand", "Tail flaps answer when you lean the rocket by hand", "Nach rechts neigen: Die Unterkanten vorn und hinten schwenken nach links, also weg von der Neigung.", "Lean it to the right: the lower edges at the front and back swing to the left, away from the lean."))
+	}
 	if !hover {
 		add(pt("chute", partRocket, "Fallschirm gefaltet, Feder gespannt, Schnur eingehängt", "Parachute folded, spring set, line hooked in", "Er ist der letzte Ausweg, wenn sonst nichts mehr hilft.", "It is the last resort when nothing else helps."))
 	}

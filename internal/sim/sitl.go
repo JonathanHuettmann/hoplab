@@ -230,6 +230,9 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 	if c.Fast > 0 {
 		values["FAST"] = c.Fast
 	}
+	if c.Flaps { // turning per flap angle and square of the speed
+		values["FLAPS"] = .5 * rocket.Rho * 3.5 * rocket.LargeFinArea * rocket.FlapEffect * (c.CG - c.Legs.Lift() - .185) / c.Pitch
+	}
 	for k, v := range f.Values {
 		values[k] = v
 	}

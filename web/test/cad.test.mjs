@@ -12,7 +12,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resol
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts`, { stdio: 'inherit' })
 // Node wants the ending of the file in imports
 for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
-const { design, forPrint, stl, defaults, offsets, film, FILM } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
+const { design, forPrint, stl, defaults, offsets, film, FILM, FLAP } = await import(pathToFileURL(join(dir, 'make/cad.js')).href)
 const wasm = await Module(); wasm.setup()
 
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
@@ -23,6 +23,7 @@ const cases = {
   'tall bay': { tallBay: true, modules: [] },
   'clear bay': { clearBay: true }, 'clear tall bay with cameras': { clearBay: true, tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
   'cameras': { camera: { width: 17.8, height: 21, depth: 15 } }, 'cameras above a tall bay': { tallBay: true, modules: [], camera: { width: 17.8, height: 21, depth: 15 } },
+  'fins with flaps': { largeFins: true, finFlaps: true, motor: { diameter: 24, length: 70 }, n: 3 }, 'flaps, large battery, printed tube': { largeFins: true, finFlaps: true, battery: { height: 110, width: 50, depth: 34 }, settings: { printTube: true } },
   'printed tube': { settings: { printTube: true } },
   'other tube, printed': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true } },
 }
@@ -58,6 +59,18 @@ for (const [name, change] of Object.entries(cases)) {
     placed.push(['film', wasm.Manifold.cylinder(height, r - 0.02, r - 0.02, 96).subtract(wasm.Manifold.cylinder(height, r - FILM, r - FILM, 96)).translate(0, 0, 699.5)])
   }
   if (c.camera) for (const a of [45, 225]) { const { width: w, height: h, depth: d } = c.camera, x = Math.sqrt((s.tube / 2 - 1.8) ** 2 - (w / 2 + 0.3) ** 2); placed.push(['camera at ' + a, wasm.Manifold.cube([d, w, h]).translate(x - d, -w / 2, 790 + (c.tallBay ? 40 : 0) + 0.3).rotate(0, 0, a)]) }
+  if (c.finFlaps) { // servos as they are sold, their arms, push rods and hinge wires
+    const o = s.tube / 2 + s.gap, { Manifold: M } = wasm, box = (x0, x1, y0, y1, z0, z1) => M.cube([x1 - x0, y1 - y0, z1 - z0]).translate(x0, y0, z0), m = o + FLAP.out
+    const servo = M.union([box(m - 6.1, m + 6.1, -14.4, 8.3, FLAP.servo - 11.4, FLAP.servo + 11.4), box(m - 6.1, m + 6.1, 1.5, 3.95, FLAP.servo - 16.1, FLAP.servo + 16.1)])
+    const lever = box(m - 3, o + FLAP.at + 2, 12.5, 15.5, FLAP.shaft - 3, FLAP.shaft + 3), rod = M.cylinder(FLAP.shaft - FLAP.hinge - 8, 0.6, 0.6, 16).translate(o + FLAP.at, FLAP.horn, FLAP.hinge + 4), wire = M.cylinder(FLAP.to + 2, 1, 1, 16).rotate(0, 90, 0).translate(o + 1.5, 0, FLAP.hinge)
+    for (const a of [0, 90, 180, 270]) for (const [n, p] of [['flap servo', servo], ['servo arm', lever], ['push rod', rod], ['hinge wire', wire]]) placed.push([n, p.rotate(0, 0, a)])
+    // A flap turns 10 degrees to each side without touching anything and is stopped by the tail before 12
+    const tail = parts.find(p => p.id === 'tail').solid, flap = parts.find(p => p.id === 'fin-flap').solid
+    for (const d of [-12, -FLAP.turn, -5, 5, FLAP.turn, 12]) {
+      const turned = flap.translate(0, 0, -FLAP.hinge).rotate(d, 0, 0).translate(0, 0, FLAP.hinge), hit = turned.intersect(tail).volume()
+      if (Math.abs(d) <= FLAP.turn ? hit > 0.02 : hit < 0.5) fail('flap at', d, 'degrees touches the tail by', hit.toFixed(2), 'mm³')
+    }
+  }
   if (!s.printTube) placed.push(['tube', drill.reduce((t, d) => d.angles.reduce((u, a) => u.subtract(wasm.Manifold.cylinder(60, d.size / 2, d.size / 2, 24).rotate(0, 90, 0).translate(0, 0, d.z).rotate(0, 0, a)), t), tube).subtract(wasm.Manifold.union([0, 90].map(a => wasm.Manifold.cube([200, 10.6, 10.6], true).translate(0, 0, 331).rotate(0, 0, a))))])
   // The battery goes in and out through the door, past everything else that is mounted
   for (let out = 5; out < 80; out += 5) { const moving = pack.translate(out * Math.cos((195 * Math.PI) / 180), out * Math.sin((195 * Math.PI) / 180), 0)

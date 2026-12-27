@@ -34,6 +34,7 @@ No launch above 9 m/s of wind (20 miles per hour), and never in more wind than y
 | **Motor ignites late** | Propellers keep running for 6 s, then everything stops. Pull the key, wait at least 60 s | Simulated |
 | **Rocket tips over in flight** | More than 50° or fast spinning: propellers off, parachute 0.1 s later | Simulated. The parachute has never been ejected |
 | **A propeller breaks** | The same. Propellers are checked before every flight | Simulated. Below about 10 m the parachute is too late |
+| **A tail flap jams** | Forks at the fin tips stop it at 10°. If the rocket still tips over: parachute | Simulated: 60 of 60 ended safely, 39 of them under the [parachute](flight-dynamics.md#moving-fins-or-tilting-arms) |
 | **Wrong height** | Barometer, GPS and range sensor check each other. If they disagree, the lowest height counts | Simulated, see below |
 | **GPS fails** | Standard rocket: lands on barometer and range sensor, parachute if it is above 40 m. The others: parachute | Simulated |
 | **Radio fails** | Nothing changes, the rocket lands | Simulated |
