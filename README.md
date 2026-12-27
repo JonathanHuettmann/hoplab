@@ -146,7 +146,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
 simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
-## Results, 27 December 2026 (version 0.8.0)
+## Results, 27 December 2026 (version 0.9.0)
 
 A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m of the launch point and upright. Standard rocket: one Klima D9-P,
 100 g payload, fins, mean wind 0-6 m/s plus gusts.
@@ -162,7 +162,7 @@ A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, withi
 | Radio fails after the ignition | lands, in the simulator and 5 of 5 times over a real Wi-Fi link that we cut | - |
 | Battery with 25 % less thrust | 20 of 20 landed | 0.5 m/s |
 | One of two motors does not ignite | 20 of 20 landed | 0.5 m/s |
-| GPS lost while falling | 19 of 20 landed, 1 rough | up to 1.2 m/s |
+| GPS lost while falling | 19 of 20 landed, 1 rough | up to 1.1 m/s |
 | One propeller lost | 20 of 20 under the parachute | 5.6 m/s |
 
 **This shows that the control works under these assumptions, not that the real rocket lands.** Propeller thrust, spool-up, thrust loss while falling, drag and
@@ -170,6 +170,8 @@ the parachute are assumptions until the test bench has run. Simulated GPS is mor
 
 - Without fins one of 24 rockets tipped over, even at low thrust and light payload. Use fins.
 - Three D9 or E20 motors are too fast for the propellers with standard fins, and HopLab rejects this setup. With [moving flaps on large fins](docs/flight-dynamics.md#moving-fins-or-tilting-arms) three E20 landed in 30 of 30 flights, with large fixed fins in 21.
+- Rockets suggested for 16 [OpenRocket designs](docs/openrocket.md) landed in 313 of 320 flights, 7 came down under the parachute.
+- Commands [signed with a key](docs/telemetry.md#whom-the-rocket-obeys) arrived over a real ESP32, with a wrong key none did. The flight controller was simulated.
 - ArduPilot 4.7.3 ignores the range sensor of external flight models. `internal/sim/sitl.go` works around it.
 - On a busy computer the onboard scripts could stand still for seconds while the simulated rocket flew on. The simulation now waits for them (`internal/sim/pulse.go`): slowed down on purpose, 12 of 12 flights land instead of 6.
 
