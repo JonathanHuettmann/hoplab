@@ -64,7 +64,7 @@ func (a *answer) Unwrap() http.ResponseWriter { return a.ResponseWriter }
 // quiet are requests that pages send all the time. They show up only when they fail.
 func quiet(r *http.Request) bool {
 	p := r.URL.Path
-	return r.Method == "GET" && (p == "/api/controller" || p == "/api/check" || p == "/api/session/log" || p == "/api/wind" || strings.HasSuffix(p, "/steps") || strings.HasPrefix(p, "/api/map/") || !strings.HasPrefix(p, "/api/") && p != "/")
+	return r.Method == "GET" && (p == "/api/controller" || p == "/api/check" || p == "/api/lamp" || p == "/api/session/log" || p == "/api/wind" || strings.HasSuffix(p, "/steps") || strings.HasPrefix(p, "/api/map/") || !strings.HasPrefix(p, "/api/") && p != "/")
 }
 
 func (s *Server) watched(next http.Handler) http.Handler {

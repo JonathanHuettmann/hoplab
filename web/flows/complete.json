@@ -101,6 +101,14 @@
     {"expect_visible": ".where >> text=Neues Projekt anlegen", "shot": "ersetzen-oder-neu"},
     {"click": ".where button:nth-child(1)"},
     {"expect_visible": ".toast >> text=Ersetzt"},
-    {"expect_hidden": "dialog"}
+    {"expect_hidden": "dialog"},
+    {"click": "nav a[href='#check']"},
+    {"click": "a[href='#check/lamp']"},
+    {"click": "text=Simulierten Flugregler starten"},
+    {"timeout": 60000, "wait": ".check-side .actions button:first-child:enabled"},
+    {"click": "text=Ganzen Test fahren"},
+    {"timeout": 240000, "expect_visible": "text=Bestanden: Die Lampe leuchtete nur, wenn sie durfte", "shot": "zuendkreis-lampe"},
+    {"click": ".check-tabs a[href='#check']"},
+    {"expect_visible": "text=Testflüge starten"}
   ]
 }

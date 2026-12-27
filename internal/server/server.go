@@ -61,6 +61,7 @@ type Server struct {
 	lab    *measure.Lab      // sensor board on the desk
 	shelf  shelf
 	bench  bench
+	lamps  lamps
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
@@ -261,6 +262,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	s.controllerRoutes(mux)
 	s.mapRoutes(mux)
 	s.standRoutes(mux)
+	s.lampRoutes(mux)
 	s.blueprintRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {

@@ -57,6 +57,16 @@ Without a solid motor until step 4. Propellers off.
 4. **Igniter alone**, without a motor, outdoors, with distance and safety glasses. 10 times.
 5. **Motor on the ground**, see [launch](launch.md#what-has-to-happen-before).
 
+### Try the lamp test in HopLab first
+
+**Check > Igniter circuit** runs steps 2 and 3 in the simulator: the original ArduPilot program switches output S9, and HopLab calculates the relay, the contacts and the lamp around it.
+
+- **By hand:** open and close the four contacts, send the signal, see when the lamp lights.
+- **Whole test, 118 attempts:** all 32 combinations, the signal ending by itself (16), "Stop" (5), restarts (20, and 5 more in the middle of a signal), unplugging the data connection (20) and loading settings (20). The record can be saved as a file.
+- **Built-in mistakes:** a relay that sticks, a bridged safety plug, a signal wire that is off. The test has to find each of them. This shows what to look for on the bench.
+
+The program for this test, [`lamp.lua`](../internal/onboard/lamp.lua), can do one thing: close the relay for up to 1.5 s. It never arms, has no command for motors or the parachute, and refuses to switch on a real flight controller. **What it does not cover:** a real relay, its behaviour while the voltage comes up, interference and wiring. That needs the real lamp.
+
 ## Two pairs of motors
 
 The second pair is lit in flight, when the cable is gone. That needs a power source on board, and with it the best safeguard of this circuit is lost. It is not designed yet. Until then the second pair exists in the simulation only.

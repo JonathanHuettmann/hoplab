@@ -18,6 +18,11 @@ var flight string
 //go:embed hover.lua
 var hover string
 
+// Lamp is the program for the lamp test of the igniter circuit.
+//
+//go:embed lamp.lua
+var Lamp string
+
 //go:embed selftest.lua
 var selftest string
 

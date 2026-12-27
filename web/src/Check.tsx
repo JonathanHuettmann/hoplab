@@ -4,6 +4,7 @@ import { post, type Info, type Plan, type Project } from './api'
 import { OUTCOMES, useLang } from './lang'
 import { useLive } from './live'
 import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
+import { CheckTabs } from './Lamp'
 import { ThrustSource } from './ThrustSource'
 import { Choice, Figure, Issues, Mark, Slider } from './ui'
 
@@ -33,6 +34,7 @@ export function Check({ project, info, plan, fresh, send, go }: { project: Proje
 
   return <div className="check">
     <section className="check-side">
+      <CheckTabs />
       <h1>{L('Testflüge', 'Test flights')}</h1>
       <p>{L('Der Flugregler fliegt deine Rakete in der Simulation. Jeder Flug weicht zufällig vom Entwurf ab, dazu kommen Pannen.', 'The flight controller flies your rocket in simulation. Every flight deviates from the design at random, and failures are added.')}</p>
       <Choice label={L('Anzahl, dazu jede Panne einmal', 'Number, plus each failure once')} value={flights} onChange={setFlights} options={[{ value: 3, label: '3' }, { value: 10, label: '10' }, { value: 30, label: '30' }, { value: 100, label: '100' }]} />

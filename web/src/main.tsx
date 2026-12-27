@@ -8,6 +8,7 @@ import { Build } from './Build'
 import { Engine } from './Engine'
 import { Check } from './Check'
 import { Fly } from './Fly'
+import { Lamp } from './Lamp'
 import { LangContext, useLang, type Lang } from './lang'
 import { start, useLive } from './live'
 import { parse } from './project'
@@ -29,7 +30,7 @@ const step0 = (): Step => location.hash === '#engine' ? 'engine' : location.hash
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
   const { L, lang } = useLang()
-  const [step, setStep] = useState<Step>(step0), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
+  const [step, setStep] = useState<Step>(step0), [lamp, setLamp] = useState(location.hash === '#check/lamp'), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
   const { project, id, change, send, enter, replace, error: lost } = useProject(lang === 'de'), [plan, setPlan] = useState<Plan | null>(null)
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected), flying = useLive(l => l.status?.stage === 'flying')
   const file = useRef<HTMLInputElement>(null)
@@ -40,7 +41,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   useEffect(() => { start() }, [])
   useEffect(() => { if (online && !locked) reload() }, [online, locked])
   useEffect(() => { if (note) { const id = setTimeout(() => setNote(''), 3500); return () => clearTimeout(id) } }, [note])
-  useEffect(() => { const f = () => setStep(step0()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { setStep(step0()); setLamp(location.hash === '#check/lamp') }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
 
   // Positions of blocks do not matter for the result
   const key = project && JSON.stringify([project.rocket, project.payload, project.wiring.nodes.map(({ x, y, ...b }) => b), project.wiring.edges]) // eslint-disable-line
@@ -101,7 +102,8 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
       {info && project && step === 'build' && <Build readyMade={() => setDialog('ready')} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
       {info && project && step === 'wire' && <Wire key={id} {...{ id, project, change, info, plan }} />}
-      {info && project && step === 'check' && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
+      {info && project && step === 'check' && lamp && <Lamp info={info} engine={!!project.rocket.engine} />}
+      {info && project && step === 'check' && !lamp && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
       {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}
       {info && project && step === 'station' && <Station key={id} {...{ project, id, change, info, plan }} />}

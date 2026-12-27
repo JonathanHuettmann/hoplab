@@ -48,6 +48,9 @@ export function offsets(n: number, diameter: number, stages = 1): [number, numbe
   return [[0, 0]]
 }
 
+/** Where the numbers of the printed body tube are, degrees from arm 1. No hole is near them. */
+export const MARK = 105
+
 /** Tail fins: width, height of the outer and of the inner end. Areas as in internal/rocket/rocket.go */
 export const FIN = [50, 193, 215], LARGE_FIN = [62, 209, 233]
 
@@ -228,7 +231,15 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const body = () => ring(ro, ri, 150, 690).subtract(tubeHoles())
   if (s.printTube) {
     const whole = body(), at = [150, 290, 500, 690]
-    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])), { supports: i === 1, note: { en: 'Heavier than cardboard. Glue the pieces with the couplers.', de: 'Schwerer als Pappe. Die Stücke mit den Verbindern verkleben.' } })
+    // Each piece carries its number inside, at the ends where a coupler covers and strengthens it. Bars of a seven-segment digit,
+    // seen from the axis: right is -y. In a joint both numbers stand upright, one above the other, if the pieces are turned correctly
+    const BARS: Record<number, string> = { 1: 'bc', 2: 'abged', 3: 'abgcd' }, W = 5, H = 7, B = 1.2, deep = Math.min(0.4, 0.4 * s.wall)
+    const digit = (n: number, z: number) => M.union([...BARS[n]].map(k => {
+      const [r0, r1, z0, z1] = ({ a: [0, W, H - B, H], g: [0, W, (H - B) / 2, (H + B) / 2], d: [0, W, 0, B], b: [W - B, W, H / 2, H], c: [W - B, W, 0, H / 2] } as Record<string, number[]>)[k]
+      return box(ri - 3, ri + deep, W / 2 - r1, W / 2 - r0, z + z0, z + z1)
+    })).rotate(0, 0, MARK)
+    const marks = [[digit(1, at[1] - 9)], [digit(2, at[1] + 2), digit(2, at[2] - 9)], [digit(3, at[2] + 2)]]
+    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])).subtract(M.union(marks[i])), { supports: i === 1, note: { en: `Has the number ${i + 1} inside, where the coupler goes. Heavier than cardboard. Glue the pieces with the couplers.`, de: `Trägt innen die ${i + 1}, dort wo der Verbinder sitzt. Schwerer als Pappe. Die Stücke mit den Verbindern verkleben.` } })
     add('coupler', 'Tube coupler', 'Rohrverbinder', ring(rin, rin - 1.2, 278, 302), { count: 2, others: [[0, 0, 210]] })
   }
   return { parts, rods: rod.map(x => ({ ...x, length: Math.round(x.length) })), drill, armRadius: rm, door: { from: lid.min[2], to: lid.max[2], width: 2 * d + 5.4 }, body }

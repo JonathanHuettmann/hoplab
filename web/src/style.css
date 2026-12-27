@@ -464,3 +464,19 @@ span.pick { display: grid; flex: 1 }
 .where { display: grid; gap: 10px }
 .where button { display: grid; gap: 4px; width: 100%; height: auto; padding: 14px 16px; text-align: left; white-space: normal; justify-content: stretch; justify-items: start }
 .where span { font-weight: 400 }
+/* Lamp test of the igniter circuit */
+.check-tabs { display: flex; border: 1px solid var(--edge) }.check-tabs a { flex: 1; padding: 9px 8px; text-align: center; font-weight: 600; color: inherit; text-decoration: none }.check-tabs a + a { border-left: 1px solid var(--edge) }
+.check-tabs a[aria-current] { background: var(--ink); color: #fff }
+.lamp-main { min-width: 0 }.lamp-main > * { flex: none; min-width: 0; max-width: 100% }
+.lamp-hands { display: grid; gap: 2px }.lamp-hands .switch { font-weight: 400 }
+.lamp-figure { margin: 0; background: var(--paper); padding: 10px 14px; overflow-x: auto }.lamp-figure svg { display: block; width: 100%; min-width: 600px; max-width: 900px; height: auto }
+.lamp-figure text { font-size: 13px; fill: var(--ink) }.lamp-figure .small { font-size: 11.5px; fill: var(--soft) }.lamp-figure .strong { font-weight: 700; font-size: 15px }
+.lamp-figure .zone { fill: #f0f2f3 }.lamp-figure .box { fill: #fff; stroke: var(--ink); stroke-width: 1.5 }.lamp-figure .no { fill: var(--ink) }.lamp-figure .no-text { fill: #fff; font-weight: 700 }
+.lamp-figure .wire, .lamp-figure .arm { fill: none; stroke: #7d878b; stroke-width: 3 }.lamp-figure .arm { stroke: var(--ink) }.lamp-figure .end { fill: var(--ink) }.lamp-figure .closed .arm, .lamp-figure .closed .end { stroke: var(--good); fill: var(--good) }
+.lamp-figure .live .wire, .lamp-figure .live .arm { stroke: var(--accent) }.lamp-figure .live .end { fill: var(--accent); stroke: var(--accent) }
+.lamp-figure .bulb circle { fill: #fff; stroke: var(--ink); stroke-width: 2.5 }.lamp-figure .bulb path { stroke: var(--ink); stroke-width: 2 }.lamp-figure .live .bulb circle { fill: #ffd84d; filter: drop-shadow(0 0 10px #ffc400) }
+.lamp-figure .sig { stroke: #b9c1c4; stroke-width: 2.5; stroke-dasharray: 4 4 }.lamp-figure .sig.on { stroke: #a86400; stroke-dasharray: none }
+.combinations { border-collapse: collapse; font-size: 13px }.combinations th { text-align: left; font-weight: 400; padding: 5px 12px 5px 0; white-space: nowrap }.combinations td { padding: 5px 7px; text-align: center }.combinations .open { color: var(--soft) }.combinations .lamp-row > * { border-top: 1px solid var(--edge) }
+.lamp-dot { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #9aa5aa; background: #fff; font-weight: 800; font-size: 12px; line-height: 1 }.lamp-dot.lit { background: #ffd84d; border-color: #a86400 }.lamp-dot.wrong { border-color: #b3140f; color: #b3140f; outline: 2px solid #b3140f }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.lamp-checks td:nth-child(2) { min-width: 0; white-space: nowrap }
