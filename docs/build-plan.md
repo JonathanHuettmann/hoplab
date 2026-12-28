@@ -33,6 +33,9 @@ A table in **Make** and **Program** lists everything the software sets off on yo
 ## Cables
 
 - **A tower instead of loose boards:** three printed posts join the deck of the flight controller and the servo deck. Solder, test and tidy up on the desk, then put it into the rocket as one piece
+- **Cut everything first:** one step lists every wire with its length. A test measures the cables in the 3D model and fails if a length would be too short
+- **Tick every wire:** before the first power, the guide lists each wire from pad to pad, on screen and on paper
+- **Arms hold from outside:** the screw of each arm sits in the arm ring, so a broken arm comes out without opening the rocket
 - **Slits for cable ties** sit beside every opening for cables. At the servo deck and the bay floor they take the pull when the parachute tears the plug apart
 - **One way for each cable:** battery cable on one side of the battery, 8-pin cable and range sensor on the other, GPS and payload straight up along the front of the bay. The guide draws them in colour
 

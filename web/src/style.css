@@ -308,7 +308,7 @@ input[type=text], input:not([type]) { font-weight: 400 }
 .devices .num-field input { font-weight: 400 }
 @media (max-width: 1080px) { .top nav { overflow-x: auto }.top nav a { flex: 1 0 auto } }
 @media (max-width: 500px) { .top nav { flex-wrap: wrap }.top nav a { flex: 1 0 33%; padding: 9px 4px } }
-@media (min-width: 1081px) and (max-width: 1260px) { .top nav a { flex: none; padding-left: 11px; padding-right: 11px } }
+@media (min-width: 1081px) and (max-width: 1260px) { .top nav a { flex: none; padding-left: 11px; padding-right: 11px } .top { gap: 12px }.top .name { width: 150px }.menu button { white-space: nowrap; padding-left: 7px; padding-right: 7px } }
 .printing { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 40px }
 .printing svg { width: 132px; overflow: visible }.printing p { margin: 0; font-weight: 600 }
 .printing .ghost { fill: var(--ink); opacity: .1 }.printing .bed, .printing .nozzle { fill: var(--ink) }.printing .grown { fill: var(--accent); animation: grow 3.6s steps(12) infinite }
@@ -382,17 +382,25 @@ a:not(.button):not(nav a) { color: inherit }
 .guide-wait { position: relative; height: 240px; border: 1px solid var(--line) }
 .desk { display: grid; grid-template-columns: minmax(260px, 420px) minmax(260px, 1fr); gap: 24px 32px; align-items: start }.desk-plan svg { display: block; width: 100%; height: auto }.desk ul { margin: 12px 0; padding-left: 18px; list-style: square }.desk li { margin: 6px 0 }
 @media (max-width: 720px) { .desk { grid-template-columns: 1fr } }
+.lines { padding: 74px 20px 20px }.lines-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 12px }.lines-all { columns: 230px; column-gap: 22px }
+.lines fieldset { border: 0; border-top: 2px solid var(--ink); margin: 0 0 16px; padding: 0; break-inside: avoid; min-width: 0 }.lines legend { float: left; width: 100%; padding: 6px 0 4px; font-weight: 650; font-size: 13.5px }.lines legend + * { clear: both }.lines small { display: block; color: #b3140f; margin-bottom: 4px }
+.lines label { display: grid; grid-template-columns: 18px 14px 1fr auto; gap: 8px; align-items: center; min-height: 30px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13.5px }.lines label.done { color: #7b868b; text-decoration: line-through }.lines i { height: 5px }.lines input { width: 17px; height: 17px; margin: 0 }
 /* Picture and words side by side, so that nobody has to scroll between them */
 @media (min-width: 1100px) {
-  .guide { --stage: clamp(340px, calc(100vh - 366px), 760px); display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(330px, 1fr) }.chapters, .guide-steps { grid-column: 1 / -1 }
+  .guide { --stage: clamp(340px, calc(100vh - 366px), 760px); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr) }.chapters, .guide-steps { grid-column: 1 / -1 }
   .guide-view { height: var(--stage) }.guide-stage { max-height: var(--stage); overflow: auto }.guide-stage:not(.drawn) { overflow: hidden }.guide-text { border-top: 0; border-left: 1px solid var(--line); max-height: var(--stage); overflow: auto }
   .guide-stage .board { padding: 64px 20px 12px }.guide-stage .board svg { max-height: calc(var(--stage) - 80px) }.guide-stage.drawn:has(.guide-parts) .board svg { max-height: calc(var(--stage) - 150px) }
 }
-.circuit { overflow-x: auto }.circuit svg { display: block; width: 100%; min-width: 860px; height: auto }
+.circuit { overflow-x: auto }.circuit svg { display: block; width: 100%; min-width: 700px; height: auto }
 @media (max-width: 700px) {
   .guide-view canvas { touch-action: pan-y !important } /* on a phone the picture is as wide as the page: swiping up has to scroll */
   .guide-view { height: 48vh }.guide-number { font-size: 44px; left: 12px }
   .guide-parts { position: static; max-width: none; max-height: none; border-width: 1px 0 0; grid-template-columns: 1fr 1fr }.guide-again { bottom: auto; top: calc(48vh - 46px); left: 12px }.guide-text { padding: 14px 12px 4px; min-height: 0 }.guide-steps { padding: 10px 12px 12px }
+}
+@media (max-width: 560px) {
+  .top { gap: 0 4px; padding: 0 10px }.brand { height: 24px }.menu button { padding: 6px 6px; font-size: 13px }
+  .make-tabs { display: grid; grid-template-columns: 1fr 1fr; position: static; overflow: visible }.make-tabs a { padding: 10px 6px; text-align: center; border: 1px solid var(--line) }.make-tabs small { margin-left: 5px }
+  .circuit svg { min-width: 620px }
 }
 @media print { .make-tabs, .guide, .section-head button, .files, .guide-wait { display: none !important } }
 

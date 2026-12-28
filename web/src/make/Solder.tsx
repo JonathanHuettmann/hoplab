@@ -34,6 +34,8 @@ export function Solder({ payload }: { payload: Payload }) {
   const { L } = useLang()
   return <div className="solder">
     <div className="circuit" role="img" aria-label={L('So lötet man ein Kabel an ein Pad', 'How to solder a wire to a pad')} dangerouslySetInnerHTML={{ __html: draw({ show: 'solder' }, payload, t => L(t)) }} />
+    <h3>{L('Alle Kabel auf einen Blick', 'All wires at a glance')}</h3>
+    <div className="circuit" role="img" aria-label={L('Zuschnitt aller Kabel', 'Cutting list of all wires')} dangerouslySetInnerHTML={{ __html: draw({ show: 'cuts' }, payload, t => L(t)) }} />
     <div className="scroll"><table className="parts"><thead><tr><th>{L('Was', 'What')}</th><th>{L('Kabel', 'Wire')}</th><th>{L('Abisolieren', 'Strip')}</th><th>{L('Lötspitze', 'Iron')}</th><th>{L('Dauer', 'Time')}</th></tr></thead>
       <tbody>{JOBS.map(([a, b, c, d, e]) => <tr key={a.en}><th scope="row">{L(a)}</th><td>{b === 'any' ? L('beliebig', 'any') : b}</td><td>{L(c)}</td><td>{d}</td><td>{L(e)}</td></tr>)}</tbody></table></div>
     <div className="solder-two"><section><h3>{L('Das brauchst du', 'What you need')}</h3><ul>{TOOLS.map(([a, b]) => <li key={a.en}><b>{L(a)}</b>{b.en && <small>{L(b)}</small>}</li>)}</ul></section>

@@ -3,12 +3,12 @@
 // Positions were read in December 2026 from the makers' plans and photos: manual of the OddityRC H743 (V1.0) by Rotorama, GEPRC, HGLRC,
 // Seeed Studio, Adafruit. Drawn by us, in mm, y points up. Boards of other revisions may differ, the print on the board decides.
 import type { Text } from '../api'
-import { COLOURS, devices, german, plugPins, type Colour, type Payload, type Wire } from './wiring'
+import { COLOURS, cuts, devices, german, plugPins, type Colour, type Payload, type Wire } from './wiring'
 
 const T = (en: string, de: string): Text => ({ en, de })
 type L = (t: Text) => string
 /** What a step of the guide shows instead of the 3D picture */
-export type Figure = { show: 'solder' | 'motors' | 'power' | 'overview' | 'cross' | 'plug' | 'chain' } | { show: 'device'; id: string }
+export type Figure = { show: 'solder' | 'motors' | 'power' | 'overview' | 'cross' | 'plug' | 'chain' | 'usb' | 'board' | 'cuts' } | { show: 'device'; id: string }
 type Pad = { id: string; name: string; x: number; y: number }
 
 /** Top of the flight controller, USB socket up. Pads that exist more than once have a letter: 5V.a */
@@ -228,9 +228,49 @@ function chain(t: L): string {
   s.text(20, 392, t(T('Only for the first time: later the battery goes straight to the XT60 of the motor controller.', 'Nur beim ersten Mal: Später kommt der Akku direkt an den XT60 des Motorreglers.')), { fill: SOFT })
   return s.svg()
 }
+/** All wires at their relative lengths, to cut them in one go */
+function cutting(p: Payload, t: L): string {
+  const list = cuts(p), s = new Sheet(800, 84 + list.length * 60), long = Math.max(...list.map(c => c.length)), x0 = 470, full = 220
+  list.forEach((c, i) => {
+    const y = 104 + i * 60, w = Math.max(14, (full * c.length) / long), h = { 12: 15, 20: 9, 26: 5 }[c.awg], bare = 7
+    s.rect(20, y - 24, 760, 1, '#d5dadd').text(20, y + 9, `${c.count} ×`, { bold: true, size: 19 }).text(76, y + 2, t(c.name), { bold: true, size: 15 })
+      .text(76, y + 22, `${c.awg} AWG, ${c.note ? t(c.note) + ', ' : ''}${t(T('strip', 'abisolieren'))} ${t(c.strip)}`, { size: 12.5, fill: SOFT })
+    s.rect(x0, y + 3 - h / 3, w, (h * 2) / 3, '#c07a3a').rect(x0 + bare, y + 3 - h / 2, w - 2 * bare, h, c.awg === 12 ? HOT : INK).text(x0 + w + 10, y + 9, `${c.length} mm`, { bold: true, size: 17 })
+  })
+  return s.svg()
+}
+
+/** First power: where to measure while the USB cable is in */
+function usb(t: L): string {
+  const s = new Sheet(1120, 600), k = 13.4, cx = 640, cy = 340, five = TOP.find(q => q.id === '5V.a')!, ground = TOP.find(q => q.id === 'G.a')!, lit: Lit = new Map([[five.id, COLOURS.plus.hex], [ground.id, INK]])
+  s.rect(cx - 7.2 * k, 0, 5.8 * k, cy - 27 * k + 34, '#343b41').rect(cx - 8 * k, cy - 27 * k + 20, 7.4 * k, 6.2 * k, '#4a5256', 'rx="6"').text(cx - 0.2 * k + 8, 44, t(T('USB-A at the computer, C here', 'USB-A am Rechner, C hier')), { bold: true, size: 15 })
+  const at = flightController(s, cx, cy, k, lit)
+  label(s, at, k, TOP, lit)
+  s.rect(60, 196, 210, 300, '#e2b600', 'rx="14"').rect(82, 222, 166, 76, '#dfe8dc').text(165, 272, '4,5 - 5 V', { size: 26, bold: true, mid: true }).add(`<circle cx="165" cy="378" r="44" fill="${INK}"/><path d="M165 378L143 346" stroke="#fff" stroke-width="6"/>`).text(165, 528, t(T('Multimeter, 20 V DC', 'Multimeter, 20 V Gleichspannung')), { size: 13.5, mid: true, bold: true })
+  for (const [q, y, c] of [[five, 452, HOT], [ground, 478, INK]] as const) { const [x1, y1] = at(q), d = `M250 ${y}C360 ${y + 60} ${(x1 - 150).toFixed(0)} ${(y1 + 60).toFixed(0)} ${(x1 - 4).toFixed(0)} ${(y1 + 4).toFixed(0)}`; s.add(`<path d="${d}" stroke="#fff" stroke-width="9" fill="none"/><path d="${d}" stroke="${c}" stroke-width="5" fill="none"/>`) }
+  s.text(930, 300, t(T('No voltage at 5V?', 'Keine Spannung an 5V?')), { bold: true, size: 15 }).lines(930, 324, [t(T('Not a fault: some boards', 'Kein Fehler: Manche Platinen')), t(T('feed these pads only', 'versorgen diese Pads nur')), t(T('from the battery.', 'aus dem Akku.'))], { size: 13.5, fill: SOFT })
+  s.text(930, 410, t(T('Never touch 12V', '12V nie berühren')), { bold: true, size: 15, fill: HOT }).lines(930, 434, [t(T('It sits right beside 5V.', 'Es sitzt direkt neben 5V.'))], { size: 13.5, fill: SOFT })
+  return s.svg()
+}
+
+/** The sensor board: its program goes on like a file, the sensors plug in one after the other */
+function sensorBoard(p: Payload, t: L): string {
+  const s = new Sheet(1120, 560), w = 340, step = (i: number, a: Text) => { const x = 24 + i * 366; s.rect(x, 56, w, 200, '#f1f3f4').text(x, 40, `${i + 1}. ${t(a)}`, { bold: true, size: 15.5 }); return x }
+  const board = (x: number, y: number) => s.rect(x, y, 78, 92, PCB8, 'rx="6"').rect(x + 20, y - 8, 38, 30, '#c3c9cc').rect(x + 24, y + 36, 30, 30, '#31383d').text(x + 39, y + 86, 'QT Py', { size: 12, bold: true, mid: true, fill: '#fff' })
+  let x = step(0, T('Hold BOOT', 'BOOT gedrückt halten')); board(x + 60, 116); s.lines(x + 158, 150, [t(T('The button is marked', 'Die Taste ist')), t(T('BOOT or BO on the board.', 'mit BOOT oder BO beschriftet.'))], { size: 13, fill: SOFT })
+  x = step(1, T('Plug it in, let go', 'Einstecken, loslassen')); board(x + 60, 150); s.rect(x + 87, 56, 24, 88, '#343b41').lines(x + 158, 150, [t(T('A cable for data,', 'Ein Kabel für Daten,')), t(T('not only for charging.', 'nicht nur zum Laden.'))], { size: 13, fill: SOFT })
+  x = step(2, T('Drag the file on it', 'Datei darauf ziehen')); s.rect(x + 24, 92, 200, 40, '#fff', `stroke="${INK}"`).text(x + 124, 117, 'sensor-board-qtpy.uf2', { size: 14, bold: true, mid: true }).add(`<path d="M${x + 124} 138V176M${x + 112} 164L${x + 124} 178L${x + 136} 164" stroke="#fe3a04" stroke-width="5" fill="none"/>`).rect(x + 24, 186, 200, 46, INK).text(x + 124, 215, 'RPI-RP2', { size: 16, bold: true, mid: true, fill: '#fff' })
+  const list = p.sensors.map(q => q.name), show = list.slice(0, 5), gap = 178
+  s.text(24, 306, t(T('Then the sensors: one cable from each to the next, the order does not matter', 'Dann die Sensoren: ein Kabel von einem zum nächsten, die Reihenfolge ist egal')), { bold: true, size: 15.5 })
+  board(40, 372); s.rect(100, 404, 18, 30, '#e8e4d6')
+  show.forEach((n, i) => { const a = 118 + i * gap; s.add(['#15191b', '#c8201a', '#2f7de0', '#e8b400'].map((c, j) => `<path d="M${a} ${410 + j * 6}H${a + 62}" stroke="${c}" stroke-width="4"/>`).join('')); s.rect(a + 62, 380, 100, 76, '#24507a', 'rx="6"').rect(a + 54, 404, 16, 30, '#e8e4d6').rect(a + 154, 404, 16, 30, '#e8e4d6').text(a + 112, 424, n.length > 11 ? n.slice(0, 10) + '.' : n, { size: 13, bold: true, mid: true, fill: '#fff' }) })
+  if (list.length > show.length) s.text(118 + show.length * gap + 14, 424, `+ ${list.length - show.length}`, { bold: true, size: 16 })
+  s.text(24, 520, t(T('Black ground, red 3.3 V, blue data, yellow clock. The plugs only fit one way round.', 'Schwarz Masse, rot 3,3 V, blau Daten, gelb Takt. Die Stecker passen nur richtig herum.')), { size: 13.5, fill: SOFT })
+  return s.svg()
+}
 const PCB8 = '#20262a'
 
 export function draw(f: Figure, p: Payload, t: L): string {
-  return f.show === 'device' ? device(p, f.id, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : f.show === 'solder' ? solder(t) : f.show === 'chain' ? chain(t) : motorController(f.show, t)
+  return f.show === 'device' ? device(p, f.id, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : f.show === 'solder' ? solder(t) : f.show === 'chain' ? chain(t) : f.show === 'usb' ? usb(t) : f.show === 'cuts' ? cutting(p, t) : f.show === 'board' ? sensorBoard(p, t) : motorController(f.show, t)
 }
 export type { Colour }

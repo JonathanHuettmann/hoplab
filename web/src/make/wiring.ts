@@ -32,7 +32,7 @@ export function devices(p: Payload): Device[] {
   const power: Wire[] = [{ pin: '5V', pad: '5V', colour: 'plus' }, { pin: 'GND', pad: 'G', colour: 'minus' }]
   const out: Device[] = [
     { id: 'gps', side: 'left', plug: true, name: T('GPS with compass, HGLRC M100 Pro', 'GPS mit Kompass, HGLRC M100 Pro'), wires: [{ pin: 'V (5V)', pad: '5V', colour: 'plus' }, { pin: 'G (GND)', pad: 'G', colour: 'minus' }, { pin: 'T (TX)', pad: 'RX2', colour: 'to' }, { pin: 'R (RX)', pad: 'TX2', colour: 'from' }, { pin: 'C (SCL)', pad: 'CL1', colour: 'bus' }, { pin: 'D (SDA)', pad: 'DA1', colour: 'bus' }] },
-    { id: 'receiver', side: 'left', name: T('Radio receiver, Radiomaster RP1 or XR3', 'Funkempfänger, Radiomaster RP1 oder XR3'), wires: [...power, { pin: 'TX', pad: 'RX6', colour: 'to' }, { pin: 'RX', pad: 'TX6', colour: 'from' }] },
+    { id: 'receiver', side: 'left', name: T('Radio receiver, Radiomaster RP1/XR3', 'Funkempfänger, Radiomaster RP1/XR3'), wires: [...power, { pin: 'TX', pad: 'RX6', colour: 'to' }, { pin: 'RX', pad: 'TX6', colour: 'from' }] },
     { id: 'esp32', side: 'left', name: T('Live data, Seeed XIAO ESP32S3', 'Livedaten, Seeed XIAO ESP32S3'), note: T('In DroneBridge: UART TX = 5, RX = 6', 'In DroneBridge: UART TX = 5, RX = 6'), wires: [...power, { pin: 'D4 (GPIO5)', pad: 'RX1', colour: 'to' }, { pin: 'D5 (GPIO6)', pad: 'TX1', colour: 'from' }] },
     { id: 'range', side: 'left', name: T('Range sensor, MicoAir MTF-01', 'Abstandssensor, MicoAir MTF-01'), wires: [...power, { pin: 'TX', pad: 'RX4', colour: 'to' }, { pin: 'RX', pad: 'TX4', colour: 'from' }] },
     { id: 'esc', side: 'right', name: T('Motor controller, GEPRC Taker E55', 'Motorregler, GEPRC Taker E55'), note: T('8-pin plugs: + and - are swapped!', '8-polige Stecker: + und - sind vertauscht!'), wires: [{ pin: '+', pad: '+ (Vbat)', colour: 'battery' }, { pin: '-', pad: '- (G)', colour: 'minus' }, ...[1, 2, 3, 4].map(n => ({ pin: String(n), pad: `${n} (S${n})`, colour: 'signal' as const })), { pin: 'C', pad: 'C (Curr)', colour: 'signal' }, { pin: 'T', pad: 'R (RX8)', colour: 'to' }] },
@@ -61,6 +61,27 @@ export function plugPins(p: Payload): { pad: string; colour: Colour }[] {
   const lines = devices(p).filter(d => d.plug).flatMap(d => d.wires).filter(w => w.pad !== '5V' && w.pad !== 'G')
   return [{ pad: '5V', colour: 'plus' }, { pad: 'G', colour: 'minus' }, ...lines.map(w => ({ pad: w.pad, colour: w.colour }))]
 }
+
+/** Every wire to cut, in mm. The guide names the same lengths, test/guide.test.mjs compares them with the way through the rocket. */
+export type Cut = { name: Text; count: number; length: number; awg: 12 | 20 | 26; strip: Text; note?: Text }
+export const LENGTH = { motor: 170, battery: 230, bus: 300, near: 120, plug: 300, range: 700, flaps: 400 }
+export function cuts(p: Payload): Cut[] {
+  const all = devices(p), two = T('2 mm at both ends', '2 mm an beiden Enden'), out: Cut[] = [
+    { name: T('Motor controller to the motors', 'Motorregler zu den Motoren'), count: 12, length: LENGTH.motor, awg: 20, strip: T('3 mm and 8 mm', '3 mm und 8 mm') },
+    { name: T('Battery plug XT60, red and black', 'Akkustecker XT60, rot und schwarz'), count: 2, length: LENGTH.battery, awg: 12, strip: T('5 mm at both ends', '5 mm an beiden Enden') },
+    { name: T('8-pin cable, finished length', '8-poliges Kabel, fertige Länge'), count: 8, length: LENGTH.bus, awg: 26, strip: T('8 mm', '8 mm'), note: T('from the bag, extended', 'aus der Tüte, verlängert') },
+  ]
+  const wires = (id: string) => all.find(d => d.id === id)?.wires ?? []
+  if (wires('receiver').length) out.push({ name: T('Radio receiver', 'Funkempfänger'), count: 4, length: LENGTH.near, awg: 26, strip: two })
+  if (wires('esp32').length) out.push({ name: T('Live data, XIAO ESP32S3', 'Livedaten, XIAO ESP32S3'), count: 4, length: LENGTH.near, awg: 26, strip: two })
+  out.push({ name: T('Servo for the parachute', 'Servo für den Fallschirm'), count: 3, length: LENGTH.near, awg: 26, strip: T('2 mm at one end', '2 mm an einem Ende'), note: T('its own cable, shortened', 'eigenes Kabel, gekürzt') })
+  out.push({ name: T('Flight controller to the loose plug', 'Flugregler zum Trennstecker'), count: plugPins(p).length, length: LENGTH.plug, awg: 26, strip: two })
+  if (wires('range').length) out.push({ name: T('Range sensor at the leg', 'Abstandssensor am Bein'), count: 4, length: LENGTH.range, awg: 26, strip: two })
+  if (p.flaps) out.push({ name: T('Servos of the tail flaps', 'Servos der Heckklappen'), count: 12, length: LENGTH.flaps, awg: 26, strip: two })
+  return out
+}
+/** Metres of wire to buy, with a fifth to spare. Cables that come with a part do not count, except the longer half of the 8-pin one */
+export const metres = (p: Payload, awg: Cut['awg']) => Math.ceil(cuts(p).filter(c => c.awg === awg && c.count && !/shortened/.test(c.note?.en ?? '')).reduce((s, c) => s + c.count * c.length, 0) * 1.2 / 500) / 2
 
 const WORDS: Record<string, string> = { red: 'rot', brown: 'braun', orange: 'orange', front: 'vorn', back: 'hinten', right: 'rechts', left: 'links', Shutter: 'Auslöser', Light: 'Licht', 'Switched output': 'Schaltausgang' }
 export const german = (pin: string) => pin.replace(/red|brown|orange|front|back|right|left|Shutter|Light|Switched output/g, m => WORDS[m])

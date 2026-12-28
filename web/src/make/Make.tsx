@@ -42,7 +42,7 @@ const tabOf = (): Tab => (['print', 'shop', 'electronics'] as const).find(t => l
 export function Make({ id, project, change, info, plan }: { id: string; project: Project; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null }) {
   const { L, N, lang } = useLang()
   const settings = { ...defaults, ...project.make }, set = (p: Partial<typeof settings>) => change({ make: { ...settings, ...p } })
-  const [error, setError] = useState(''), [chosen, setChosenId] = useState('nose'), setChosen = (id: string) => { setChosenId(id); prefer(id) }, [have, setHave] = useState(loadHave), [busy, setBusy] = useState(false)
+  const [error, setError] = useState(''), [chosen, setChosenId] = useState('nose'), setChosen = (id: string) => { setChosenId(id); prefer(id) }, [have, setHave] = useState(loadHave), [busy, setBusy] = useState('')
   const job = useJob(), [tab, setTab] = useState(tabOf)
   useEffect(() => { const f = () => setTab(tabOf()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
 
@@ -81,7 +81,7 @@ export function Make({ id, project, change, info, plan }: { id: string; project:
 
   const all = async () => {
     if (!ok || !ready) return
-    setBusy(true)
+    setBusy(L('Wird gepackt ...', 'Packing ...'))
     try {
       const files: Record<string, Uint8Array> = {}
       for (const p of ok.parts) files[`print/${p.count}x ${p.id}.stl`] = p.made!.file
@@ -92,7 +92,7 @@ export function Make({ id, project, change, info, plan }: { id: string; project:
       files['igniter-circuit.svg'] = strToU8(spark)
       if (settings.antenna && !bay) files['antennas.svg'] = strToU8(antennas(settings))
       if (made) {
-        files['building-guide.html'] = strToU8(booklet(project.name, made.guide, pictures(made.guide, job!.design!, job!.made), circuit, made.payload, L, lang))
+        files['building-guide.html'] = strToU8(booklet(project.name, made.guide, await pictures(made.guide, job!.design!, job!.made, drawing), circuit, made.payload, L, lang))
         files['building-guide.md'] = strToU8(markdown(project.name, made.guide, L) + `\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
         if (!bay) { files['wiring-plan.svg'] = strToU8(circuit); files['flight-controller.parm'] = strToU8(parameters(made.payload, made.twoPairs)) }
       }
@@ -107,7 +107,13 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
 `)
       files[file + '.hoplab.json'] = strToU8(JSON.stringify(project, null, 2))
       download(file + ' build plan.zip', await pack(files), 'application/zip')
-    } catch (e) { setError(String(e)) } finally { setBusy(false) }
+    } catch (e) { setError(String(e)) } finally { setBusy('') }
+  }
+  const drawing = (n: number, of: number) => setBusy(L(`Bilder, ${n} von ${of}`, `Pictures, ${n} of ${of}`))
+  const paper = async () => {
+    if (!made || !job?.design || !ready) return
+    setBusy(L('Wird vorbereitet ...', 'Preparing ...'))
+    try { printBooklet(booklet(project.name, made.guide, await pictures(made.guide, job.design, job.made, drawing), circuit, made.payload, L, lang)) } catch (e) { setError(String(e)) } finally { setBusy('') }
   }
 
   const errors = plan?.report.issues.filter(i => i.level === 'error') ?? []
@@ -115,7 +121,7 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
     <header className="make-head">
       <div><h1>{bay ? L('Nutzlastfach mit Seitenklappe', 'Payload bay with side hatch') : L('Bauplan', 'Build plan')}</h1>
         {ok && <p>{grams === undefined ? L(`${N(pieces)} Druckteile. Noch zu kaufen: `, `${N(pieces)} printed pieces. Still to buy: `) : L(`${N(pieces)} Druckteile, zusammen etwa ${N(grams)} g. Noch zu kaufen: `, `${N(pieces)} printed pieces, about ${N(grams)} g together. Still to buy: `)}<b>{[...sums].map(([c, v]) => money(v, c)).join(' + ') || money(0, 'EUR')}</b>{open > 0 && L(`, dazu ${open} Posten ohne Preis`, `, plus ${open} items without a price`)}.</p>}</div>
-      <div className="make-actions">{tab === 'guide' && made && job?.design && <button disabled={!ready || busy} onClick={() => printBooklet(booklet(project.name, made.guide, pictures(made.guide, job.design!, job.made), circuit, made.payload, L, lang))}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button>}<button className="primary" disabled={!ready || busy} onClick={all}>{busy ? L('Wird gepackt ...', 'Packing ...') : ready || failed ? L('Alles herunterladen (ZIP)', 'Download everything (ZIP)') : ok ? L(`Druckdateien: ${done} von ${total}`, `Print files: ${done} of ${total}`) : L('Wird vorbereitet ...', 'Preparing ...')}</button></div>
+      <div className="make-actions">{tab === 'guide' && made && job?.design && <button disabled={!ready || !!busy} onClick={paper}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button>}<button className="primary" disabled={!ready || !!busy} onClick={all}>{busy ? busy : ready || failed ? L('Alles herunterladen (ZIP)', 'Download everything (ZIP)') : ok ? L(`Druckdateien: ${done} von ${total}`, `Print files: ${done} of ${total}`) : L('Wird vorbereitet ...', 'Preparing ...')}</button></div>
     </header>
     {bay && <p className="note"><b>{L('Von der Kilometer-Rakete gibt es bisher nur dieses Fach zum Bauen. ', 'Of the kilometre rocket only this bay can be built so far. ')}</b>{L('So kannst du das Aussetzen am Boden testen. Der Rest ist ein Entwurf mit geschätzten Massen: Zuerst muss die kleine Rakete echt fliegen und landen.', 'It lets you test the release on the ground. The rest is a design with estimated masses: the small rocket has to fly and land for real first.')}</p>}
     <nav className="make-tabs" aria-label={L('Fertigen', 'Make')}>{([['guide', L('Bauanleitung', 'Building guide')], ['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['electronics', L('Löten und Elektronik', 'Soldering and electronics')]] as const).map(([t, name]) => <a key={t} href={'#make/' + t} aria-current={t === tab ? 'page' : undefined}>{name}{t === 'shop' && missing.length > 0 && <small>{L(`${missing.length} offen`, `${missing.length} open`)}</small>}</a>)}</nav>
@@ -167,7 +173,7 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
         </table></section>}
 
       {tab === 'guide' && made && job?.design && <section id="guide">
-        {ready ? <GuideView key={guideKey} keep={id} guide={made.guide} design={job.design} made={job.made} circuit={circuit} payload={made.payload} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}</section>}
+        {ready ? <GuideView key={guideKey} keep={id} guide={made.guide} design={job.design} made={job.made} payload={made.payload} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}</section>}
 
       {tab === 'electronics' && <>
       {made && !bay && <details className="fold" id="wiring" open><summary>{L('Verkabelungsplan', 'Wiring plan')}</summary><p className="actions"><span><button onClick={() => download('wiring-plan.svg', circuit, 'image/svg+xml')}>{L('Zeichnung laden (SVG)', 'Download drawing (SVG)')}</button> <button onClick={() => download('flight-controller.parm', parameters(made.payload, made.twoPairs), 'text/plain')}>{L('Einstellungen für ArduPilot', 'Settings for ArduPilot')}</button></span></p>

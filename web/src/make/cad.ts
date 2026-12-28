@@ -9,6 +9,9 @@ import { hatch } from './hatch'
 export type Settings = MakeSettings
 export const defaults: Settings = { tube: 70, wall: 1, gap: 0.2, printTube: false }
 
+/** Screws through the tube are 8 mm long, 10 mm where tube, play and collar take more than half of that */
+export const tubeScrew = (s: Settings) => s.wall + 2 * s.gap + 2 > 4.1 ? 'm3x10' : 'm3x8'
+
 export type Rocket = {
   hatch?: boolean // kilometre rocket: only its payload bay, nothing else counts then
   motor: { diameter: number; length: number }; offsets: [number, number][]
@@ -180,9 +183,9 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const passage = (m: number) => four(box(12, 200, -m, m, AZ - m, AZ + m))
   const WIRE = 3.2 // half the channel for the three wires of a motor, they run inside the arm
   const sleeve = h + 2, posts = [25, 205, 295] // clear of arms, leg brackets and the slot for the battery plug
-  // An XT60 plug is 16 x 8 mm. It passes between arm 3 and arm 2, behind the screw of the motor controller
+  // An XT60 plug is 16 x 8 mm. It passes between arm 3 and arm 2, behind the spacer of the motor controller
   const lip = Math.sqrt((rin - 1.2) ** 2 - 8.7 ** 2), plug = box(lip - 9.2, lip, -8.7, 8.7, 0, 1000).rotate(0, 0, PLUG)
-  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(four(box(5, 14, -WIRE, WIRE, AZ - WIRE, AZ + WIRE))).subtract(square(ESC, 1.6)).subtract(plug).subtract(four(cyl(1.6, 0, 1000, 24, 0, 1.6, 24))).subtract(radial(1.3, AZ - 2, posts)),
+  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(four(box(5, 14, -WIRE, WIRE, AZ - WIRE, AZ + WIRE))).subtract(square(ESC, 1.6)).subtract(plug).subtract(radial(1.3, AZ - 2, posts)),
     { walls: 5, infill: 50, note: { en: 'Print with 5 walls and 50 % infill. The motor controller hangs below it on four spacers.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken. Der Motorregler hängt mit vier Abstandshaltern darunter.' } })
   drill.push({ z: AZ - 2, angles: posts, size: 3.2, what: { en: 'arm hub', de: 'Auslegernabe' } })
   const lug = (z0: number, z1: number, hole: number, side: number) => {
@@ -190,7 +193,9 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     return M.union([plate(y - END / 2 - 2.5, y - END / 2 - 0.1), plate(y + END / 2 + 0.1, y + END / 2 + 2.5)]).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(ro + 8.5, y, hole))
   }
   const collar = (a: number, c: number, t: number) => ring(ro + g + t, ro + g, a, c)
-  add('arm-ring', 'Arm ring with leg brackets', 'Auslegerring mit Beinhaltern', collar(316, 342, 2).add(four(lug(316, 331, 325, 1), 45).subtract(cyl(ro + g, 300, 400))).subtract(passage(h)), { walls: 5, infill: 50, note: { en: 'Print with 5 walls and 50 % infill.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken.' } })
+  // The screw of each arm sits outside, where a screwdriver reaches it with everything else in place. Its lock nut lies in a pocket and cannot turn
+  const hold = box(ro, ro + 10.5, -sleeve, sleeve, 316, AZ + sleeve).subtract(cyl(ro + g, 300, 400)), nut = cyl(1.6, 0, 1000, ro + 6, 0, 1.6, 24).add(M.cylinder(12, 3.35, 3.35, 6).translate(ro + 6, 0, 310.6))
+  add('arm-ring', 'Arm ring with leg brackets', 'Auslegerring mit Beinhaltern', collar(316, 342, 2).add(four(lug(316, 331, 325, 1), 45).subtract(cyl(ro + g, 300, 400))).add(four(hold)).subtract(passage(h)).subtract(four(nut)), { walls: 5, infill: 50, note: { en: 'Print with 5 walls and 50 % infill. The pockets below hold the nuts of the arms.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken. In den Taschen unten sitzen die Muttern der Ausleger.' } })
   const e = rm - 13, slot = M.union([45, 135, 225, 315].map(a => M.hull([cyl(1.65, 0, 1000, 6.4, 0, 1.65, 24), cyl(1.65, 0, 1000, 11.4, 0, 1.65, 24)]).rotate(0, 0, a))).translate(rm, 0, 0)
   add('motor-plate', 'Motor plate', 'Motorplatte', M.union([box(e - 22, e + 1, -sleeve, sleeve, AZ - sleeve, AZ + sleeve), M.hull([cyl(14.5, AZ + sleeve - 4, AZ + sleeve, rm), box(e - 8, e, -sleeve, sleeve, AZ + sleeve - 4, AZ + sleeve)])]).subtract(box(e - 40, e, -h, h, AZ - h, AZ + h)).subtract(box(e - 1, e + 3, -WIRE, WIRE, AZ - WIRE, AZ + WIRE)).subtract(slot).subtract(cyl(4.6, 0, 1000, rm, 0, 4.6, 32)).subtract(cyl(1.6, 0, 1000, e - 13, 0, 1.6, 24)),
     { count: 4, turn: FLIP, others: quarter, note: { en: 'The slots fit motors with 12 x 12 to 16 x 16 mm hole spacing.', de: 'Die Schlitze passen für Motoren mit 12 x 12 bis 16 x 16 mm Lochabstand.' } })

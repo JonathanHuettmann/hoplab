@@ -31,7 +31,7 @@ const load = () => engine ??= fetch(wasmUrl).then(async r => { if (!r.ok) throw 
 export function order(project: Project, info: Info) {
   const rocket = rocketOf(project, kitOf(info.parts, project.rocket), project.payload.flatMap(p => partOf(info.parts, p) ?? []))
   const settings: Settings = { ...defaults, ...project.make }
-  delete settings.antenna // changes no printed part
+  if (!settings.printTube || settings.antenna !== '868') delete settings.antenna // only the long strips for 868 MHz change a part: they pass the upper coupler
   return rocket && { rocket, settings, key: JSON.stringify([rocket, settings]) }
 }
 

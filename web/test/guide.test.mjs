@@ -15,7 +15,7 @@ execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolut
 for (const d of ['', 'make']) for (const f of readdirSync(join(dir, d))) if (f.endsWith('.js')) { const p = join(dir, d, f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
 const { draw } = await load('boards.js')
-const { design, defaults, offsets, PLUG, ESC } = await load('cad.js'), { guide } = await load('assembly.js'), { plan, parameters } = await load('wiring.js')
+const { design, defaults, offsets, PLUG, ESC, tubeScrew } = await load('cad.js'), { guide } = await load('assembly.js'), { plan, parameters, cuts, LENGTH, metres } = await load('wiring.js')
 const wasm = await Module(); wasm.setup()
 const flightParm = readFileSync('../internal/onboard/flight.parm', 'utf8')
 
@@ -24,6 +24,7 @@ const camera = { width: 17.8, height: 21, depth: 15 }, L = (de, en) => (typeof d
 const cases = {
   standard: {}, 'rigid legs, no modules': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'three motors': { n: 3 }, 'two pairs': { n: 2, stages: 2 }, flaps: { largeFins: true, finFlaps: true },
   'clear bay with cameras': { clearBay: true, camera }, 'tall bay with cameras': { tallBay: true, modules: [], camera }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
+  'thick tube': { settings: { tube: 76, wall: 2, gap: 0.4, printTube: false } }, 'printed tube, loose': { settings: { tube: 72, wall: 2, gap: 0.4, printTube: true } },
   'printed tube, antennas': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true, antenna: '868' } },
 }
 let bad = 0
@@ -44,7 +45,7 @@ for (const [name, change] of Object.entries(cases)) {
   for (const [id, n] of used) if (n !== things.get(id).count) fail(id, 'is used', n, 'times, needed', things.get(id).count)
   for (const p of d.parts) { const t = things.get(p.id); if (t.places && t.places.length !== p.count) fail(p.id, 'has', t.places.length, 'places, printed', p.count) }
   const decks = d.parts.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
-  const want = { m3x8: decks * 3 + 12 + 16 + 2 + 12 + (c.camera ? 3 : 0), m3x18: 9, 'm3x18-fc': 4, m3x20: 8, m3x30: 4 }
+  const long = tubeScrew(s) === 'm3x10', want = { ...(long ? { m3x10: decks * 3 } : {}), m3x8: (long ? 0 : decks * 3) + 12 + 16 + 2 + 12 + (c.camera ? 3 : 0), m3x18: 9, 'm3x18-fc': 4, m3x20: 8, m3x30: 4 }
   for (const [id, n] of Object.entries(want)) if (screws[id] !== n) fail(id, 'steps use', screws[id], 'shopping list has', n)
   // Parts of one leg in their places, bodies as they are printed
   const at = (o, p) => { const x = p.x ?? [1, 0, 0], z = p.z ?? [0, 0, 1], y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; return o.transform([...x, 0, ...y, 0, ...z, 0, ...p.at, 1]) }
@@ -58,7 +59,7 @@ for (const [name, change] of Object.entries(cases)) {
   for (let i = 0; i < leg.length; i++) for (let j = i + 1; j < leg.length; j++) { const v = leg[i][1].intersect(leg[j][1]).volume(); if (v > 1) fail(leg[i][0], 'and', leg[j][0], 'overlap by', v.toFixed(1), 'mm³') }
   // Can it be put together? Everything that slides into the body moves along its way in small steps and must not touch what is there already.
   // Cables bend out of the way, so they are not part of this, their holes are checked below. Propellers have no hole for the shaft in this model, flaps go in tilted.
-  const soft = new Set(['propeller', 'fin-flap', 'motor-wires-led', 'battery-lead-led', 'motor-wire', 'battery-lead', 'cord', 'bus-cable', 'range-cable', 'payload-cable', 'payload-cable-end', 'gps-cable']), shapes = new Map()
+  const soft = new Set(['propeller', 'fin-flap', 'motor-wires-led', 'battery-lead-led', 'motor-wire', 'battery-lead', 'cord', 'bus-cable', 'range-cable', 'payload-cable', 'payload-cable-end', 'gps-cable', 'tower-wires', 'cable-ties']), shapes = new Map()
   const shapeOf = t => {
     if (!shapes.has(t.id)) shapes.set(t.id, t.printed ? d.parts.find(p => p.id === t.id)?.solid : (t.solids ?? []).filter(s => s.box || s.rod).map(s => {
       if (s.box) return wasm.Manifold.cube(s.box, true).rotate(0, 0, s.turn ?? 0).translate(...s.at)
@@ -90,14 +91,34 @@ for (const [name, change] of Object.entries(cases)) {
   hole('servo-deck', 5.4, 13.2, [90]); hole('piston', 13.2, 5.4, [0]); hole('bay-floor', 13.2, 5.4, [0])
   if (through('arm-hub', 16.2, 8.2, 0, d.parts.find(p => p.id === 'arm-hub').solid.boundingBox().min[2] - 1, d.parts.find(p => p.id === 'arm-hub').solid.boundingBox().max[2] + 1) < 5) fail('the check for the battery plug finds nothing where there is no slot')
   // Cables run through openings, never through a printed part. The one of the range sensor passes the wall of the tube through its own hole
-  for (const id of ['bus-cable', 'range-cable', 'payload-cable-end', 'payload-cable', 'gps-cable', 'motor-wires-led', 'battery-lead-led']) {
+  for (const id of ['bus-cable', 'range-cable', 'payload-cable-end', 'payload-cable', 'gps-cable', 'motor-wires-led', 'battery-lead-led', 'tower-wires', 'cable-ties']) {
     const m = shapeOf(things.get(id)); if (!m) { fail('no shape for', id); continue }
     for (const p of d.parts) if (!p.apart && !(p.others.length === 0 && things.get(p.id).places)) for (const c of copies({ id: p.id })) { const v = volume(m, c); if (v > 2) fail(id, 'runs through', p.id, v.toFixed(0), 'mm³') }
   }
+  // Screws through the wall of the tube: 8 mm long, the head lies on whatever is outermost. How much thread is left in the block, and is there plastic around it?
+  { const ro = s.tube / 2, out = [], outer = d.parts.filter(p => ['arm-ring', 'tail', 'coupler', 'coupler-top'].includes(p.id)), decks = d.parts.filter(p => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(p.id))
+    const probe = (r, x0, x1, a, z) => wasm.Manifold.cylinder(x1 - x0, r, r, 24).rotate(0, 90, 0).translate(x0, 0, z).rotate(0, 0, a)
+    for (const o of d.drill) if (o.size === 3.2) for (const a of o.angles) {
+      const tube = wasm.Manifold.cylinder(40, 2.4, 2.4, 24).rotate(0, 90, 0).translate(20, 0, o.z).rotate(0, 0, a).subtract(probe(1.7, 10, 70, a, o.z)) // under the head
+      const head = Math.max(ro, ...outer.map(p => { const c = p.solid.intersect(tube); if (c.volume() < 0.5) return 0; let far = 0; const m = c.getMesh(); for (let i = 0; i < m.vertProperties.length; i += m.numProp) far = Math.max(far, m.vertProperties[i] * Math.cos((a * Math.PI) / 180) + m.vertProperties[i + 1] * Math.sin((a * Math.PI) / 180)); return far }))
+      const ring = probe(2.4, 15, 60, a, o.z).subtract(probe(1.35, 10, 70, a, o.z)), full = Math.PI * (2.4 ** 2 - 1.35 ** 2), at = decks.map(p => [p.id, p.solid]).find(([, q]) => q.intersect(ring).volume() > 20)
+      if (!at) { fail(`screw at ${o.z} mm, ${a} degrees (${o.what.en}): no block behind it`); continue }
+      const grip = at[1].intersect(probe(2.4, head - (long ? 10 : 8), head, a, o.z)).subtract(probe(1.35, 10, 70, a, o.z)).volume() / full; out.push(grip)
+      if (grip < 3.5) fail(`screw at ${o.z} mm, ${a} degrees (${o.what.en}): only ${grip.toFixed(1)} mm of thread in ${at[0]}`)
+      if (at[1].intersect(probe(1.0, head - (long ? 10 : 8), head, a, o.z)).volume() > 0.1) fail(`${at[0]}: the hole for its screw at ${a} degrees is closed`) }
+    console.log(`  ${out.length} screws through the tube, thread in plastic ${Math.min(...out).toFixed(1)} to ${Math.max(...out).toFixed(1)} mm`) }
   // Room for the 8-pin plug beside its socket, 6 mm deep and 11 mm wide, and for the fingers that push it in
   { const plug = wasm.Manifold.cube([6, 11, 3.4], true).translate(17.4 + 3, -6.7, 491.5); for (const id of ['deck-post', 'controller-deck', 'servo-deck']) for (const c of copies({ id })) { const v = volume(plug, c); if (v > 0.1) fail('the 8-pin plug hits', id, v.toFixed(0), 'mm³') }
     const board = wasm.Manifold.cube([37, 38, 6], true).translate(0, 0, 494); for (const c of copies({ id: 'deck-post' })) { const v = volume(board, c); if (v > 0.1) fail('a post hits the flight controller', v.toFixed(1), 'mm³') } }
   { const c = things.get('bus-cable').solids.filter(s => s.rod && s.colour === '#e8b400'), l = c.reduce((n, s) => n + Math.hypot(...s.to.map((x, i) => x - s.from[i])), 0); if (l > 270) fail('the 8-pin cable has to be longer than', l.toFixed(0), 'mm'); if (name === 'standard') console.log(`  8-pin cable: ${l.toFixed(0)} mm of its 300 mm`) }
+  // Lengths of the cutting list against the way in the model, with 15 mm to spare for the hands
+  { const len = (id, pick = () => true) => { const all = things.get(id).solids.filter(s => s.rod && pick(s)); return all.reduce((n, s) => n + Math.hypot(...s.to.map((x, i) => x - s.from[i])), 0) }
+    const arm = things.get('arm').solids[0], tip = arm.at[0] + arm.box[0] / 2, wire = len('motor-wires-led') / 12, end = Math.max(...things.get('motor-wires-led').solids.flatMap(s => [Math.hypot(s.from[0], s.from[1]), Math.hypot(s.to[0], s.to[1])]))
+    const need = { motor: wire + Math.max(0, tip - 25 - end) + 15, plug: len('payload-cable-end') + 15, range: len('range-cable') + 215 } // the joints with the motors sit 25 mm inside the arm, the sensor hangs 200 mm down the leg
+    for (const [k, v] of Object.entries(need)) if (v > LENGTH[k]) fail(`cutting list: ${k} needs ${v.toFixed(0)} mm, says ${LENGTH[k]}`)
+    if (name === 'standard' || name === 'wide legs') console.log('  wires need', Object.entries(need).map(([k, v]) => `${k} ${v.toFixed(0)} of ${LENGTH[k]}`).join(', '), `, ${metres(payload, 26)} m of 26 AWG`)
+    const said = steps.flatMap(x => x.text.map(t => t.en)).join(' '); for (const t of ['12 pieces of 170 mm', '230 mm long', 'extend it to 30 cm', 'Wire: 12 cm', '30 cm from the flight controller', 'Wire: 70 cm']) if (!said.includes(t)) fail('the guide no longer says', t)
+    if (cuts(payload).some(c => !c.count || !c.length)) fail('cutting list has an empty line') }
   // A cable tie of 2.5 mm goes through the slit beside every opening
   hole('controller-deck', 3, 1.5, [72, 73, 287, 288]); hole('servo-deck', 3, 1.5, [113]); hole('bay-floor', 3, 1.5, [72, 73])
   for (const [, m] of placed) m.delete()
