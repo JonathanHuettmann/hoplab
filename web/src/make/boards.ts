@@ -8,7 +8,7 @@ import { COLOURS, devices, german, plugPins, type Colour, type Payload, type Wir
 const T = (en: string, de: string): Text => ({ en, de })
 type L = (t: Text) => string
 /** What a step of the guide shows instead of the 3D picture */
-export type Figure = { show: 'motors' | 'power' | 'overview' | 'cross' | 'plug' } | { show: 'device'; id: string }
+export type Figure = { show: 'solder' | 'motors' | 'power' | 'overview' | 'cross' | 'plug' | 'chain' } | { show: 'device'; id: string }
 type Pad = { id: string; name: string; x: number; y: number }
 
 /** Top of the flight controller, USB socket up. Pads that exist more than once have a letter: 5V.a */
@@ -141,7 +141,7 @@ function motorController(show: 'motors' | 'power', t: L): string {
     for (let i = 0; i < 3; i++) s.rect(cx + a * 15.3 * k - 1.4 * k, cy + (b * (2 + i * 3.2) - 1.1) * k, 2.8 * k, 2.2 * k, on(show === 'motors', gold), 'rx="3"')
     s.text(cx + a * 11.2 * k, cy + b * 5.2 * k + 5, 'M' + m, { size: 20, bold: true, mid: true, fill: '#fff' })
     if (show === 'motors') {
-      for (let i = 0; i < 3; i++) wire(s, cx + a * 16.4 * k, cy + b * (2 + i * 3.2) * k, cx + a * 330, cy + b * (52 + i * 34), '#a86400', 7)
+      for (let i = 0; i < 3; i++) { const y = cy + b * (2 + i * 3.2) * k; s.add(`<path d="M${cx + a * 14.6 * k} ${y}H${cx + a * 17.2 * k}" stroke="#c3c9cc" stroke-width="6"/>`); wire(s, cx + a * 16.8 * k, y, cx + a * 330, cy + b * (52 + i * 34), '#343b41', 11) }
       const x = cx + a * 340, dir = [T('arm 1, right', 'Ausleger 1, rechts'), T('arm 2, left', 'Ausleger 2, links'), T('arm 3, front', 'Ausleger 3, vorn'), T('arm 4, back', 'Ausleger 4, hinten')][m - 1]
       s.text(x, cy + b * 86 - 4, `M${m}`, { size: 22, bold: true, end: a < 0 }).text(x, cy + b * 86 + 17, t(dir), { size: 13.5, end: a < 0, fill: SOFT })
     }
@@ -184,7 +184,53 @@ function plug(p: Payload, t: L): string {
   return s.svg()
 }
 
+/** How a wire goes on a pad: four steps from the side, then what is right and wrong from above */
+function solder(t: L): string {
+  const s = new Sheet(1120, 640), TIN = '#c3c9cc', GOLD = '#c9a24a', SHELL = '#2f7de0', PCB = '#20262a', w = 255
+  const say = [T('1. Strip 2 mm, twist', '1. 2 mm abisolieren, verdrillen'), T('2. Tin the wire', '2. Kabel verzinnen'), T('3. Tin the pad', '3. Pad verzinnen'), T('4. Heat both, 1 second', '4. Beides erhitzen, 1 Sekunde')]
+  say.forEach((name, i) => {
+    const x = 24 + i * 272, y = 190; s.rect(x, 52, w, 190, '#f1f3f4').text(x, 36, t(name), { bold: true, size: 15.5 })
+    const board = () => s.rect(x + 20, y, w - 40, 14, PCB).rect(x + 60, y - 5, 76, 6, GOLD)
+    const lead = (px: number, py: number, tinned: boolean) => { s.rect(px + 78, py - 26, x + w - px - 78, 52, SHELL); if (tinned) s.rect(px, py - 9, 80, 18, TIN, 'rx="8"'); else for (let k = 0; k < 4; k++) s.add(`<path d="M${px} ${py - 7.5 + k * 5}H${px + 80}" stroke="#c07a3a" stroke-width="4"/>`) }
+    if (i === 0) { lead(x + 46, 150, false); s.add(`<path d="M${x + 46} 190V200M${x + 124} 190V200M${x + 46} 195H${x + 124}" stroke="${INK}" stroke-width="1.5" fill="none"/>`).text(x + 85, 218, '2 mm', { mid: true, bold: true }) }
+    if (i === 1) { lead(x + 46, 150, true); s.text(x + 85, 218, t(T('silver all round', 'ringsum silbern')), { mid: true, size: 13.5, fill: SOFT }) }
+    if (i === 2) { board(); s.add(`<path d="M${x + 60} ${y - 5}Q${x + 98} ${y - 32} ${x + 136} ${y - 5}Z" fill="${TIN}"/>`).text(x + 98, 226, t(T('a flat little hill', 'ein flacher kleiner Hügel')), { mid: true, size: 13.5, fill: SOFT }) }
+    if (i === 3) { board(); lead(x + 58, y - 15, true); s.add(`<path d="M${x + 57} ${y - 5}Q${x + 66} ${y - 34} ${x + 98} ${y - 33}Q${x + 130} ${y - 34} ${x + 137} ${y - 5}Z" fill="${TIN}" fill-opacity=".9"/><path d="M${x + 88} ${y - 32}L${x + 40} 62H${x + 74}L${x + 104} ${y - 32}Z" fill="#8a9499"/>`).text(x + 82, 76, '350 °C', { size: 13, bold: true }) }
+  })
+  // From above: a piece of the board with 2 x 3 pads
+  const cases: { name: Text; note: Text; ok: boolean }[] = [
+    { ok: true, name: T('Right', 'Richtig'), note: T('insulation up to the pad', 'Isolierung bis ans Pad') }, { ok: false, name: T('Stripped too far', 'Zu weit abisoliert'), note: T('bare wire touches the next pad', 'blanker Draht berührt das nächste Pad') },
+    { ok: false, name: T('Solder bridge', 'Lötbrücke'), note: T('too much solder joins two pads', 'zu viel Lot verbindet zwei Pads') }, { ok: false, name: T('Cold joint', 'Kalte Lötstelle'), note: T('dull ball, only sits on top', 'matte Kugel, liegt nur auf') }]
+  cases.forEach((c, i) => {
+    const x = 24 + i * 272, colour = c.ok ? '#1d7a3e' : HOT, px = [x + 34, x + 108], py = [352, 416, 480]
+    s.rect(x, 316, w, 214, '#f1f3f4', `stroke="${colour}" stroke-width="3"`).rect(x + 2, 318, 160, 210, PCB); px.forEach(a => py.forEach(b => s.rect(a - 24, b - 20, 48, 40, GOLD, 'rx="6"')))
+    const joint = (a: number, b: number, bare = 0, slope = 0) => { const from = a + 20 + bare; s.add(`<path d="M${a - 12} ${b}L${from} ${b + slope}" stroke="${bare ? '#c07a3a' : TIN}" stroke-width="13" stroke-linecap="round"/><path d="M${from} ${b + slope}L${x + w - 2} ${b + slope}" stroke="#fff" stroke-width="35"/><path d="M${from} ${b + slope}L${x + w - 2} ${b + slope}" stroke="${SHELL}" stroke-width="30"/><ellipse cx="${a - 2}" cy="${b}" rx="21" ry="17" fill="${TIN}"/>`) }
+    if (i === 0) { joint(px[1], py[0]); joint(px[0], py[1]); joint(px[1], py[2]) }
+    if (i === 1) { joint(px[0], py[1], 104, 0) }
+    if (i === 2) { joint(px[1], py[0]); joint(px[1], py[1]); s.add(`<ellipse cx="${px[1]}" cy="${(py[0] + py[1]) / 2}" rx="17" ry="42" fill="${TIN}"/>`) }
+    if (i === 3) { joint(px[1], py[1]); s.add(`<circle cx="${px[1] - 2}" cy="${py[1]}" r="23" fill="#8a9499"/><circle cx="${px[1] - 2}" cy="${py[1]}" r="23" fill="none" stroke="#5d676c" stroke-width="3"/>`) }
+    s.text(x, 556, t(c.name), { bold: true, size: 15.5, fill: colour }).text(x, 577, t(c.note), { size: 13.5, fill: SOFT })
+  })
+  s.text(24, 298, t(T('From above', 'Von oben')), { bold: true, size: 15.5 }).text(24, 622, t(T('The pads on the flight controller are only 0.7 mm apart. Take a magnifying glass and look at every joint.', 'Zwischen den Pads am Flugregler liegen nur 0,7 mm. Jede Lötstelle mit der Lupe ansehen.')), { bold: true, fill: HOT })
+  return s.svg()
+}
+
+/** Everything that hangs on the battery at the first power-up */
+function chain(t: L): string {
+  const s = new Sheet(1120, 420), cy = 210, box = (x: number, w: number, h: number, name: Text, sub: Text, fill = PCB8, ink = '#fff') => { s.rect(x, cy - h / 2, w, h, fill, 'rx="6"').text(x + w / 2, cy - 2, t(name), { bold: true, mid: true, size: 15, fill: ink }).text(x + w / 2, cy + 18, t(sub), { mid: true, size: 12.5, fill: ink }) }
+  const pair = (x0: number, x1: number) => s.add(`<path d="M${x0} ${cy - 13}H${x1}" stroke="${HOT}" stroke-width="12"/><path d="M${x0} ${cy + 13}H${x1}" stroke="${INK}" stroke-width="12"/>`), xt = (x: number) => s.rect(x - 15, cy - 26, 30, 52, '#e2b600', `stroke="${INK}"`).text(x, cy + 48, 'XT60', { mid: true, size: 12.5, bold: true })
+  pair(130, 420); box(20, 130, 150, T('Battery', 'Akku'), T('4 cells', '4 Zellen')); xt(182); box(218, 124, 90, T('Current limiter', 'Strombegrenzer'), T('"smoke stopper"', '„Smoke Stopper“'), '#fe3a04'); xt(378)
+  s.rect(420, cy - 105, 210, 210, PCB8, 'rx="12"').text(518, cy - 2, t(T('Motor controller', 'Motorregler')), { bold: true, mid: true, size: 15, fill: '#fff' }).text(518, cy + 18, 'Taker E55', { mid: true, size: 12.5, fill: '#fff' }).rect(604, cy - 62, 26, 124, '#e8e4d6')
+  const a = [...'-+1234CT'], b = [...'+-1234CR'], y = (i: number) => cy - 52.5 + i * 15, bus = ['#15191b', '#c8201a', '#e8b400', '#3a9a4a', '#2f7de0', '#e07a1f', '#b9b4a6', '#8a4fbf']
+  a.forEach((n, i) => { const j = b.indexOf(n === 'T' ? 'R' : n); wire(s, 630, y(i), 812, y(j), bus[i], i < 2 ? 7 : 5); s.text(617, y(i) + 5, n, { bold: true, mid: true, size: 13 }) })
+  s.rect(812, cy - 105, 230, 210, PCB8, 'rx="12"').rect(812, cy - 62, 26, 124, '#e8e4d6').text(940, cy - 2, t(T('Flight controller', 'Flugregler')), { bold: true, mid: true, size: 15, fill: '#fff' }).text(940, cy + 18, t(T('underside', 'Unterseite')), { mid: true, size: 12.5, fill: '#fff' }); b.forEach((n, i) => s.text(825, y(i) + 5, n, { bold: true, mid: true, size: 13 }))
+  s.text(721, cy - 84, t(T('8-pin cable', '8-poliges Kabel')), { bold: true, mid: true, size: 15 }).text(721, cy + 92, t(T('+ and - crossed over', '+ und - gekreuzt')), { mid: true, bold: true, fill: HOT, size: 14 })
+  s.text(20, 392, t(T('Only for the first time: later the battery goes straight to the XT60 of the motor controller.', 'Nur beim ersten Mal: Später kommt der Akku direkt an den XT60 des Motorreglers.')), { fill: SOFT })
+  return s.svg()
+}
+const PCB8 = '#20262a'
+
 export function draw(f: Figure, p: Payload, t: L): string {
-  return f.show === 'device' ? device(p, f.id, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : motorController(f.show, t)
+  return f.show === 'device' ? device(p, f.id, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : f.show === 'solder' ? solder(t) : f.show === 'chain' ? chain(t) : motorController(f.show, t)
 }
 export type { Colour }

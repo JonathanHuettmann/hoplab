@@ -38,7 +38,8 @@ export const JOINTS = [246, 495] // where the pieces of a printed body tube meet
 /** The upper piece of a printed tube is not glued: it slides into the upper coupler, and the screws of the servo deck hold it */
 export const COUPLER_TOP: [number, number] = [480, 536]
 /** Posts between flight controller deck and servo deck: directions, height of their lower end, length. Clear of board, servo and cable openings */
-export const POSTS = { angles: [60, 210, 330], z: 473, length: 52 }
+// The third one leaves room for the 8-pin plug of the flight controller, which goes in from the side
+export const POSTS = { angles: [60, 210, 324], z: 473, length: 52 }
 export const RING = 34 // height of the camera ring, as in internal/rocket/camera.go
 export const TALL = 40 // mm more in the bay for can satellites, as in internal/rocket
 /** Windows of the clear bay: struts of this width between them, film of this thickness, in mm */
@@ -282,6 +283,8 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])).subtract(M.union(marks[i])), { supports: i === 1, note: { en: `Has the number ${i + 1} inside, at the joint. Heavier than cardboard. ${i === 2 ? 'Is not glued: three screws hold it in the upper coupler.' : 'Glue 1 and 2 with the lower coupler.'}`, de: `Trägt innen die ${i + 1}, an der Verbindung. Schwerer als Pappe. ${i === 2 ? 'Wird nicht geklebt: Drei Schrauben halten es im oberen Verbinder.' : '1 und 2 mit dem unteren Verbinder verkleben.'}` } })
     const through = M.union(drill.map(o => radial(o.size / 2, o.z, o.angles)))
     add('coupler', 'Lower tube coupler', 'Unterer Rohrverbinder', ring(ro + g + 1.4, ro + g, JOINTS[0] - 11, JOINTS[0] + 11).subtract(through), { note: { en: 'Goes around the tube from outside, glued to both pieces. The three small holes are for the heat shield.', de: 'Sitzt außen um das Rohr, mit beiden Stücken verklebt. Die drei kleinen Löcher sind für das Hitzeschott.' } })
+    // A slice of the tube at the lower joint. With coupler, heat shield ring and three screws it shows every fit there is
+    add('fit-ring', 'Test ring', 'Passring', whole.intersect(cyl(ro + 5, JOINTS[0] - 11, JOINTS[0] + 15)), { apart: true, note: { en: 'A short piece of the tube, only for the test fit. It does not go into the rocket.', de: 'Ein kurzes Stück Rohr, nur für die Passprobe. Es kommt nicht in die Rakete.' } })
     // The antenna strip for 868 MHz reaches down behind the coupler
     const strip = s.antenna === '868' ? box(20, 60, -7, 7, 508, 600).rotate(0, 0, 45) : cyl(1, 0, 1)
     add('coupler-top', 'Upper tube coupler', 'Oberer Rohrverbinder', ring(ro + g + 1.8, ro + g, ...COUPLER_TOP).subtract(through).subtract(strip), { walls: 4, note: { en: 'Glued to tube 2 only. Tube 3 slides in from above and is held by the three screws of the servo deck, so the rocket can be opened again.', de: 'Nur mit Rohr 2 verkleben. Rohr 3 gleitet von oben hinein und wird von den drei Schrauben der Servoplatte gehalten. So lässt sich die Rakete wieder öffnen.' } })

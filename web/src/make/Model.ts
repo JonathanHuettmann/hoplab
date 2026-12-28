@@ -31,11 +31,11 @@ export class Model {
     if (!g) { const shape = make(); this.shapes.set(key, g = { shape, edges: new THREE.EdgesGeometry(shape, 32) }) }
     return g
   }
-  private mesh(key: string, make: () => THREE.BufferGeometry, colour: string, look: 'new' | 'old' | 'ghost' | 'clear') {
+  private mesh(key: string, make: () => THREE.BufferGeometry, colour: string, look: 'new' | 'old' | 'ghost' | 'clear', outline = true) {
     const { shape, edges } = this.geometry(key, make), g = new THREE.Group(), faint = look === 'ghost' || look === 'clear'
     const face = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color: colour, flatShading: true, transparent: faint, opacity: look === 'ghost' ? 0.13 : look === 'clear' ? 0.35 : 1, depthWrite: !faint, side: faint ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }))
     if (faint) face.renderOrder = 2
-    g.add(face, new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: look === 'new' ? INK : '#8d989d', transparent: true, opacity: look === 'new' ? 0.85 : look === 'ghost' ? 0.5 : 0.7 })))
+    g.add(face); if (outline) g.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: look === 'new' ? INK : '#8d989d', transparent: true, opacity: look === 'new' ? 0.85 : look === 'ghost' ? 0.5 : 0.7 })))
     return g
   }
   private static of(s: Shape) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3)); g.setIndex(new THREE.BufferAttribute(s.index, 1)); return g }
@@ -54,7 +54,7 @@ export class Model {
           .multiply(new THREE.Matrix4().makeRotationZ(p.turn[2] * r)).multiply(new THREE.Matrix4().makeRotationY(p.turn[1] * r)).multiply(new THREE.Matrix4().makeRotationX(p.turn[0] * r)).multiply(new THREE.Matrix4().makeRotationZ((p.spin ?? 0) * r))
         return q.applyMatrix4(there.invert())
       }, look === 'new' ? NEW : OLD, look))
-    } else t.solids!.forEach((s, i) => g.add(this.mesh(t.id + i, () => solid(s), look === 'old' ? pale(s.colour) : s.colour, 'clear' in s && s.clear ? 'clear' : look)))
+    } else t.solids!.forEach((s, i) => g.add(this.mesh(t.id + i, () => solid(s), look === 'old' ? pale(s.colour) : s.colour, 'clear' in s && s.clear ? 'clear' : look, !('rod' in s && s.rod < 1)))) // outlines would hide the colour of a thin wire
     return g
   }
   private places(t: Thing): Place[] {
@@ -86,7 +86,7 @@ export class Model {
     const step = this.guide.steps[index]; this.clear()
     for (const s of this.guide.steps.slice(0, index)) if (s.stage === step.stage) for (const a of s.add) this.put(a, step.ghost && body(a.id) ? 'ghost' : 'old')
     const first = step.add.find(a => a.done && a.from)
-    for (const a of step.add) this.put(a, step.ghost && body(a.id) ? 'ghost' : 'new', a.done && a !== first)
+    for (const a of step.add) this.put(a, step.ghost && body(a.id) ? 'ghost' : a.old ? 'old' : 'new', a.done && a !== first)
     const v = step.look ?? { z: 400, size: 600 }, turn = ((-62 + (v.turn ?? 0)) * Math.PI) / 180, up = ((v.up ?? 22) * Math.PI) / 180, far = 6000
     this.look = v
     const beside = step.stage === 'leg' ? new THREE.Vector3(110, 110, 0) : new THREE.Vector3() // one leg alone stands beside the axis

@@ -94,6 +94,10 @@ for (const [name, change] of Object.entries(cases)) {
     const m = shapeOf(things.get(id)); if (!m) { fail('no shape for', id); continue }
     for (const p of d.parts) if (!p.apart && !(p.others.length === 0 && things.get(p.id).places)) for (const c of copies({ id: p.id })) { const v = volume(m, c); if (v > 2) fail(id, 'runs through', p.id, v.toFixed(0), 'mm³') }
   }
+  // Room for the 8-pin plug beside its socket, 6 mm deep and 11 mm wide, and for the fingers that push it in
+  { const plug = wasm.Manifold.cube([6, 11, 3.4], true).translate(17.4 + 3, -6.7, 491.5); for (const id of ['deck-post', 'controller-deck', 'servo-deck']) for (const c of copies({ id })) { const v = volume(plug, c); if (v > 0.1) fail('the 8-pin plug hits', id, v.toFixed(0), 'mm³') }
+    const board = wasm.Manifold.cube([37, 38, 6], true).translate(0, 0, 494); for (const c of copies({ id: 'deck-post' })) { const v = volume(board, c); if (v > 0.1) fail('a post hits the flight controller', v.toFixed(1), 'mm³') } }
+  { const c = things.get('bus-cable').solids.filter(s => s.rod && s.colour === '#e8b400'), l = c.reduce((n, s) => n + Math.hypot(...s.to.map((x, i) => x - s.from[i])), 0); if (l > 270) fail('the 8-pin cable has to be longer than', l.toFixed(0), 'mm'); if (name === 'standard') console.log(`  8-pin cable: ${l.toFixed(0)} mm of its 300 mm`) }
   // A cable tie of 2.5 mm goes through the slit beside every opening
   hole('controller-deck', 3, 1.5, [72, 73, 287, 288]); hole('servo-deck', 3, 1.5, [113]); hole('bay-floor', 3, 1.5, [72, 73])
   for (const [, m] of placed) m.delete()

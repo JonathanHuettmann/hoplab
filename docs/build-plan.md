@@ -52,6 +52,10 @@ Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-
 
 We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure the one you get and enter outside diameter and wall. All parts follow, from 68 to 76 mm. Or print the tube in three pieces; that adds roughly 100 g.
 
+**Soldering:** the first step on the desk shows how a wire goes on a pad: strip only as much as the pad is long, 2 mm on the flight controller, so that the insulation reaches up to the pad. Pads there are only 0.7 mm apart. Before the first power from the battery one step shows the way of the 8-pin cable from the motor controller to the flight controller.
+
+**Start with the test ring.** It is a slice of the tube, 26 mm high. Together with the lower coupler and the ring of the heat shield it shows within an hour or two whether decks slide, couplers fit and screws hold on your printer. If not, change the play before you print the rest.
+
 **Of a printed tube only the lower joint is glued.** The upper piece slides 41 mm into its coupler, and the three screws of the servo deck hold it. So the electronics go in while the body is open, and three screws open it again later. These screws carry the pull of the parachute, as they do in a tube of one piece. Nobody has loaded this joint yet: pull on it with ten times the weight of the rocket before you trust it.
 
 | Setting | Meaning |
