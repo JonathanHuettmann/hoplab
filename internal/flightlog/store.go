@@ -144,6 +144,7 @@ func (r *Recorder) Frame(f frame.Frame, ours bool) {
 	t := now.Sub(r.Started) // steps of the computer clock do not disturb it
 	if ours {
 		r.Log.Message(t.Seconds(), f.GetMessage())
+		r.Log.Heard(t.Seconds(), f)
 	}
 	if r.failed != nil {
 		return

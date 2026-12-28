@@ -144,6 +144,7 @@ func readFlight(path string, board bool) (*opened, error) {
 		Frame: func(f frame.Frame, ours bool) {
 			if ours {
 				o.log.Message(now.Sub(start).Seconds(), f.GetMessage())
+				o.log.Heard(now.Sub(start).Seconds(), f)
 			}
 		},
 	})

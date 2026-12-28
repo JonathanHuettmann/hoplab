@@ -12,6 +12,7 @@ import { Calibrate, CheckPane, Settings } from './bench'
 import { StationContext, useValues, type Recorded, type Station as Data } from './data'
 import { FlightsDialog } from './Flights'
 import { clean, COLUMNS, isReady, LEAST, place, READY, settle, type PaneType } from './layout'
+import { Quality } from './Quality'
 import { resolve } from './quantities'
 import { MapPane } from './MapPane'
 import { All, CurvesPane, Events, Numbers, Picker, ViewPane, type PaneProps } from './panes'
@@ -138,7 +139,7 @@ export function Station({ project, id, change, info, plan }: { project: Project;
         {own && <button onClick={() => { setName(shared || !isReady(current) ? layout.name : ''); setDialog('share') }}>{L('Ans Team geben', 'Share with the team')}</button>}
         {!isReady(current) && <button onClick={remove}>{L('Entfernen', 'Remove')}</button>}</div>
     </div>
-    <div className="station-flight">{live ? <Mark kind={status!.state.connected ? 'good' : 'bad'} /> : null}<b>{title}</b>
+    <div className="station-flight"><Quality /><b>{title}</b>
       {live && status!.recorded ? <span className="problem">{L('Wird nicht aufgezeichnet: ', 'Not being recorded: ')}{status!.recorded}</span> : live && <small>{L('wird aufgezeichnet', 'being recorded')} {clock(values.now, 999)}</small>}
       {here && <><button onClick={() => { if (playing) setPlaying(0); else { if (at >= here.seconds) setAt(0); setPlaying(1) } }}>{playing ? L('Pause', 'Pause') : L('Abspielen', 'Play')}</button>
         {playing > 0 && <select aria-label={L('Tempo', 'Speed')} value={playing} onChange={e => setPlaying(+e.target.value)}>{[0.25, 0.5, 1, 2, 5, 20].map(v => <option key={v} value={v}>{v.toLocaleString(document.documentElement.lang)}x</option>)}</select>}

@@ -382,7 +382,11 @@ a:not(.button):not(nav a) { color: inherit }
 @media print { .jump, .guide, .section-head button, .files, .guide-wait { display: none !important } }
 
 .station { height: 100%; overflow: auto; padding: 12px 14px 40px; display: flex; flex-direction: column; gap: 10px }.station > * { flex: none }
-.station-bar, .station-flight { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between }.station-flight { justify-content: flex-start; gap: 8px 10px; min-height: 34px }
+.station-bar, .station-flight { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between }.station-flight { justify-content: flex-start; gap: 8px 10px; min-height: 34px; position: sticky; top: 0; z-index: 5; background: var(--ground, #fff); padding: 6px 0 }
+.quality { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; padding-right: 10px; border-right: 1px solid var(--line); font-variant-numeric: tabular-nums }.quality svg { flex: none; fill: var(--line); overflow: visible }.quality path { stroke: currentColor; stroke-width: 2.5; fill: none }
+.quality.q4 .on { fill: var(--good) }.quality.q3 .on, .quality.q2 .on { fill: var(--warn) }.quality.q0 { color: var(--bad) }.quality.q0 small { color: inherit }
+@media (max-width: 820px) { .station { height: auto; overflow: visible }.station-flight { display: contents }.station-flight > * { align-self: flex-start }.station-flight .gap { display: none }.station-flight input[type=range] { align-self: stretch; max-width: none }
+  .quality { position: sticky; top: 0; z-index: 6; align-self: stretch !important; background: var(--ground); padding: 8px 0; border-right: 0; border-bottom: 1px solid var(--line) } }
 .station .tabs, .station .tools { display: flex; flex-wrap: wrap; gap: 6px }.station .tabs button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink) }.station .tabs small { margin-left: 6px; color: inherit; opacity: .75 }.station .tabs i { font-style: normal; margin-left: 3px }
 .station-flight input[type=range] { flex: 1 1 200px; max-width: 700px }.station-flight .time { font-variant-numeric: tabular-nums; white-space: nowrap }.station-flight .gap { flex: 1 0 0 }
 .panes { position: relative }.panes.narrow { display: grid; gap: 10px }.panes.dragging { user-select: none }

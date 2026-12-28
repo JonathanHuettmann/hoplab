@@ -24,6 +24,17 @@ Drag a window by its title, change its size at the corner. With the keyboard: se
 
 **Live values glide:** by radio the measurements arrive a few to 25 times a second, in small bursts. Numbers, curves, map and 3D view therefore run evenly from one measurement to the next, a fraction of a second behind, for slow values up to a second. Nothing is made up: if no data arrives they stop, and after 3 s the number turns grey. Recordings keep exactly what arrived.
 
+**Data quality** is always in view above the windows, whatever you have arranged:
+
+| Shown | Means |
+|---|---|
+| good | at least 95 % of the messages arrive |
+| with gaps | 80 to 95 % |
+| poor | less than 80 %, or the rocket does not hear you |
+| no signal | nothing for 3 s, in flight for 1.5 s. The time of the last message is next to it |
+
+The share comes from the numbers the flight controller gives its messages. In a recording the display shows the quality at the moment you are looking at. "Data that arrived", "Messages per second" and "Longest pause of the radio" can also be chosen as numbers and curves, for example to see after a range test where the link got worse. A recording from the memory card has no radio in between, and HopLab says so.
+
 **Yours and the team's:** changes to an arrangement are only yours and stay in your browser. **Share with the team** hands it to everybody in the project under a name, for example "Launch director". Whoever changes it then changes their own copy.
 
 ## Recordings

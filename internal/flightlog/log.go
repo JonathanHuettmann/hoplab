@@ -32,6 +32,8 @@ type Log struct {
 	tables map[string]*Table
 	rows   int
 	Full   bool // no more room, only the recording on disk goes on
+
+	reception reception // only used by the one who adds messages
 }
 
 // maxRows is roughly four hours of a talkative flight controller, or 200 MB.
