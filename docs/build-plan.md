@@ -20,13 +20,19 @@ Please report what fits and what breaks.
 
 The guide is made from the same shapes as the printed parts, so it follows your rocket: other legs, motors, cameras or modules change the steps. New parts are orange and move to their place, grey ones are already mounted. Bought parts are drawn as simple shapes. "As PDF or on paper" makes a booklet, the ZIP contains it as `building-guide.html`.
 
-`npm test` checks that every printed part is used exactly once, that the screws add up to the shopping list and that the parts of a leg fit together. It also moves every part along its way into the body and stops when something is in the way, and it pushes the battery plug, the 8-pin plug and the loose plug through every hole they have to pass. An earlier version had no opening for the battery plug. It cannot tell whether a hand and a screwdriver fit in. If a step does not work, open an issue.
+`npm test` checks that every printed part is used exactly once, that the screws add up to the shopping list and that the parts of a leg fit together. It checks that the cables in the pictures run through openings and not through parts. It also moves every part along its way into the body and stops when something is in the way, and it pushes the battery plug, the 8-pin plug and the loose plug through every hole they have to pass. An earlier version had no opening for the battery plug. It cannot tell whether a hand and a screwdriver fit in. If a step does not work, open an issue.
 
 Of the 1 km rocket only the [bay with its hatch](kilometre-rocket.md#the-bay-with-its-hatch) can be printed so far, with its own guide. The rocket with the throttled engine has no printed parts yet.
 
 ## What switches what
 
 A table in **Make** and **Wire** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, [tail flaps](flight-dynamics.md#moving-fins-or-tilting-arms), payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
+
+## Cables
+
+- **A tower instead of loose boards:** three printed posts join the deck of the flight controller and the servo deck. Solder, test and tidy up on the desk, then put it into the rocket as one piece
+- **Slits for cable ties** sit beside every opening for cables. At the servo deck and the bay floor they take the pull when the parachute tears the plug apart
+- **One way for each cable:** battery cable on one side of the battery, 8-pin cable and range sensor on the other, GPS and payload straight up along the front of the bay. The guide draws them in colour
 
 ## Wiring plan
 
@@ -44,6 +50,8 @@ Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-
 ## Your tube
 
 We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure the one you get and enter outside diameter and wall. All parts follow, from 68 to 76 mm. Or print the tube in three pieces; that adds roughly 100 g.
+
+**Of a printed tube only the lower joint is glued.** The upper piece slides 41 mm into its coupler, and the three screws of the servo deck hold it. So the electronics go in while the body is open, and three screws open it again later. These screws carry the pull of the parachute, as they do in a tube of one piece. Nobody has loaded this joint yet: pull on it with ten times the weight of the rocket before you trust it.
 
 | Setting | Meaning |
 |---|---|

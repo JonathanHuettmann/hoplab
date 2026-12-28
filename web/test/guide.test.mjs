@@ -44,7 +44,7 @@ for (const [name, change] of Object.entries(cases)) {
   for (const [id, n] of used) if (n !== things.get(id).count) fail(id, 'is used', n, 'times, needed', things.get(id).count)
   for (const p of d.parts) { const t = things.get(p.id); if (t.places && t.places.length !== p.count) fail(p.id, 'has', t.places.length, 'places, printed', p.count) }
   const decks = d.parts.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
-  const want = { m3x8: decks * 3 + 6 + 16 + 2 + 12 + (c.camera ? 3 : 0), m3x18: 9, 'm3x18-fc': 4, m3x20: 8, m3x30: 4 }
+  const want = { m3x8: decks * 3 + 12 + 16 + 2 + 12 + (c.camera ? 3 : 0), m3x18: 9, 'm3x18-fc': 4, m3x20: 8, m3x30: 4 }
   for (const [id, n] of Object.entries(want)) if (screws[id] !== n) fail(id, 'steps use', screws[id], 'shopping list has', n)
   // Parts of one leg in their places, bodies as they are printed
   const at = (o, p) => { const x = p.x ?? [1, 0, 0], z = p.z ?? [0, 0, 1], y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; return o.transform([...x, 0, ...y, 0, ...z, 0, ...p.at, 1]) }
@@ -58,7 +58,7 @@ for (const [name, change] of Object.entries(cases)) {
   for (let i = 0; i < leg.length; i++) for (let j = i + 1; j < leg.length; j++) { const v = leg[i][1].intersect(leg[j][1]).volume(); if (v > 1) fail(leg[i][0], 'and', leg[j][0], 'overlap by', v.toFixed(1), 'mm³') }
   // Can it be put together? Everything that slides into the body moves along its way in small steps and must not touch what is there already.
   // Cables bend out of the way, so they are not part of this, their holes are checked below. Propellers have no hole for the shaft in this model, flaps go in tilted.
-  const soft = new Set(['propeller', 'fin-flap', 'motor-wires-led', 'battery-lead-led', 'motor-wire', 'battery-lead', 'cord']), shapes = new Map()
+  const soft = new Set(['propeller', 'fin-flap', 'motor-wires-led', 'battery-lead-led', 'motor-wire', 'battery-lead', 'cord', 'bus-cable', 'range-cable', 'payload-cable', 'payload-cable-end', 'gps-cable']), shapes = new Map()
   const shapeOf = t => {
     if (!shapes.has(t.id)) shapes.set(t.id, t.printed ? d.parts.find(p => p.id === t.id)?.solid : (t.solids ?? []).filter(s => s.box || s.rod).map(s => {
       if (s.box) return wasm.Manifold.cube(s.box, true).rotate(0, 0, s.turn ?? 0).translate(...s.at)
@@ -87,8 +87,15 @@ for (const [name, change] of Object.entries(cases)) {
   const hole = (id, w, h, degs) => { const b = part(id).boundingBox(), v = Math.min(...degs.flatMap(g => [through(id, w, h, g, b.min[2] - 1, b.max[2] + 1), through(id, h, w, g, b.min[2] - 1, b.max[2] + 1)])); if (v > 0.5) fail(`${id}: a plug of ${w} x ${h} mm does not fit through, ${v.toFixed(0)} mm³ in the way`) }
   hole('arm-hub', 16.2, 8.2, [PLUG]); hole('battery-tray', 16.2, 8.2, [90, 95, 100, 105]); hole('arm-hub', 10.2, 3.4, [0]); hole('battery-tray', 10.2, 3.4, [265, 270, 275]); hole('controller-deck', 10.2, 3.4, [0, 90])
   // The loose plug, 2 x 5 pins, goes through servo deck, piston and bay floor
-  hole('servo-deck', 5.4, 13.2, [270]); hole('piston', 13.2, 5.4, [0]); hole('bay-floor', 13.2, 5.4, [0])
+  hole('servo-deck', 5.4, 13.2, [90]); hole('piston', 13.2, 5.4, [0]); hole('bay-floor', 13.2, 5.4, [0])
   if (through('arm-hub', 16.2, 8.2, 0, d.parts.find(p => p.id === 'arm-hub').solid.boundingBox().min[2] - 1, d.parts.find(p => p.id === 'arm-hub').solid.boundingBox().max[2] + 1) < 5) fail('the check for the battery plug finds nothing where there is no slot')
+  // Cables run through openings, never through a printed part. The one of the range sensor passes the wall of the tube through its own hole
+  for (const id of ['bus-cable', 'range-cable', 'payload-cable-end', 'payload-cable', 'gps-cable', 'motor-wires-led', 'battery-lead-led']) {
+    const m = shapeOf(things.get(id)); if (!m) { fail('no shape for', id); continue }
+    for (const p of d.parts) if (!p.apart && !(p.others.length === 0 && things.get(p.id).places)) for (const c of copies({ id: p.id })) { const v = volume(m, c); if (v > 2) fail(id, 'runs through', p.id, v.toFixed(0), 'mm³') }
+  }
+  // A cable tie of 2.5 mm goes through the slit beside every opening
+  hole('controller-deck', 3, 1.5, [72, 73, 287, 288]); hole('servo-deck', 3, 1.5, [113]); hole('bay-floor', 3, 1.5, [72, 73])
   for (const [, m] of placed) m.delete()
   if (ESC !== 25.5) fail('hole pattern of the motor controller')
   // Wiring

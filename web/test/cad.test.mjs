@@ -83,7 +83,7 @@ for (const [name, change] of Object.entries(cases)) {
   // Numbers in the printed tube: complete, nowhere near a hole, hidden behind the coupler, and at least half of the wall stays
   if (s.printTube) {
     const pieces = [1, 2, 3].map(i => parts.find(p => p.id === 'tube-' + i).solid), cut = body().subtract(wasm.Manifold.union(pieces)).decompose().filter(x => x.volume() > 0.01)
-    const coupler = parts.find(p => p.id === 'coupler'), covered = wasm.Manifold.union([[0, 0, 0], ...coupler.others].map(o => { const b = coupler.solid.translate(0, 0, o[2]).boundingBox(); return wasm.Manifold.cube([200, 200, b.max[2] - b.min[2]], true).translate(0, 0, (b.max[2] + b.min[2]) / 2) }))
+    const covered = wasm.Manifold.union(['coupler', 'coupler-top'].map(id => { const b = parts.find(p => p.id === id).solid.boundingBox(); return wasm.Manifold.cube([200, 200, b.max[2] - b.min[2]], true).translate(0, 0, (b.max[2] + b.min[2]) / 2) }))
     const area = { 1: 7 * 1.2, 2: 3 * 5 * 1.2 + 2 * 1.2 * 2.6, 3: 3 * 5 * 1.2 + 7 * 1.2 - 3 * 1.44 }, want = [1, 2, 2, 3].reduce((t, n) => t + area[n], 0), got = cut.reduce((t, x) => t + x.volume(), 0) / Math.min(0.4, 0.4 * s.wall)
     if (Math.abs(got / want - 1) > 0.25) fail('numbers in the tube', got.toFixed(1), 'instead of', want.toFixed(1), 'mm²')
     for (const x of cut) {

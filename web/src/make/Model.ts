@@ -135,7 +135,7 @@ export class Model {
   dispose() { this.clear(); cancelAnimationFrame(this.glide); this.controls?.dispose(); for (const g of this.shapes.values()) { g.shape.dispose(); g.edges.dispose() } this.renderer.dispose() }
 }
 
-const body = (id: string) => id.startsWith('tube') || id === 'coupler'
+const body = (id: string) => id.startsWith('tube') || id.startsWith('coupler')
 const pale = (c: string) => '#' + new THREE.Color(c).lerp(new THREE.Color(OLD), 0.62).getHexString()
 
 function solid(s: Solid): THREE.BufferGeometry {
