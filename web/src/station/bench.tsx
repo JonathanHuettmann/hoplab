@@ -80,7 +80,7 @@ export function Calibrate() {
   const button = (what: string, label: string, done: string) => <button disabled={!!off || !!busy || six || turning} onClick={() => run(what, done)}>{busy === what ? L('Läuft ...', 'Running ...') : label}</button>
   return <div className="scroll-pane bench">
     {off && <p className="ok-line"><Mark kind="info" />{off}</p>}
-    <p className="warning"><b>{L('Propeller ab, Motor raus. ', 'Propellers off, motor out. ')}</b>{L('Links und vorn meint den Pfeil auf dem Flugregler.', 'Left and front refer to the arrow on the flight controller.')}</p>
+    <p className="warning"><b>{L('Propeller ab, Motor raus. ', 'Propellers off, motor out. ')}</b>{L('Vorn ist beim OddityRC H743 die Seite mit der USB-Buchse, nicht der Pfeil. Oben ist der große Prozessor.', 'On the OddityRC H743 the side with the USB socket is the front, not the arrow. The big processor is on top.')}</p>
     <ol>
       <li><b>{L('Kreisel', 'Gyroscope')}</b><span>{L('Rakete ruhig stehen lassen.', 'Leave the rocket standing still.')}</span>{button('gyro', L('Kalibrieren', 'Calibrate'), L('Kreisel fertig.', 'Gyroscope done.'))}</li>
       <li><b>{L('Beschleunigungsmesser', 'Accelerometer')}</b><span>{L('Sechs Lagen nacheinander.', 'Six positions, one after the other.')}</span>

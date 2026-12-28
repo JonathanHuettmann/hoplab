@@ -107,3 +107,9 @@ The parts are described in [`web/src/make/cad.ts`](../web/src/make/cad.ts), with
 - **It stays dark on a USB-C to USB-C cable:** use a cable with USB-A on the computer side. Ours only got power that way.
 - **Linux, port busy right after plugging in:** ModemManager looks at every new serial port first. Wait half a minute.
 - **Memory card:** at most 32 GB, FAT32. Put it in and take it out only without power.
+
+## Which side of the flight controller is the front?
+
+On the OddityRC H743 with ArduPilot for MatekH743 it is **the side with the USB socket**, with the big processor on top. **The printed arrow points 90° to the side.** We measured it on a real board: raise the USB side and the pitch goes up. If you mount it along the arrow, the rocket steers in the wrong direction.
+
+Test every board like this before the first flight, other makes may differ: raise the front, the pitch has to go up. Raise the left side, the roll has to go up. If not, turn the board or set `AHRS_ORIENTATION`.

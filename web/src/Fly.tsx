@@ -13,7 +13,7 @@ import { sayEvent, sayWhy, worthSaying } from './say'
 import type { RocketScene } from './scene'
 import { Chart, Choice, Issues, Mark, Slider } from './ui'
 import { View } from './View'
-import { WindPanel } from './Wind'
+import { WindConnect, WindPanel } from './Wind'
 
 const LIVE = ['SPOOL', 'BOOST', 'GAP', 'BOOST2', 'COAST', 'FALL', 'BRAKE', 'LAND', 'HOLD', 'BLIND', 'UNFOLD', 'FLIP', 'HOVER']
 
@@ -122,14 +122,14 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         {hover > 0 && <><p className="quiet">{L('Ohne Feststoffmotor. Eine Leine am Boden hält die Rakete fest, falls etwas schiefgeht.', 'Without solid motors. A tether on the ground holds the rocket if something goes wrong.')}</p>
           <Slider id="hover" label={L('Höhe', 'Height')} min={0.5} max={3} step={0.5} value={cond.hover} show={`${N(cond.hover, 1)} m`} onChange={hover => setCond({ ...cond, hover })} />
           <Slider id="hovertime" label={L('Dauer', 'Duration')} min={5} max={60} step={5} value={cond.time} show={`${N(cond.time)} s`} onChange={time => setCond({ ...cond, time })} /></>}
-        <Slider id="flywind" label={L('Wind, simuliert', 'Wind, simulated')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
+        <Slider id="flywind" label={L('Wind im Testflug (simuliert)', 'Wind in the test flight (simulated)')} min={0} max={10} step={1} value={cond.wind} show={`${N(cond.wind)} m/s`} onChange={wind => setCond({ ...cond, wind, from: undefined })} />
         <label className="field">{L('Panne simulieren', 'Simulate a failure')}<select id="fault" value={cond.fault} onChange={e => setCond({ ...cond, fault: e.target.value })}><option value="">{L('keine', 'none')}</option>
           {faultsOf(info, project.rocket, !!plan?.report.high?.satellite, folds, hover > 0).map(f => <option key={f.id} value={f.id}>{L(f.name)}</option>)}</select></label>
         <button className="big go" disabled={busy || issues.length > 0 || !info.simulator} onClick={prepare}>{L('Auf den Startplatz stellen', 'Put on the pad')}</button>
         {!info.simulator && <p className="problem">{L('Für dieses System gibt es noch keinen fertigen Simulator.', 'There is no ready-made simulator for this system yet.')}</p>}
         <Issues list={issues} />
         <Announce />
-        <details><summary>{L('Echte Rakete verbinden', 'Connect a real rocket')}</summary><Connect lan={info.lan} go={q => run(() => post('connect', q))} /></details></>}
+        <details><summary>{L('Echte Rakete verbinden', 'Connect a real rocket')}</summary><Connect lan={info.lan} go={q => run(() => post('connect', q))} /><WindConnect lan={info.lan} /></details></>}
 
       {status && !over && stage !== 'flying' && !real && <><h1>{stage === 'ready' ? L('Startklar', 'Ready for launch') : L('Startvorbereitung', 'Pre-flight checks')}</h1>
         <ul className="list"><li><Mark kind={issues.length ? 'bad' : 'good'} />{L('Konstruktionsregeln eingehalten', 'Design rules met')}</li>
@@ -140,7 +140,6 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
         {stage !== 'ready' && checks.map(e => <p key={e.text} className="problem">{say(e)}</p>)}
         {fault && <p className="quiet">{L('Simulierte Panne: ', 'Simulated failure: ')}{fault}</p>}
         <Checklist status={status} />
-        {stage === 'ready' && count === null && <p className="quiet">{L('Offene Punkte halten einen Testflug nicht auf. So könnt ihr den Ablauf üben.', 'Open points do not hold back a test flight. This way you can practise the routine.')}</p>}
         {count === null ? mine && <button className="big go" disabled={stage !== 'ready'} onClick={() => run(() => post('session/count'))}>{hovering ? L('Schweben', 'Hover') : L('Starten', 'Launch')}</button> : <button className="big stop" onClick={() => run(() => post('session/hold'))}>{L('Countdown anhalten', 'Hold countdown')}</button>}
         {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</>}
 
@@ -152,7 +151,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
             {s.phase && <li><Mark kind="info" />{name(s.phase)}</li>}</ul></>}
         <p className="quiet">{L('Nur Anzeige. HopLab sendet keine Startbefehle an echte Raketen.', 'Display only. HopLab sends no launch commands to real rockets.')}</p>
         <Announce />
-        <Checklist status={status} /><Checklist status={status} after />
+        <Checklist status={status}><WindConnect lan={info.lan} /></Checklist><Checklist status={status} after />
         <a className="button" href="#station">{L('Zur Bodenstation', 'Open the ground station')}</a>
         {track.length > 1 && <a className="button" href="/api/session/log.csv" download>{L('Flugdaten (CSV)', 'Flight data (CSV)')}</a>}
         {mine && <button onClick={() => { if (people.length < 2 || confirm(L('Die Verbindung für alle trennen?', 'Disconnect the rocket for everybody?'))) run(() => post('session/end')) }}>{L('Trennen', 'Disconnect')}</button>}</>}
@@ -172,7 +171,7 @@ export function Fly({ project: open, info, plan, checked, send }: { project: Pro
           {mine && <button onClick={() => run(() => post('session/end'))}>{L('Vom Startplatz nehmen', 'Remove from the pad')}</button>}</div></>}
       {status && !mine && <p className="charge">{L(`Startberechtigung: ${inCharge}`, `Launch control: ${inCharge}`)} <button onClick={() => { if (confirm(L(`Die Startberechtigung von ${inCharge} übernehmen?`, `Take launch control from ${inCharge}?`))) run(() => post('space/control')) }}>{L('Übernehmen', 'Take over')}</button></p>}
       {error && <p className="problem">{error}</p>}
-      {(!status || real) && <WindPanel lan={info.lan} use={real ? undefined : (wind, from) => setCond({ ...cond, wind, from })} />}
+      {(!status || real) && <WindPanel use={real ? undefined : (wind, from) => setCond({ ...cond, wind, from })} />}
     </section>
 
     {status && v && <>

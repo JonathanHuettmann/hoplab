@@ -65,6 +65,7 @@ func TestChecklistFitsTheRocket(t *testing.T) {
 // The igniter is connected last: these points stay locked until everything else is done, and lock again when something is undone.
 func TestChecklistOrder(t *testing.T) {
 	s, _ := listOf(rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}, false, 4)
+	s.kind = "real"
 	if s.tick("igniter", true, "A") == nil || s.tick("nope", true, "A") == nil {
 		t.Error("accepted too early, or unknown")
 	}
@@ -93,5 +94,17 @@ func TestChecklistOrder(t *testing.T) {
 	s.stage = "flying"
 	if s.tick("battery", true, "A") == nil || s.tick("off", true, "A") != nil {
 		t.Error("in flight only the points for afterwards may change")
+	}
+}
+
+// In a simulation the list is for practice: any order, and taking back a tick leaves the others alone.
+func TestChecklistPractice(t *testing.T) {
+	s, _ := listOf(rocket.Config{Motor: "d9", Count: 1, Fins: true, Assist: 1.3}, false, 4)
+	s.kind = "sim"
+	if s.tick("igniter", true, "A") != nil || s.tick("battery", true, "A") != nil || s.tick("battery", false, "A") != nil {
+		t.Error("a point is locked")
+	}
+	if _, ok := s.ticks["igniter"]; !ok {
+		t.Error("the last points must stay ticked")
 	}
 }

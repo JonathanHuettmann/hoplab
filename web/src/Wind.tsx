@@ -8,10 +8,18 @@ import { Mark } from './ui'
 
 const WINDS = [['Nord', 'north'], ['Nordost', 'north-east'], ['Ost', 'east'], ['Südost', 'south-east'], ['Süd', 'south'], ['Südwest', 'south-west'], ['West', 'west'], ['Nordwest', 'north-west']]
 
-export function WindPanel({ lan, use }: { lan: boolean; use?: (speed: number, from?: number) => void }) {
+/** Only there without a sensor: the way to connect one */
+export function WindConnect({ lan }: { lan: boolean }) {
+  const { L } = useLang(), w = useLive(l => l.wind), [error, setError] = useState('')
+  if (w) return null
+  return <details className="wind-connect"><summary>{L('Windmesser verbinden', 'Connect a wind sensor')}</summary><Connect lan={lan} go={q => { setError(''); post('wind/connect', q).catch(e => setError(e.message)) }} />{error && <p className="problem">{error}</p>}</details>
+}
+
+/** What the wind sensor measures. Without a sensor there is nothing to show. */
+export function WindPanel({ use }: { use?: (speed: number, from?: number) => void }) {
   const { L, N } = useLang(), w = useLive(l => l.wind), [error, setError] = useState('')
   const run = async (f: () => Promise<unknown>) => { setError(''); try { await f() } catch (e) { setError((e as Error).message) } }
-  if (!w) return <details className="wind-connect"><summary>{L('Windmesser verbinden', 'Connect a wind sensor')}</summary><Connect lan={lan} go={q => run(() => post('wind/connect', q))} />{error && <p className="problem">{error}</p>}</details>
+  if (!w) return null
   const name = w.from === null ? null : WINDS[Math.round(w.from / 45) % 8]
   const rate = { good: L('Im Bereich der Testflüge.', 'Within the range of the test flights.'), warn: L('Stärker als in unseren Testreihen. Lieber warten.', 'Stronger than in our test series. Better wait.'), bad: L('Zu viel Wind. Nicht starten.', 'Too much wind. Do not launch.'), '': '' }[w.level]
   return <div className="wind"><h2>{L('Wind am Startplatz', 'Wind at the launch site')}</h2>

@@ -14,7 +14,8 @@ import (
 )
 
 // The checklist belongs to the rocket on the pad. Everybody in the project sees the same one, and it starts empty for every
-// flight. What a computer can check itself is not on it: that is the job of the self-test.
+// flight. What a computer can check itself is not on it: that is the job of the self-test. It is required with a real rocket.
+// In a simulation it is there for practice, holds nothing back and can be ticked in any order.
 
 // Parts of the list, in this order. The points of "last" can only be ticked when everything before them is done:
 // the igniter is connected last.
@@ -174,7 +175,7 @@ func (s *session) tick(id string, on bool, by string) error {
 	switch {
 	case part == "":
 		return errors.New("unknown point")
-	case on && part == partLast && !s.complete(true):
+	case on && part == partLast && s.kind == "real" && !s.complete(true):
 		return errors.New("everything before has to be done first")
 	case part != partAfter && s.stage == "flying":
 		return errors.New("the rocket is flying")
@@ -190,7 +191,7 @@ func (s *session) tick(id string, on bool, by string) error {
 	} else {
 		delete(ticks, id)
 		for _, p := range s.list {
-			if p.Part == partLast && part != partAfter && part != partLast {
+			if s.kind == "real" && p.Part == partLast && part != partAfter && part != partLast {
 				delete(ticks, p.ID)
 			}
 		}
