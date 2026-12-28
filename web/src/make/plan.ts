@@ -5,7 +5,7 @@ import type { Kit } from '../project'
 import type { Rocket, Rod, Settings } from './cad'
 import type { Design, Part } from './workshop'
 import { guide, type Guide } from './assembly'
-import { hasFlaps, outputsLeft, type Output, type Payload } from './wiring'
+import { plugPins, hasFlaps, outputsLeft, type Output, type Payload } from './wiring'
 import { film, FILM, offsets } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
@@ -47,6 +47,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   const part = (group: Group, x: HopPart | undefined, count: number, o: Partial<Item> = {}) => { if (x) add(x.id, group, count, x.name, { price: x.price, url: x.source, ...o }) }
   const inch = ((kit.drive?.drive?.diameter ?? 129) / 25.4).toFixed(1), standard = kit.drive?.id === 'drive-2207-5in', mm = Math.round
 
+  const pins = Math.max(5, Math.ceil(plugPins(payloadOf(kit, modules, p.rocket)).length / 2))
   part('drive', kit.drive, 4, { note: T('Motors only, the propellers are listed below.', 'Nur die Motoren, die Propeller stehen darunter.') })
   add('propellers', 'drive', 2, T(`Set of propellers ${inch} inch, 2 left and 2 right`, `Satz Propeller ${inch} Zoll, 2 links und 2 rechts`), { note: T('One set to fly, one spare.', 'Ein Satz zum Fliegen, einer als Ersatz.'), ...(standard && { price: eur(2.99), url: FPV + 'gemfan/gemfan-freestyle-4s-propeller-3-blatt-midnight-gray-51-zoll' }) })
   part('drive', kit.battery, 1)
@@ -97,18 +98,18 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   if (plugs) add('stemma', 'payload', plugs, T('Cable STEMMA QT / Qwiic, 50 or 100 mm', 'Kabel STEMMA QT / Qwiic, 50 oder 100 mm'), { price: { amount: 0.95, currency: 'USD' }, url: 'https://www.adafruit.com/product/4210', note: T('From sensor to sensor, no soldering.', 'Von Sensor zu Sensor, ohne Löten.') })
 
   const decks = printed.filter(x => ['servo-deck', 'controller-deck', 'battery-tray', 'arm-hub', 'motor-ring-low', 'motor-ring-high', 'shield-ring'].includes(x.id)).length
-  add('m3x8', 'small', decks * 3 + 6 + 16 + 2 + 16 + (kit.camera ? 3 : 0), T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, spacers, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Abstandsbolzen, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
+  add('m3x8', 'small', decks * 3 + 6 + 16 + 2 + 12 + (kit.camera ? 3 : 0), T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, spacers, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Abstandsbolzen, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
   add('m3x20', 'small', 8, T('Screw M3 x 20 with lock nut', 'Schraube M3 x 20 mit Stoppmutter'), { note: T('Propeller arms.', 'Ausleger.') })
-  add('m3x18', 'small', 9, T('Screw M3 x 18 with lock nut', 'Schraube M3 x 18 mit Stoppmutter'), { note: T('Struts at the body, range sensor.', 'Streben am Rumpf, Abstandssensor.') })
+  add('m3x18', 'small', 13, T('Screw M3 x 18, nine lock nuts', 'Schraube M3 x 18, neun Stoppmuttern'), { note: T('Struts at the body, range sensor, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, Abstandssensor, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') })
   add('m3x30', 'small', 4, T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'), { note: T('Struts at the feet.', 'Streben an den Füßen.') })
   add('m3-spacer', 'small', 8, T('Spacer M3 x 20, nylon', 'Abstandsbolzen M3 x 20, Nylon'), { note: T('Flight controller and motor controller.', 'Flugregler und Motorregler.') })
-  if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 90 mm, nylon, with nuts', 'Gewindestange M3, 90 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
+  if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 82 mm, nylon, with nuts', 'Gewindestange M3, 82 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
   add('cord', 'small', 1, T('Thin cord 1 m and shock cord 2 m', 'Dünne Schnur 1 m und Fangleine 2 m'), { note: T('Release of the parachute, and to tie nose, bay and body together.', 'Für die Auslösung, und um Spitze, Fach und Rumpf zusammenzuhalten.') })
   add('rubber', 'small', 4, T('Rubber disc, 30 mm', 'Gummischeibe, 30 mm'))
   add('capacitor', 'small', 1, T('Capacitor 1000 µF, 35 V, low ESR', 'Kondensator 1000 µF, 35 V, Low ESR'), { note: T('Solder it to the battery pads of the motor controller, mind the polarity. It absorbs voltage peaks.', 'An die Akkuanschlüsse des Motorreglers löten, auf die Polung achten. Er fängt Spannungsspitzen ab.') })
   add('cables', 'small', 1, T('XT60 plug with 12 AWG silicone wire, 26 AWG silicone wire, heat-shrink tube, cable ties, battery strap 15 mm', 'XT60-Stecker mit Silikonkabel 12 AWG, Silikonkabel 26 AWG, Schrumpfschlauch, Kabelbinder, Klettband 15 mm'))
   add('motor-wire', 'small', 1, T('Silicone wire 20 AWG, 2.5 m', 'Silikonkabel 20 AWG, 2,5 m'), { note: T('From the motor controller through the arms to the motors: 12 pieces of 170 mm.', 'Vom Motorregler durch die Ausleger zu den Motoren: 12 Stücke mit 170 mm.') })
-  add('loose-plug', 'small', 1, T('Pin header and socket, 2 x 5 pins, 2.54 mm', 'Stiftleiste und Buchse, 2 x 5 Pole, 2,54 mm'), { note: T('Plug between body and payload bay. It comes apart when the parachute opens.', 'Stecker zwischen Rumpf und Nutzlastfach. Er trennt sich, wenn der Fallschirm auslöst.') })
+  add('loose-plug', 'small', 1, T(`Pin header and socket, 2 x ${pins} pins, 2.54 mm`, `Stiftleiste und Buchse, 2 x ${pins} Pole, 2,54 mm`), { note: T('Plug between body and payload bay. It comes apart when the parachute opens.', 'Stecker zwischen Rumpf und Nutzlastfach. Er trennt sich, wenn der Fallschirm auslöst.') })
   add('epoxy', 'small', 1, T('Epoxy glue', 'Epoxidkleber'))
   add('cleaner', 'small', 1, T('Isopropyl alcohol, a little acetone, lint-free cloths', 'Isopropanol, etwas Aceton, fusselfreie Tücher'))
 

@@ -56,14 +56,21 @@ export function devices(p: Payload): Device[] {
   return out
 }
 
+/** Pins of the plug between body and payload bay. Power once, then every line of the devices behind it */
+export function plugPins(p: Payload): { pad: string; colour: Colour }[] {
+  const lines = devices(p).filter(d => d.plug).flatMap(d => d.wires).filter(w => w.pad !== '5V' && w.pad !== 'G')
+  return [{ pad: '5V', colour: 'plus' }, { pad: 'G', colour: 'minus' }, ...lines.map(w => ({ pad: w.pad, colour: w.colour }))]
+}
+
 const WORDS: Record<string, string> = { red: 'rot', brown: 'braun', orange: 'orange', front: 'vorn', back: 'hinten', right: 'rechts', left: 'links', Shutter: 'Auslöser', Light: 'Licht', 'Switched output': 'Schaltausgang' }
+export const german = (pin: string) => pin.replace(/red|brown|orange|front|back|right|left|Shutter|Light|Switched output/g, m => WORDS[m])
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 /** The plan as a drawing. Every wire is a straight line from the device to a pad, so nothing crosses. */
 export function plan(p: Payload, twoPairs: boolean, L: (t: Text) => string, de: boolean): string {
   const ROW = 22, HEAD = 40, GAP = 22, W = 1120, BOX = 270, FC0 = 430, FC1 = 690, all = devices(p), o: string[] = []
   const txt = (x: number, y: number, t: string, a: { size?: number; bold?: boolean; end?: boolean; mid?: boolean; fill?: string } = {}) => o.push(`<text x="${x}" y="${y}" font-size="${a.size ?? 13}"${a.bold ? ' font-weight="700"' : ''}${a.end ? ' text-anchor="end"' : a.mid ? ' text-anchor="middle"' : ''} fill="${a.fill ?? '#15191b'}">${esc(t)}</text>`)
-  const word = (pin: string) => de ? pin.replace(/red|brown|orange|front|back|right|left|Shutter|Light|Switched output/g, m => WORDS[m]) : pin
+  const word = (pin: string) => de ? german(pin) : pin
   const top = 96, y = { left: top, right: top }, body: { d: Device; y: number; h: number }[] = []
   for (const d of all) { const h = HEAD + (d.note ? 16 : 0) + d.wires.length * ROW + 6; body.push({ d, y: y[d.side], h }); y[d.side] += h + GAP }
   // Pads that stay empty

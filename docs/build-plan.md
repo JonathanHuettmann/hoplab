@@ -5,7 +5,7 @@
 - **3D printing:** one STL file per part, already turned the right way for the print bed, with number, size and weight
 - **Shopping list:** everything that is not printed, with shop and price where we know them. Tick what you already have and the sum follows. Also as a CSV table
 - **Drill template** for the body tube, 1:1, and the same positions as numbers
-- **Building guide:** about 30 steps, each with a 3D picture you can turn, the parts it needs and where they go
+- **Building guide:** about 50 steps, each with a 3D picture you can turn or a close-up of the board you are soldering, the parts it needs and where they go
 - **Wiring plan:** every wire from pad to pad, as a drawing, with a settings file for ArduPilot
 
 "Download everything" puts all of it into one ZIP file, together with the project.
@@ -20,7 +20,7 @@ Please report what fits and what breaks.
 
 The guide is made from the same shapes as the printed parts, so it follows your rocket: other legs, motors, cameras or modules change the steps. New parts are orange and move to their place, grey ones are already mounted. Bought parts are drawn as simple shapes. "As PDF or on paper" makes a booklet, the ZIP contains it as `building-guide.html`.
 
-`npm test` checks that every printed part is used exactly once, that the screws add up to the shopping list and that the parts of a leg fit together. It cannot tell whether a hand and a screwdriver fit in. If a step does not work, open an issue.
+`npm test` checks that every printed part is used exactly once, that the screws add up to the shopping list and that the parts of a leg fit together. It also moves every part along its way into the body and stops when something is in the way, and it pushes the battery plug, the 8-pin plug and the loose plug through every hole they have to pass. An earlier version had no opening for the battery plug. It cannot tell whether a hand and a screwdriver fit in. If a step does not work, open an issue.
 
 Of the 1 km rocket only the [bay with its hatch](kilometre-rocket.md#the-bay-with-its-hatch) can be printed so far, with its own guide. The rocket with the throttled engine has no printed parts yet.
 
@@ -33,11 +33,13 @@ A table in **Make** and **Wire** lists everything the software sets off on your 
 Drawn for the boards of the shopping list. The names of the pads were read from product photos and manuals. **Nobody has built it yet.** Compare every pad with your board, makers change them.
 
 - **Plus and minus are swapped** between the 8-pin plugs of the OddityRC H743 (`+ - 1 2 3 4 C R`) and the GEPRC Taker E55 (`- + 1 2 3 4 C T`). A straight cable destroys the flight controller
+- **The boards in the guide** are our own drawings to scale, with every pad where the maker's plan shows it. Only the pads of the current step are coloured. Boards of another revision can differ: what is printed on yours is right
+- **Two hole patterns:** the motor controller has 25.5 x 25.5 mm, the flight controller 30.5 x 30.5 mm. They do not stack
 - **The payload plug** comes apart when the parachute opens. GPS, sensors and cameras run through it
 - **The igniter output stays open.** HopLab does not launch real rockets with a solid motor yet. The [igniter circuit](ignition.md) is a separate drawing, for review
 - **`flight-controller.parm`** sets ports and outputs for the firmware MatekH743. One real board (OddityRC H743, ArduPilot 4.7.3) has taken all of them, with no devices connected yet. Some settings only appear after a restart, so load the file, restart and load it again. Read every line, and calibrate voltage, current, compass and accelerometers yourself
 
-Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-flight-controller), [its pins in ArduPilot](https://ardupilot.org/copter/docs/common-matekh743-wing.html), [motor controller](https://www.fpv24.com/en/geprc/geprc-taker-e55-96k-bl32-4-in-1-55a-36s-esc), [range sensor in ArduPilot](https://ardupilot.org/copter/docs/common-mtf-01.html), [live data](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring).
+Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-flight-controller), [its manual with all pads](https://www.rotorama.de/assets/docs/9b6e51a195624311d0241c071e52e47e/54379-1/manual-oddityrc-h743-de.pdf), [dimensions of the motor controller](https://geprc.com/product/geprc-taker-f722-bl32-e55a-se-stack/), [GPS](https://www.fpv24.com/de/hglrc/hglrc-m100-pro-gps-qmc5883l-compass-fpv), [XIAO ESP32S3](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/), [QT Py RP2040](https://github.com/adafruit/Adafruit-QT-Py-RP2040-PCB), [its pins in ArduPilot](https://ardupilot.org/copter/docs/common-matekh743-wing.html), [motor controller](https://www.fpv24.com/en/geprc/geprc-taker-e55-96k-bl32-4-in-1-55a-36s-esc), [range sensor in ArduPilot](https://ardupilot.org/copter/docs/common-mtf-01.html), [live data](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring).
 
 ## Your tube
 

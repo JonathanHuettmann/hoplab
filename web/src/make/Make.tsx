@@ -85,7 +85,7 @@ export function Make({ project, change, info, plan }: { project: Project; change
       files['igniter-circuit.svg'] = strToU8(spark)
       if (settings.antenna && !bay) files['antennas.svg'] = strToU8(antennas(settings))
       if (made) {
-        files['building-guide.html'] = strToU8(booklet(project.name, made.guide, pictures(made.guide, job!.design!, job!.made), circuit, L, lang))
+        files['building-guide.html'] = strToU8(booklet(project.name, made.guide, pictures(made.guide, job!.design!, job!.made), circuit, made.payload, L, lang))
         files['building-guide.md'] = strToU8(markdown(project.name, made.guide, L) + `\n## ${L('Druckteile', 'Printed parts')}\n\n${ok.parts.map(p => `- ${p.count} x ${p.id}.stl: ${L(p.name)}${p.note ? '. ' + L(p.note) : ''}`).join('\n')}\n`)
         if (!bay) { files['wiring-plan.svg'] = strToU8(circuit); files['flight-controller.parm'] = strToU8(parameters(made.payload, made.twoPairs)) }
       }
@@ -149,8 +149,8 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
         </table></section>
 
       {made && job?.design && <section id="guide"><div className="section-head"><h2>{L('Bauanleitung', 'Building guide')}</h2>
-        <button disabled={!ready || busy} onClick={() => printBooklet(booklet(project.name, made.guide, pictures(made.guide, job.design!, job.made), circuit, L, lang))}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button></div>
-        {ready ? <GuideView key={guideKey} guide={made.guide} design={job.design} made={job.made} circuit={circuit} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}
+        <button disabled={!ready || busy} onClick={() => printBooklet(booklet(project.name, made.guide, pictures(made.guide, job.design!, job.made), circuit, made.payload, L, lang))}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button></div>
+        {ready ? <GuideView key={guideKey} guide={made.guide} design={job.design} made={job.made} circuit={circuit} payload={made.payload} /> : <div className="guide-wait"><Printing text={L('Die Bilder entstehen mit den Druckteilen', 'The pictures are made with the printed parts')} done={done} of={total} /></div>}
         {sensors.length > 0 && <p className="files">{BOARD.slice(0, 2).map(f => <a key={f} href={'/api/firmware/' + f} download={f}>{f}</a>)}</p>}</section>}
 
       <section id="outputs"><h2>{L('Was schaltet was', 'What switches what')}</h2>
