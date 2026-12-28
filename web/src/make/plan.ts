@@ -63,6 +63,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
     add('pigtail', 'electronics', 2, T('Coax cable with IPEX-1 plug, 20 cm, other end open', 'Koaxkabel mit IPEX-1-Stecker, 20 cm, anderes Ende offen'))
   } else add('receiver', 'electronics', 1, T('Radio receiver Radiomaster RP1 (ELRS)', 'Funkempfänger Radiomaster RP1 (ELRS)'), { price: eur(24.9), url: FPV + 'radiomaster/radiomaster-rp1-elrs-24ghz-nano-receiver', note: T('To stop the rocket by hand. Needs a matching remote control.', 'Um die Rakete von Hand zu stoppen. Braucht eine passende Fernsteuerung.') })
   add('servo', 'electronics', 1, T('Micro servo, 9 g', 'Mikroservo, 9 g'), { note: T('Releases the parachute.', 'Löst den Fallschirm aus.') })
+  add('flight-card', 'electronics', 1, T('Memory card for the flight controller, microSD, up to 32 GB', 'Speicherkarte für den Flugregler, microSD, bis 32 GB'), { note: T('Holds the flight program and the recording of every flight. Formatted as FAT32.', 'Auf ihr liegen das Flugprogramm und die Aufzeichnung jedes Flugs. Als FAT32 formatiert.') })
 
   if (hasFlaps(p.rocket)) {
     add('flap-servo', 'electronics', 4, T('Micro servo with metal gear, 23 x 12.2 x 29 mm, 13 g (size of an MG90S)', 'Mikroservo mit Metallgetriebe, 23 x 12,2 x 29 mm, 13 g (Größe eines MG90S)'), { note: T('Move the flaps on the tail fins. All four of the same kind. Longer arms and screws come in their bags.', 'Bewegen die Klappen an den Heckflossen. Alle vier vom selben Typ. Hebel und Schrauben liegen in der Tüte.') })
