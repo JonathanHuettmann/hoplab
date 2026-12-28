@@ -59,7 +59,7 @@ export function OpenRocketDialog({ file, open, begin, replace, reload, close }: 
       {f.unknown.length > 0 && <p className="curve">{L(`Für ${f.unknown.join(', ')} fehlt die Schubkurve. Du bekommst sie als .eng bei `, `The thrust curve for ${f.unknown.join(', ')} is missing. Get it as .eng from `)}<a href="https://www.thrustcurve.org/motors/search.html" target="_blank" rel="noreferrer">thrustcurve.org</a>. <button disabled={busy} onClick={() => curve.current?.click()}>{L('Schubkurve hinzufügen', 'Add thrust curve')}</button></p>}
       <input ref={curve} id="ork-curve" type="file" hidden accept=".eng" onChange={e => { const c = e.target.files?.[0]; e.target.value = ''; if (c) addCurve(c) }} />
       {notes.map(n => <p key={n}>{n}</p>)}
-      <p className="quiet">{L('HopLab übernimmt den Auftrag: Motor, Nutzlast und Höhe. Der Rumpf ist ein eigener, denn Propeller, Akku und Beine brauchen Platz. Die Höhen sind grob gerechnet, genauer wird es unter „Prüfen“.', 'HopLab takes over the job: motor, payload and height. The airframe is its own, because propellers, battery and legs need room. Heights are rough, Check is more accurate.')}</p>
+      <p className="quiet">{L('HopLab übernimmt den Auftrag: Motor, Nutzlast und Höhe. Der Rumpf ist ein eigener, denn Propeller, Akku und Beine brauchen Platz. Die Höhen sind grob gerechnet, genauer wird es unter „Testflug“.', 'HopLab takes over the job: motor, payload and height. The airframe is its own, because propellers, battery and legs need room. Heights are rough, Check is more accurate.')}</p>
     </div>}
   </Dialog>
 }

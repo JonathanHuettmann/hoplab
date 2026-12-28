@@ -81,7 +81,7 @@ The flight software runs in the original ArduPilot 4.7.3 simulator, connected to
 | Windows on Intel/AMD | included in the package from version 0.7. Windows may ask whether `arducopter` may use the network: it only talks to this computer, so you can refuse |
 | Windows on ARM | not included |
 
-Build, Wire and the live data display work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
+Build, Program, Make and the ground station work without the simulator. `HOPLAB_SITL` can point to a simulator elsewhere.
 
 ## Parts
 
@@ -139,7 +139,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 | `parts` | the part format, import and the built-in parts |
 | `web` | user interface: React, three.js, React Flow |
 
-**Wire** programs the payload: triggers, modules with functions, filters and formulas, connected on a canvas. A trial flight plays back what started what, and a flight in real time shows it live, with the values every step and filter got. [Blueprints](docs/blueprint.md) save it as XML, and an AI agent can write one: HopLab makes the prompt, `hoplab blueprint` checks and flies the result.
+**Program** decides what the payload does: triggers, modules with functions, filters and formulas, connected on a canvas. A trial flight plays back what started what, and a flight in real time shows it live, with the values every step and filter got. [Blueprints](docs/blueprint.md) save it as XML, and an AI agent can write one: HopLab makes the prompt, `hoplab blueprint` checks and flies the result.
 
 **Safety boundary:** wiring can read values, switch payload outputs, record and report. It cannot reach propulsion, ignition or the parachute.
 

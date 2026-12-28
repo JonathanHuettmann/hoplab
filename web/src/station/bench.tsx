@@ -70,7 +70,7 @@ const POSES: Text[] = [T('Aufrecht hinstellen, wie auf dem Startplatz', 'Stand i
 
 export function Calibrate() {
   const s = useStation(), { L, N } = useLang(), bench = useBench(s.live && s.real), [busy, setBusy] = useState(''), [note, setNote] = useState<{ ok: boolean; text: string } | null>(null), [six, setSix] = useState(false), [turning, setTurning] = useState(false)
-  const off = !s.live || !s.real ? L('Dafür muss ein echter Flugregler verbunden sein, unter Fliegen.', 'This needs a real flight controller, connected under Fly.') : !s.mine ? L('Dafür brauchst du die Startberechtigung.', 'This needs launch control.') : bench?.problem === 'not while the motors are armed' ? L('Nicht, solange die Motoren scharf sind.', 'Not while the motors are armed.') : bench?.problem ?? ''
+  const off = !s.live || !s.real ? L('Dafür muss ein echter Flugregler verbunden sein: „Echte Rakete verbinden“, oben rechts.', 'This needs a real flight controller: "Connect a real rocket", at the top right.') : !s.mine ? L('Dafür brauchst du die Startberechtigung.', 'This needs launch control.') : bench?.problem === 'not while the motors are armed' ? L('Nicht, solange die Motoren scharf sind.', 'Not while the motors are armed.') : bench?.problem ?? ''
   const run = async (what: string, done?: string) => { setBusy(what); setNote(null); try { await post('controller/do/' + what); if (done) setNote({ ok: true, text: done }); return true } catch (e) { setNote({ ok: false, text: (e as Error).message }); return false } finally { setBusy('') } }
   // The end of the six positions and of the compass turn comes as a message or value
   const last = s.events.filter(e => /^Calibration (successful|FAILED|cancelled)/i.test(e.text)).at(-1), seen = useRef(last)

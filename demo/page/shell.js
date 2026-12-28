@@ -3,9 +3,9 @@
 const $ = id => document.getElementById(id), app = $('app'), wait = $('wait'), bar = $('bar'), say = $('say'), hint = $('hint')
 const TOUR = [
   { step: 'build', name: 'Build', hint: 'Pick another motor on the left, or add a sensor to the payload bay. Height and weight follow at once.', then: 'Weight, balance, height and price are calculated again after every change.' },
-  { step: 'wire', name: 'Program', hint: 'Press "Trial flight" and watch which sensor triggers what in the payload.', then: 'Every step shows what triggered it and which values it got. Click one.' },
-  { step: 'fly', name: 'Launch', hint: 'Put the rocket on the pad, press "Launch" and watch it land. In a simulation you may skip the checklist.', then: 'Your rocket flew with the same landing program as the installed HopLab.' },
-  { step: 'check', name: 'Break it', hint: 'Start the test flights: a motor that does not ignite, a lost propeller, a wrong height.', then: 'Each failure has to end safely, on its legs or under the parachute.' },
+  { step: 'program', name: 'Program', hint: 'Press "Trial flight" and watch which sensor triggers what in the payload.', then: 'Every step shows what triggered it and which values it got. Click one.' },
+  { step: 'test', name: 'Launch', hint: 'Put the rocket on the pad, press "Launch" and watch it land. In a simulation you may skip the checklist.', then: 'Your rocket flew with the same landing program as the installed HopLab.' },
+  { step: 'test/series', name: 'Break it', hint: 'Start the test flights: a motor that does not ignite, a lost propeller, a wrong height.', then: 'Each failure has to end safely, on its legs or under the parachute.' },
   { step: 'make', name: 'Print it', hint: 'Every printed part of your rocket, with shopping list and building guide.', then: 'The files are real. Download them and start your printer.' },
 ]
 const done = new Set()
@@ -37,9 +37,9 @@ addEventListener('message', e => {
   else if (m.what === 'at') { now = m.step; clearTimeout(printing); if (now === 'make') printing = setTimeout(() => tick('make'), 4000); show() }
   else if (m.what === 'did') {
     if (m.path === 'space/change') try { const p = JSON.parse(m.body).project, s = JSON.stringify([p.rocket, p.payload.map(x => x.module)]); if (!first) first = s; if (s !== first || !m.body.includes('"n":1')) tick('build') } catch { /* not a project */ }
-    if (m.path === 'blueprint/try') tick('wire')
-    if (m.path === 'session/count') tick('fly')
-    if (m.path === 'check/start') tick('check')
+    if (m.path === 'blueprint/try') tick('program')
+    if (m.path === 'session/count') tick('test')
+    if (m.path === 'check/start') tick('test/series')
   }
 })
 const begin = () => { done.clear(); first = ''; now = 'build'; bar.value = 0; say.className = ''; say.textContent = 'Loading, about 5 MB'; wait.classList.remove('gone'); show(); app.src = 'app/' + (wish ? '?rocket=' + encodeURIComponent(wish) : '') }

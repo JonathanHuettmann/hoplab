@@ -67,7 +67,7 @@ In a longer series the rocket with the throttled engine landed 18 of 20 times an
 
 ## Before and after every flight
 
-HopLab shows a checklist on the launch site, in **Fly**. It fits the rocket on the pad, everybody in the project sees the same ticks, and it starts empty for every flight. It is stored with the recording of the flight.
+HopLab shows a checklist for every rocket: in **Test flight** for practice, in **Ground station** for a real one. It fits the rocket on the pad, everybody in the project sees the same ticks, and it starts empty for every flight. It is stored with the recording of the flight.
 
 - **With a real rocket it is required.** HopLab always shows how many points are left, and the points for the igniter stay locked until everything before them is ticked. HopLab does not launch real rockets, so stopping a launch with open points is up to you.
 - **For test flights it is optional.** It holds nothing back. Use it to practise the routine.

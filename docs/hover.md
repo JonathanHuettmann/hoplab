@@ -4,7 +4,7 @@ The first time a real rocket leaves the ground it should do as little as possibl
 
 ## Try it in the simulator
 
-Open **Fly**, choose **Hover on a tether**, set height and duration, put the rocket on the pad and press **Hover**. Afterwards HopLab shows how long it held the height and how far it drifted. You can also practise failures. In the terminal:
+Open **Test flight**, choose **Hover on a tether**, set height and duration, put the rocket on the pad and press **Hover**. Afterwards HopLab shows how long it held the height and how far it drifted. You can also practise failures. In the terminal:
 
 ```
 hoplab sim -hover 1 -n 40 -wind 4

@@ -78,7 +78,7 @@ Is it a sensor that the [sensor board](sensor-board.md) knows? Then add its `dri
 
 A camera (`category: camera`) goes into the camera ring behind the nose if it states its size in mm: `"camera": {"width": 17.8, "height": 21, "depth": 15}`, with `depth` along the view. See [cameras](cameras.md).
 
-Outputs and signals appear in Wire. The part sends signals as text lines with 115200 baud, for example `lux=812.5`. `sim` replaces the sensor in simulated flights.
+Outputs and signals appear in Program. The part sends signals as text lines with 115200 baud, for example `lux=812.5`. `sim` replaces the sensor in simulated flights.
 
 ## `solid-motor`
 

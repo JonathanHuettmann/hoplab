@@ -1,19 +1,20 @@
 # Build plan
 
-**Make** in HopLab creates everything you need to build the rocket of the open project:
+**Make** in HopLab creates everything you need to build the rocket of the open project, in four tabs: building guide, 3D printing, shopping list, soldering and electronics.
 
 - **3D printing:** one STL file per part, already turned the right way for the print bed, with number, size and weight
 - **Shopping list:** everything that is not printed, with shop and price where we know them. Tick what you already have and the sum follows. Also as a CSV table
 - **Drill template** for the body tube, 1:1, and the same positions as numbers
 - **[Test board](test-board.md):** a printed grid that holds all electronics on the desk before they go into the rocket
-- **Building guide:** about 50 steps, each with a 3D picture you can turn or a close-up of the board you are soldering, the parts it needs and where they go
+- **Building guide:** about 50 steps, each with a 3D picture you can turn or a close-up of the board you are soldering, the parts it needs and where they go. The page remembers your step
+- **Soldering:** tools, wire sizes, how much to strip, iron temperatures, and what to do when a joint goes wrong
 - **Wiring plan:** every wire from pad to pad, as a drawing, with a settings file for ArduPilot
 
 "Download everything" puts all of it into one ZIP file, together with the project.
 
 ## Draft
 
-**Version 0.1. Nobody has printed or loaded these parts yet.** A test checks for a dozen different rockets that every part is a closed body in one piece, fits on a print bed of 250 mm, and that no two parts sit in the same place. It cannot tell whether a part is strong enough. Print one deck first, check the fit, then the rest. Test arms, motor plates and legs under load before anything flies.
+**Version 0.1. Nobody has printed or loaded these parts yet.** A test checks for a dozen different rockets that every part is a closed body in one piece, fits on a print bed of 250 mm, and that no two parts sit in the same place. It cannot tell whether a part is strong enough. Another test cuts every part into layers of 0.2 mm, the way it lies on the bed: nothing may start in the air, no wall may be thinner than one line, overhangs without supports end after 1.25 mm unless a bridge carries them, and tall parts on a small foot get a brim. Print the test ring first, then the rest. Test arms, motor plates and legs under load before anything flies.
 
 Please report what fits and what breaks.
 
@@ -27,7 +28,7 @@ Of the 1 km rocket only the [bay with its hatch](kilometre-rocket.md#the-bay-wit
 
 ## What switches what
 
-A table in **Make** and **Wire** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, [tail flaps](flight-dynamics.md#moving-fins-or-tilting-arms), payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
+A table in **Make** and **Program** lists everything the software sets off on your rocket: propellers, solid motor, parachute, hatch, [tail flaps](flight-dynamics.md#moving-fins-or-tilting-arms), payload. For each it names the moment, the hardware behind it and the output, and says whether that hardware is designed, missing or locked.
 
 ## Cables
 
@@ -54,7 +55,7 @@ We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure
 
 **Soldering:** the first step on the desk shows how a wire goes on a pad: strip only as much as the pad is long, 2 mm on the flight controller, so that the insulation reaches up to the pad. Pads there are only 0.7 mm apart. Before the first power from the battery one step shows the way of the 8-pin cable from the motor controller to the flight controller.
 
-**Start with the test ring.** It is a slice of the tube, 26 mm high. Together with the lower coupler and the ring of the heat shield it shows within an hour or two whether decks slide, couplers fit and screws hold on your printer. If not, change the play before you print the rest.
+**Start with the test ring.** It is a slice of the tube, 26 mm high. Together with the lower coupler and the ring of the heat shield it shows after about half an hour of printing (32 minutes and 20 g according to Bambu Studio) whether decks slide, couplers fit and screws hold on your printer. If not, change the play before you print the rest.
 
 **Of a printed tube only the lower joint is glued.** The upper piece slides 41 mm into its coupler, and the three screws of the servo deck hold it. So the electronics go in while the body is open, and three screws open it again later. These screws carry the pull of the parachute, as they do in a tube of one piece. Nobody has loaded this joint yet: pull on it with ten times the weight of the rocket before you trust it.
 
@@ -90,11 +91,11 @@ The weights assume solid parts, so real ones come out a little lighter. Weigh th
 ![All parts of the standard rocket on four plates](images/print-plates.png)
 
 - **Heat:** the solid motor tube gets a plate of its own, because it must not be PETG. Printing everything in ASA, ABS or PC? Then one switch puts it with the others.
-- **Parts with a star** need more walls or supports. PrusaSlicer reads these settings from the file, elsewhere you set them by hand.
+- **Parts with a star** need more walls, supports or a brim. PrusaSlicer reads these settings from the file, elsewhere you set them by hand.
 - **One failed print costs the whole plate.** Start with a small part, and use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
 - Models that come with imported parts are not on the plates. Download them from the list of parts.
 
-Checked on 26 and 27 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One), OrcaSlicer 2.5 (Bambu Lab P2S) and Bambu Studio 2.9.2 (Bambu Lab P3C). We have not tried Cura. For the 65 parts of the standard rocket with cameras, Bambu Studio estimates 6.1 + 4.0 + 0.3 + 1.0 hours on the P3C, before the extra walls and supports of the parts with a star. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** Nobody has printed a plate yet.
+Checked on 26 and 27 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One), OrcaSlicer 2.5 (Bambu Lab P2S) and Bambu Studio 2.9.2 (Bambu Lab P3C). We have not tried Cura. For the 65 parts of the standard rocket with cameras, Bambu Studio estimates 6.1 + 4.0 + 0.3 + 1.0 hours on the P3C, before the extra walls and supports of the parts with a star. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** With the body tube printed as well, Bambu Studio estimated 5.7 + 5.9 + 5.0 + 1.0 hours for 74 parts and 586 g on 28 December. Its only remarks were supports for the parts that have a star for it. Nobody has printed a plate yet.
 
 The printers are listed in [`printers.ts`](../web/src/make/printers.ts). Yours is missing? Add one line.
 

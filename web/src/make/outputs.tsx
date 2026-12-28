@@ -29,7 +29,7 @@ export function switched(p: Project, outputs: Output[]): Switched[] {
     when: T('Only in an emergency: loses its position, spins, falls too fast or tips over', 'Nur im Notfall: Position verloren, Drall, zu schneller Fall oder Umkippen'), ...(high && { missing: T('Designed for the standard rocket, not for this one yet', 'Für die Standard-Rakete konstruiert, für diese noch nicht') }) })
   if (hasFlaps(p.rocket)) list.push({ id: 'flaps', pad: FLAP_PADS.map(x => x.pad).join(', '), name: T('Flaps on the tail fins', 'Klappen an den Heckflossen'), state: 'ready', how: T('Four servos on a 5 V supply of their own', 'Vier Servos an einem eigenen 5-V-Netzteil'),
     when: T('While climbing faster than 6 m/s. On the pad they answer when you lean the rocket by hand', 'Beim Steigen ab 6 m/s. Auf dem Startplatz antworten sie, wenn du die Rakete von Hand neigst') })
-  outputs.slice(0, outputsLeft(p.rocket)).forEach((o, i) => list.push({ id: 'own-' + i, pad: payloadPad(i, hasFlaps(p.rocket)).pad, name: { en: `${o.module.en}: ${o.output.en}`, de: `${o.module.de}: ${o.output.de}` }, state: 'ready', own: true, how: T('Your payload', 'Deine Nutzlast'), when: T('Whenever your steps in Wire say so', 'Wann immer deine Schritte in Verschalten es sagen') }))
+  outputs.slice(0, outputsLeft(p.rocket)).forEach((o, i) => list.push({ id: 'own-' + i, pad: payloadPad(i, hasFlaps(p.rocket)).pad, name: { en: `${o.module.en}: ${o.output.en}`, de: `${o.module.de}: ${o.output.de}` }, state: 'ready', own: true, how: T('Your payload', 'Deine Nutzlast'), when: T('Whenever your steps in Program say so', 'Wann immer deine Schritte im Programm es sagen') }))
   return list
 }
 

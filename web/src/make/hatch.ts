@@ -54,7 +54,7 @@ export function hatch(wasm: ManifoldToplevel, s: Settings) {
     ring(ri + 0.01, ri - 1.4, H.floor + 1, H.roof - 1).intersect(M.union([box(0, 60, H.half, 42.5, 0, 3000), box(0, 60, -42.5, -H.half, 0, 3000)])).subtract(notch).subtract(swing(onDoor)),
     ...onBay.map(k => knuckle(k, 1)), guide(l.z - T - 10, l.z - T - 0.5), guide(l.z + T + 0.5, l.z + T + 8), guide(1444, 1454), seat,
   ]).subtract(hingePin).subtract(latchPin).subtract(radial(1.6, 1436, LOW)).subtract(radial(1.6, 1604, HIGH)).subtract(radial(1.6, 1614, NOSE)).subtract(radial(1.5, 1560, [110, 150, 210, 250])),
-  { supports: true, note: { en: 'Print it standing, 3 walls, with supports only inside the opening. The four small holes let the air out on the way up.', de: 'Stehend drucken, 3 Wandlinien, Stützmaterial nur in der Öffnung. Durch die vier kleinen Löcher entweicht die Luft im Steigflug.' } })
+  { supports: true, brim: true, note: { en: 'Print it standing, 3 walls, with a brim and supports, also below the hinge. The four small holes let the air out on the way up.', de: 'Stehend drucken, 3 Wandlinien, mit Rand (Brim) und Stützen, auch unter dem Scharnier. Durch die vier kleinen Löcher entweicht die Luft im Steigflug.' } })
 
   // Hatch: closes the opening flush. Two ribs hold the satellite in the middle
   const e = H.half - 0.4, c = H.can
@@ -62,11 +62,13 @@ export function hatch(wasm: ManifoldToplevel, s: Settings) {
   const ear = ring(ro, ri, l.z - T, l.z + T).intersect(box(15, 60, -41, -33.4, 0, 3000))
   const tongue = M.hull([cyl(KN, l.z - T, l.z + T, l.x, l.y, KN, 40), box(28, 34, -36.6, -33.4, l.z - T, l.z + T)]).intersect(cyl(ri + 0.5, 0, 3000))
   add('hatch', 'Hatch', 'Klappe', M.union([ring(ro, ri, H.floor + 0.6, H.roof - 0.6).intersect(box(0, 60, -e, e, 0, 3000)).subtract(swing(onBay)), rib(1466), rib(1532), ear, tongue, ...onDoor.map(k => knuckle(k, -1).intersect(box(0, 60, -60, h.y + KN, 0, 3000)))]).subtract(hingePin).subtract(cyl(bore + 0.1, l.z - 20, l.z + 20, l.x, l.y, bore + 0.1, 24)),
-    { note: { en: 'Print it standing with a brim. Stick 1 mm of foam on both ribs.', de: 'Stehend mit Rand (Brim) drucken. Auf beide Rippen 1 mm Schaumstoff kleben.' } })
+    { supports: true, brim: true, note: { en: 'Print it standing with a brim and supports below hinge and latch. Stick 1 mm of foam on both ribs.', de: 'Stehend mit Rand (Brim) und Stützen unter Scharnier und Riegel drucken. Auf beide Rippen 1 mm Schaumstoff kleben.' } })
 
   // Pusher behind the satellite, with a peg for each spring
   const back = H.spring.face, [z0, z1] = [1467, 1527]
-  add('pusher', 'Pusher', 'Auswerfer', M.union([ring(c.r + 1.7, c.r + 0.5, z0, z1).translate(c.x, 0, 0).intersect(box(-60, -14, -40, 40, 0, 3000)).subtract(M.union([-1, 1].flatMap(q => H.spring.z.map(z => alongX(9, -60, 0, q * 19, z))))), ...H.spring.z.map(z => alongX(7.5, back, back + 4, 0, z).subtract(cyl(c.r + 0.5, 0, 3000, c.x, 0)).add(alongX(4.7, back - 3.5, back, 0, z)))])
+  // Printed standing: below, both rise from the plate at 45 degrees instead of hanging in the air
+  const seat2 = (z: number) => M.hull([alongX(7.5, back, back + 0.1, 0, z), alongX(7.5, back + 3.9, back + 4, 0, z), box(back + 3.9, back + 4, -2, 2, z - 13, z)]), peg = (z: number) => alongX(4.7, back - 3.5, back, 0, z).subtract(M.hull([box(back - 5, back - 4.9, -6, 6, z - 6, z + 0.3), box(back - 0.1, back, -6, 6, z - 6, z - 4.7)]))
+  add('pusher', 'Pusher', 'Auswerfer', M.union([ring(c.r + 1.7, c.r + 0.5, z0, z1).translate(c.x, 0, 0).intersect(box(-60, -14, -40, 40, 0, 3000)).subtract(M.union([-1, 1].flatMap(q => H.spring.z.map(z => alongX(9, -60, 0, q * 19, z))))), ...H.spring.z.map(z => seat2(z).subtract(cyl(c.r + 0.5, 0, 3000, c.x, 0)).add(peg(z)))])
     .subtract(M.union([-26, 26].map(y => alongX(1, -60, 0, y, mid)))), { note: { en: 'Glue both springs on its pegs and on the pegs of the bay, they hold it back. Tie it to the bay with thin cord through the two holes as well.', de: 'Beide Federn auf seine Zapfen und auf die Zapfen im Fach kleben, sie halten ihn zurück. Zusätzlich mit dünner Schnur durch die zwei Löcher am Fach festbinden.' } })
 
   // Floor: closes the body tube, carries the servo. Slides out when the emergency parachute opens

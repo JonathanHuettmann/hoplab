@@ -278,7 +278,7 @@ Operators: `+ - * / % ^`, `< <= > >= = !=`, `and or not`, brackets, `pi`. Argume
 
 ### Recipes
 
-Small blueprints that work as they are. In HopLab they are in **Wire**, **How to calculate**.
+Small blueprints that work as they are. In HopLab they are in **Program**, **How to calculate**.
 
 **Remember a value.** Set variable keeps what is true at this moment. Here the height at the top of the flight, reported after the landing.
 

@@ -8,7 +8,7 @@ import (
 	"github.com/JonathanHuettmann/hoplab/internal/rocket"
 )
 
-// Recipe is a small working example of calculating, shown in Wire and in the reference. "SAY" in the steps is the message.
+// Recipe is a small working example of calculating, shown in Program and in the reference. "SAY" in the steps is the message.
 type Recipe struct {
 	ID    string      `json:"id"`
 	Name  rocket.Text `json:"name"`

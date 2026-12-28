@@ -36,9 +36,13 @@ function icons(g: Guide, m: Model) {
   return out
 }
 
-export function GuideView({ guide, design, made, circuit, payload }: { guide: Guide; design: Design; made: (Made | undefined)[]; circuit: string; payload: Payload }) {
-  const { L } = useLang(), [n, setN] = useState(0), host = useRef<HTMLDivElement>(null), strip = useRef<HTMLOListElement>(null), model = useRef<Model | null>(null), [broken, setBroken] = useState(false)
-  const step = guide.steps[n], list = box(guide, n), go = (i: number) => setN(Math.max(0, Math.min(guide.steps.length - 1, i)))
+/** The step this browser was at, by its title: another rocket may have more or fewer steps */
+const MARK = 'hoplab-guide-'
+const left = (g: Guide, id: string) => { try { const t = localStorage.getItem(MARK + id); return Math.max(0, g.steps.findIndex(s => s.title.en === t)) } catch { return 0 } }
+
+export function GuideView({ guide, keep, design, made, circuit, payload }: { guide: Guide; keep: string; design: Design; made: (Made | undefined)[]; circuit: string; payload: Payload }) {
+  const { L } = useLang(), [n, setN] = useState(() => left(guide, keep)), host = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), strip = useRef<HTMLOListElement>(null), model = useRef<Model | null>(null), [broken, setBroken] = useState(false)
+  const step = guide.steps[n], list = box(guide, n), go = (i: number) => { const k = Math.max(0, Math.min(guide.steps.length - 1, i)); setN(k); try { localStorage.setItem(MARK + keep, guide.steps[k].title.en) } catch { /* private mode */ } }
   const small = useMemo(() => {
     try { const r = webgl(); r.setPixelRatio(1); const m = new Model(r, guide, design, made, false); const all = icons(guide, m); m.dispose(); r.forceContextLoss(); return all } catch { return new Map<string, string>() }
   }, [guide])
@@ -53,6 +57,7 @@ export function GuideView({ guide, design, made, circuit, payload }: { guide: Gu
   }, [guide])
   // On a narrow screen the row of chapters follows
   useEffect(() => { const row = strip.current, now = row?.querySelector<HTMLElement>('[aria-current]'); if (row && now) row.scrollTo({ left: now.offsetLeft - row.offsetLeft - 12, behavior: 'smooth' }) }, [n])
+  useEffect(() => { words.current?.scrollTo({ top: 0 }) }, [n])
   useEffect(() => { if (!flat(step)) { model.current?.show(n); model.current?.play() } }, [n, guide])
   const chapters = guide.steps.reduce<{ title: Text; first: number; last: number }[]>((all, s, i) => { const c = all.at(-1); if (c && c.title.en === s.chapter.en) c.last = i; else all.push({ title: s.chapter, first: i, last: i }); return all }, [])
   return <div className="guide" tabIndex={0} onKeyDown={e => { if (e.key === 'ArrowRight') { go(n + 1); e.preventDefault() } if (e.key === 'ArrowLeft') { go(n - 1); e.preventDefault() } }}>
@@ -68,7 +73,7 @@ export function GuideView({ guide, design, made, circuit, payload }: { guide: Gu
         {step.fix?.map(([id, count]) => <li key={id} className="screw"><span><b>{count} ×</b> {L(FIX[id])}</span></li>)}</ul>}
       {!flat(step) && step.add.some(a => a.from || a.out) && <button className="guide-again" onClick={() => model.current?.play()}>{L('Noch einmal zeigen', 'Show again')}</button>}
     </div>
-    <div className="guide-text"><h3>{n + 1}. {L(step.title)}</h3>{step.warn && <p className="warning">{L(step.warn)}</p>}{step.text.map((t, i) => <p key={i}>{L(t)}</p>)}</div>
+    <div className="guide-text" ref={words}><h3>{n + 1}. {L(step.title)}</h3>{step.warn && <p className="warning">{L(step.warn)}</p>}{step.text.map((t, i) => <p key={i}>{L(t)}</p>)}</div>
     <div className="guide-steps"><button onClick={() => go(n - 1)} disabled={n === 0}>{L('Zurück', 'Back')}</button><span>{L(`Schritt ${n + 1} von ${guide.steps.length}`, `Step ${n + 1} of ${guide.steps.length}`)}</span><button className="primary" onClick={() => go(n + 1)} disabled={n === guide.steps.length - 1}>{L('Weiter', 'Next')}</button></div>
   </div>
 }

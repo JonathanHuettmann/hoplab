@@ -59,7 +59,7 @@ Without a solid motor until step 4. Propellers off.
 
 ### Try the lamp test in HopLab first
 
-**Check > Igniter circuit** runs steps 2 and 3 in the simulator: the original ArduPilot program switches output S9, and HopLab calculates the relay, the contacts and the lamp around it.
+**Test flight > Igniter circuit** runs steps 2 and 3 in the simulator: the original ArduPilot program switches output S9, and HopLab calculates the relay, the contacts and the lamp around it.
 
 - **By hand:** open and close the four contacts, send the signal, see when the lamp lights.
 - **Whole test, 118 attempts:** all 32 combinations, the signal ending by itself (16), "Stop" (5), restarts (20, and 5 more in the middle of a signal), unplugging the data connection (20) and loading settings (20). The record can be saved as a file.

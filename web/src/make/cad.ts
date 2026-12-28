@@ -27,6 +27,7 @@ export type Printed = {
   walls?: number; infill?: number // instead of 3 walls and 25 %
   hot?: boolean // needs a plastic that takes heat
   supports?: boolean
+  brim?: boolean // tall on a small foot: a rim of 3 mm around it holds it on the bed
 }
 export type Rod = { name: Name; count: number; length: number }
 
@@ -140,7 +141,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const wall = ring(ro, ro - BAY, 694, 790 + E).subtract(radial(1.6, 784 + E)).subtract(radial(1.6, 696.5))
   if (r.clearBay) {
     const struts = M.union(HOLES.map(a => box(0, 60, -STRUT / 2, STRUT / 2, 0, 2000).rotate(0, 0, a)))
-    add('bay-frame', 'Payload bay with windows', 'Nutzlastfach mit Fenstern', wall.subtract(cyl(60, 704, 774 + E).subtract(struts)), { supports: true, note: { en: 'Needs supports below the upper ring. Print it slowly, the struts are thin. Clear film goes inside, see the building steps.', de: 'Braucht Stützmaterial unter dem oberen Ring. Langsam drucken, die Streben sind dünn. Innen kommt klare Folie hinein, siehe Bauschritte.' } })
+    add('bay-frame', 'Payload bay with windows', 'Nutzlastfach mit Fenstern', wall.subtract(cyl(60, 704, 774 + E).subtract(struts)), { supports: true, brim: true, note: { en: 'Needs supports below the upper ring. Print it slowly, the struts are thin. Clear film goes inside, see the building steps.', de: 'Braucht Stützmaterial unter dem oberen Ring. Langsam drucken, die Streben sind dünn. Innen kommt klare Folie hinein, siehe Bauschritte.' } })
   } else add('bay', 'Payload bay', 'Nutzlastfach', wall)
   const rods3 = (rad: number) => M.union([30, 150, 270].map(a => cyl(rad, 0, 1000, 26, 0, rad, 24).rotate(0, 0, a)))
   add('bay-floor', 'Bay floor', 'Fachboden', M.union([cyl(inBay, 697.4, 699).subtract(light(6, 18, 4.5)), ring(inBay, inBay - 1.2, 692, 699), ring(ro, rin - 1.2, 690, 692), ring(ro, inBay - 1.2, 691, 694), domes(690, 699, HOLES, inBay), ring(rin, rin - 1.2, 680, 690.01)]).subtract(cyl(8, 600, 800))
@@ -152,7 +153,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     const plates: [number, number, number][] = [], spacers = new Map<number, number>()
     r.modules.forEach((h, i) => { if (i) plates.push([0, 0, z - 699]); z += h; const len = Math.round((h - 1.6) * 10) / 10; if (len > 0) spacers.set(len, (spacers.get(len) ?? 0) + 3) })
     add('module-plate', 'Module plate', 'Modulplatte', cyl(30, 699, 700.6).subtract(slots).subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)), { count: r.modules.length, others: plates, note: { en: 'Carries one module. Fasten boards with screws or cable ties in the slots.', de: 'Trägt ein Modul. Platinen mit Schrauben oder Kabelbindern in den Schlitzen befestigen.' } })
-    for (const [len, count] of spacers) add('spacer-' + len, `Spacer ${len} mm`, `Abstandshalter ${len} mm`, ring(3, 1.7, 701, 701 + len).translate(26, 0, 0).rotate(0, 0, 30), { count, others: [], apart: true })
+    for (const [len, count] of spacers) add('spacer-' + len, `Spacer ${len} mm`, `Abstandshalter ${len} mm`, ring(3, 1.7, 701, 701 + len).translate(26, 0, 0).rotate(0, 0, 30), { count, others: [], apart: true, brim: true })
   }
 
   // Parachute: a spring pushes the piston, the chute and the bay out once the servo lets go of the cord
@@ -163,7 +164,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   add('controller-deck', 'Flight controller deck', 'Platte für den Flugregler', deck(471, M.union([square(30.5, 1.6), cyl(12, 0, 1000), cables(), tie(7.4, 24), tie(7.4, -24), posts3(1.6), light(2, 24, 6)]), { en: 'flight controller deck', de: 'Platte Flugregler' }))
   const groove = (z: number) => ring(5, 2.9, z - 1.6, z + 1.6)
   add('deck-post', 'Post between the decks', 'Säule zwischen den Platten', M.union([cyl(3.5, POSTS.z, POSTS.z + POSTS.length, 0, 0, 3.5, 32)]).subtract(M.union([12, 26, 40].map(z => groove(POSTS.z + z)))).subtract(cyl(1.25, POSTS.z - 1, POSTS.z + 11, 0, 0, 1.25, 24)).subtract(cyl(1.25, POSTS.z + POSTS.length - 11, POSTS.z + POSTS.length + 1, 0, 0, 1.25, 24)).translate(postAt, 0, 0).rotate(0, 0, POSTS.angles[0]),
-    { count: 3, others: POSTS.angles.slice(1).map(a => [a - POSTS.angles[0], 0, 0] as [number, number, number]), walls: 4, note: { en: 'Print them standing, all three at once, with a brim. The grooves hold cable ties.', de: 'Stehend drucken, alle drei auf einmal, mit Rand (Brim). Die Rillen halten Kabelbinder.' } })
+    { count: 3, others: POSTS.angles.slice(1).map(a => [a - POSTS.angles[0], 0, 0] as [number, number, number]), walls: 4, brim: true, note: { en: 'Print them standing, all three at once, with a brim. The grooves hold cable ties.', de: 'Stehend drucken, alle drei auf einmal, mit Rand (Brim). Die Rillen halten Kabelbinder.' } })
   drill.push({ z: USB, angles: [97], size: 14, what: { en: 'USB plug, to reach the flight controller from outside', de: 'USB-Stecker, damit der Flugregler von außen erreichbar bleibt' } })
   const b = r.battery, bz = 415 - b.height / 2 - 2, w = b.width / 2 + 0.8, d = b.depth / 2 + 0.8
   // The battery slides in through a door in the tube, 195 degrees from arm 1. So the tray is turned by 15 degrees and has neither grip nor rim on that side
@@ -172,7 +173,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const strap = M.union([box(-w - 5.6, -w - 2.2, -9, 9, 0, 1000), box(w + 2.2, w + 5.6, -9, 9, 0, 1000)]).intersect(cyl(rin - 1.5, 0, 1000))
   add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000), lead, tie(10.7, d + 5.5), tie(8.3, -d - 7.7)]).rotate(0, 0, 15), { en: 'battery tray', de: 'Akkuhalter' }).add(grip.rotate(0, 0, 15).subtract(radial(1.3, bz + 5))).subtract(box(-w - 40, w, -d, d, bz + 2, bz + 200).rotate(0, 0, 15)))
   const lid = door.boundingBox(), over = box(20, 60, -d - 6.7, d + 6.7, lid.min[2] - 4, Math.min(478, lid.max[2] + 4)).rotate(0, 0, 195)
-  add('battery-door', 'Battery door', 'Akkuklappe', ring(ro + g + 1, ro + g, 300, 500).intersect(over), { spin: -195, turn: [0, 0, 0], note: { en: 'Covers the opening from outside. Hold it with tape on one side and a strip of hook and loop on the other.', de: 'Deckt die Öffnung von außen ab. Auf einer Seite mit Klebeband, auf der anderen mit Klettband befestigen.' } })
+  add('battery-door', 'Battery door', 'Akkuklappe', ring(ro + g + 1, ro + g, 300, 500).intersect(over), { spin: -195, turn: [0, 0, 0], brim: true, note: { en: 'Covers the opening from outside. Hold it with tape on one side and a strip of hook and loop on the other.', de: 'Deckt die Öffnung von außen ab. Auf einer Seite mit Klebeband, auf der anderen mit Klettband befestigen.' } })
 
   // Propeller arms: square carbon tubes through the body, held by the hub inside and the ring outside
   const rm = ro + r.propeller / 2 + 8.5, AZ = 331, h = (ARM + 0.4) / 2
@@ -226,7 +227,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
       const dot = (y: number, z: number, rad: number) => along(rad, hx - 1.25, hx + 1.25, y, z)
       const flap = M.union([along(2.6, x0, x1, 0, H), box(x0, x1, -0.8, 0.8, FLAP.bottom, H), M.hull([dot(0, H, 2.6), dot(FLAP.horn, H, 2.4), dot(0, H - FLAP.horn - 3, 0.8)])])
         .subtract(along(1.1, 0, 200, 0, H)).subtract(along(0.65, 0, 200, FLAP.horn, H))
-      add('fin-flap', 'Fin flap', 'Heckklappe', flap, { count: 4, others: quarter, walls: 4, note: { en: 'Stands on its thin edge: print it with a brim. It has to turn easily on the wire.', de: 'Steht auf der dünnen Kante: mit Rand (Brim) drucken. Sie muss sich leicht auf dem Draht drehen.' } })
+      add('fin-flap', 'Fin flap', 'Heckklappe', flap, { count: 4, others: quarter, walls: 4, brim: true, note: { en: 'Stands on its thin edge: print it with a brim. It has to turn easily on the wire.', de: 'Steht auf der dünnen Kante: mit Rand (Brim) drucken. Sie muss sich leicht auf dem Draht drehen.' } })
       const S = FLAP.servo, mid = o + FLAP.out
       const holder = M.union([ring(o + 2.2, o, S - 23, S + 23).intersect(box(0, 60, -10, 12, 200, 400)), box(ro - 4, mid + 9, 4, 7, S - 23, S + 19), M.hull([box(ro - 4, mid + 9, 4, 7, S - 23, S - 20), box(ro - 4, ro + 3, -8, 7, S - 23, S - 20)])])
         .subtract(cyl(o, 0, 1000)).subtract(box(mid - 6.3, mid + 6.3, -30, 30, S - 11.7, S + 11.7)).subtract(M.union([-14, 14].map(z => along(0.8, -30, 30, 0, 0).rotate(0, 0, 90).translate(mid, 0, S + z))))
@@ -235,7 +236,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     }
   }
   add('tail', r.fins ? 'Tail with fins and leg brackets' : 'Ring with leg brackets', r.fins ? 'Heck mit Flossen und Beinhaltern' : 'Ring mit Beinhaltern', tail,
-    r.fins && r.largeFins && r.finFlaps ? { walls: 4, note: { en: 'The edge above each flap is a bridge of 55 mm: print it slowly with full cooling, then clean it with a file. Leave the forks at the tips as they are.', de: 'Die Kante über jeder Klappe ist eine Brücke von 55 mm: langsam und mit voller Kühlung drucken, danach mit der Feile säubern. Die Gabeln an den Spitzen so lassen, wie sie sind.' } } : {})
+    r.fins && r.largeFins && r.finFlaps ? { walls: 4, supports: true, note: { en: 'The edge above each flap spans 55 mm and needs supports. Take them out and file the edge smooth. Leave the forks at the tips as they are.', de: 'Die Kante über jeder Klappe ist 55 mm lang und braucht Stützen. Danach herausbrechen und glatt feilen. Die Gabeln an den Spitzen so lassen, wie sie sind.' } } : {})
 
   // Legs: two struts each. Rods are measured from the pivots
   const lift = r.legs.clearance - 150, foot = { r: r.legs.radius, z: 10 - lift }, px = ro + 8.5
@@ -250,7 +251,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   ]
   if (damped) {
     const t = 0.42 * upper
-    add('damper', 'Damper cylinder', 'Dämpferzylinder', cyl(7.4, 0, 88, 0, 0, 7.4, 64).subtract(cyl(6.2, 18, 90, 0, 0, 6.2, 64)).subtract(ring(20, 4.6, -1, 15)).subtract(cyl(ROD / 2 + 0.1, -1, 16, 0, 0, ROD / 2 + 0.1, 48)).subtract(cyl(0.6, 15, 19, 0, 0, 0.6, 16)), { count: 4, apart: true, turn: [180, 0, 0], note: { en: 'The small hole lets the air out slowly. That is the damping.', de: 'Durch das kleine Loch entweicht die Luft langsam. Das dämpft.' } })
+    add('damper', 'Damper cylinder', 'Dämpferzylinder', cyl(7.4, 0, 88, 0, 0, 7.4, 64).subtract(cyl(6.2, 18, 90, 0, 0, 6.2, 64)).subtract(ring(20, 4.6, -1, 15)).subtract(cyl(ROD / 2 + 0.1, -1, 16, 0, 0, ROD / 2 + 0.1, 48)).subtract(cyl(0.6, 15, 19, 0, 0, 0.6, 16)), { count: 4, apart: true, turn: [180, 0, 0], brim: true, note: { en: 'The small hole lets the air out slowly. That is the damping.', de: 'Durch das kleine Loch entweicht die Luft langsam. Das dämpft.' } })
     add('damper-cap', 'Damper cap', 'Dämpferdeckel', cyl(8.8, 0, 9, 0, 0, 8.8, 64).subtract(cyl(7.5, 2, 12, 0, 0, 7.5, 64)).subtract(cyl(ROD / 2 + 0.25, -1, 5, 0, 0, ROD / 2 + 0.25, 48)), { count: 4, apart: true })
     add('damper-piston', 'Damper piston', 'Dämpferkolben', cyl(6, 0, 14, 0, 0, 6, 64).subtract(cyl(ROD / 2 + 0.1, 2, 20, 0, 0, ROD / 2 + 0.1, 48)), { count: 4, apart: true, note: { en: 'Has to slide easily in the cylinder.', de: 'Muss leicht im Zylinder gleiten.' } })
     add('damper-spacer', 'Damper spacer 5 mm', 'Distanzscheibe 5 mm für den Dämpfer', cyl(6, 0, 5, 0, 0, 6, 64).subtract(cyl(1, -1, 6, 0, 0, 1, 24)), { count: 4, apart: true, note: { en: 'Lies between piston and spring. There is room for 56 mm: for another spring scale the height.', de: 'Liegt zwischen Kolben und Feder. Platz ist für 56 mm: für eine andere Feder die Höhe anpassen.' } })
@@ -280,7 +281,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
       return box(ri - 3, ri + deep, W / 2 - r1, W / 2 - r0, z + z0, z + z1)
     })).rotate(0, 0, MARK)
     const marks = [[digit(1, at[1] - 9)], [digit(2, at[1] + 2), digit(2, at[2] - 9)], [digit(3, at[2] + 2)]]
-    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])).subtract(M.union(marks[i])), { supports: i === 1, note: { en: `Has the number ${i + 1} inside, at the joint. Heavier than cardboard. ${i === 2 ? 'Is not glued: three screws hold it in the upper coupler.' : 'Glue 1 and 2 with the lower coupler.'}`, de: `Trägt innen die ${i + 1}, an der Verbindung. Schwerer als Pappe. ${i === 2 ? 'Wird nicht geklebt: Drei Schrauben halten es im oberen Verbinder.' : '1 und 2 mit dem unteren Verbinder verkleben.'}` } })
+    for (let i = 0; i < 3; i++) add('tube-' + (i + 1), `Body tube ${i + 1} of 3`, `Rumpfrohr ${i + 1} von 3`, whole.intersect(cyl(ro + 5, at[i], at[i + 1])).subtract(M.union(marks[i])), { supports: i === 1, brim: i > 0, note: { en: `Has the number ${i + 1} inside, at the joint. Heavier than cardboard. ${i === 2 ? 'Is not glued: three screws hold it in the upper coupler.' : 'Glue 1 and 2 with the lower coupler.'}`, de: `Trägt innen die ${i + 1}, an der Verbindung. Schwerer als Pappe. ${i === 2 ? 'Wird nicht geklebt: Drei Schrauben halten es im oberen Verbinder.' : '1 und 2 mit dem unteren Verbinder verkleben.'}` } })
     const through = M.union(drill.map(o => radial(o.size / 2, o.z, o.angles)))
     add('coupler', 'Lower tube coupler', 'Unterer Rohrverbinder', ring(ro + g + 1.4, ro + g, JOINTS[0] - 11, JOINTS[0] + 11).subtract(through), { note: { en: 'Goes around the tube from outside, glued to both pieces. The three small holes are for the heat shield.', de: 'Sitzt außen um das Rohr, mit beiden Stücken verklebt. Die drei kleinen Löcher sind für das Hitzeschott.' } })
     // A slice of the tube at the lower joint. With coupler, heat shield ring and three screws it shows every fit there is

@@ -143,7 +143,7 @@ export function Build({ readyMade, design, project, change, info, plan, reload, 
           : <Figure label={L('Schwebezeit, 80 % Akku', 'Hover time, 80 % battery')} value={N(r.hoverTime / 60, 1)} unit="min" />}
       </dl>}
       {r && <div className="status"><p className="ok-line"><Mark kind={r.issues.some(i => i.level === 'error') ? 'bad' : r.issues.some(i => i.level === 'warning') ? 'warn' : 'good'} /><b>{r.issues.some(i => i.level === 'error') ? L('Konstruktionsregeln verletzt', 'Design rules violated') : r.issues.some(i => i.level === 'warning') ? L('Konstruktionsregeln eingehalten, mit Hinweisen', 'Design rules met, with cautions') : L('Konstruktionsregeln eingehalten', 'Design rules met')}</b></p>
-        <p className="ok-line"><Mark kind={!flown ? 'wait' : flown.running ? 'busy' : flown.passed === flown.done ? 'good' : 'bad'} /><span>{!flown ? L('Noch keine Testflüge mit diesem Stand', 'No test flights with this version yet') : L(`Testflüge: ${N(flown.passed)} von ${N(flown.done)} bestanden`, `Test flights: ${N(flown.passed)} of ${N(flown.done)} passed`)}. <a href="#check">{L('Prüfen', 'Check')}</a></span></p>
+        <p className="ok-line"><Mark kind={!flown ? 'wait' : flown.running ? 'busy' : flown.passed === flown.done ? 'good' : 'bad'} /><span>{!flown ? L('Noch keine Testflüge mit diesem Stand', 'No test flights with this version yet') : L(`Testflüge: ${N(flown.passed)} von ${N(flown.done)} bestanden`, `Test flights: ${N(flown.passed)} of ${N(flown.done)} passed`)}. <a href="#test/series">{L('Zu den Testflügen', 'Go to the test flights')}</a></span></p>
         <Issues list={r.issues} fix={rocket => change({ rocket })} /></div>}
     </div>
   </div>

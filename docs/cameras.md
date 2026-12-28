@@ -13,7 +13,7 @@ Both cameras lie flat in the ring and look out to opposite sides. A small mirror
 
 ## Choose cameras
 
-Select **Cameras** in Build. The ring always holds two of the same kind. Below the list you decide when they record, for example "Engine burning: video on". The same rules appear in Wire.
+Select **Cameras** in Build. The ring always holds two of the same kind. Below the list you decide when they record, for example "Engine burning: video on". The same rules appear in Program.
 
 What fits: 21.5 mm high at most, and small enough to stand back to back in the tube. That is 18 x 21 x 15 mm for the Seeed XIAO in the standard rocket. The kilometre rocket is wide enough for a RunCam Thumb Pro. Add your own camera as a [part](part-format.md) with its size, and HopLab tells you whether it fits.
 

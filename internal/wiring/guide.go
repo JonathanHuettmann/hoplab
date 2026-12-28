@@ -132,7 +132,7 @@ func Guide(rocket string, placed []Placed, list []parts.Part, free int) string {
 		}
 		w("| `%s` | %s | `%s` | %s |", f.Use, f.About.EN, f.Example, gives)
 	}
-	w("\n### Recipes\n\nSmall blueprints that work as they are. In HopLab they are in **Wire**, **How to calculate**.")
+	w("\n### Recipes\n\nSmall blueprints that work as they are. In HopLab they are in **Program**, **How to calculate**.")
 	for _, r := range Recipes {
 		w("\n**%s.** %s\n\n```xml\n%s\n```", r.Name.EN, r.About.EN, strings.TrimSpace(r.XML.EN))
 	}

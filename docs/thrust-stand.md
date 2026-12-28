@@ -64,7 +64,7 @@ A 5 inch propeller at full power cuts deep and throws splinters far.
 
 ## Measure
 
-Open **Measure > Thrust stand**. Connect the sensor board there and the flight controller under **Fly** as a real rocket, by USB or Wi-Fi. The HopLab settings have to be on the flight controller, the page tells you if they are not.
+Open **Measure > Thrust stand**. Connect the sensor board there and the flight controller in the **Ground station** as a real rocket, by USB or Wi-Fi. The HopLab settings have to be on the flight controller, the page tells you if they are not.
 
 1. Choose the motor output and tick off the list for safety.
 2. Connect the battery. The page shows its voltage and whether it fits the project.

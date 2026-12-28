@@ -48,7 +48,7 @@ ArduPilot settings: `SERIAL2_PROTOCOL 2`, `SERIAL2_BAUD 115`, `BRD_SER2_RTSCTS 0
 
 ## Connect HopLab
 
-Join the Wi-Fi of the rocket, open **Fly, "Connect a real rocket"**, keep `192.168.2.1` and press "Connect over Wi-Fi".
+Join the Wi-Fi of the rocket, open **Ground station, "Connect a real rocket"**, keep `192.168.2.1` and press "Connect over Wi-Fi".
 
 HopLab asks again after a restart of the flight controller, shows the share of messages that arrive and greys out old values. If QGroundControl or Mission Planner
 already uses UDP port 14550 on the same computer, HopLab takes another port and both work.

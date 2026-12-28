@@ -253,12 +253,12 @@ function Editor({ id: projectId, project, change, info, plan, flight, watch, fix
   </div></Help.Provider></Ctx.Provider>
 }
 
-const inHash = () => location.hash.match(/^#wire\/([\w-]+)$/)?.[1] ?? ''
-/** The steps of the project, or those of a flight if the address says so: #wire/<flight>. */
+const inHash = () => location.hash.match(/^#program\/([\w-]+)$/)?.[1] ?? ''
+/** The steps of the project, or those of a flight if the address says so: #program/<flight>. */
 export function Wire(p: Props) {
   const [id, setId] = useState(inHash), { flight, error } = useRecorded(id)
   useEffect(() => { const f = () => setId(inHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  const watch = (to: string) => { if (to !== id) { setId(to); history.replaceState(null, '', to ? '#wire/' + to : '#wire') } }
+  const watch = (to: string) => { if (to !== id) { setId(to); history.replaceState(null, '', to ? '#program/' + to : '#program') } }
   // Once the blueprint is changed here, the flight no longer belongs to it. If somebody else changes it, the flown one stays on show.
   const fixed = !!flight && !sameFlight(flight.project, p.project)
   const change = (c: Partial<Project>) => { if (flight && !sameFlight(flight.project, { ...p.project, ...c })) watch(''); p.change(c) }

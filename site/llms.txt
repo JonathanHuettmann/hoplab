@@ -12,7 +12,7 @@ Status: everything about flight is simulated. No HopLab rocket has flown yet, an
 - 100 of 100 simulated flights land with wind up to 6 m/s. If a propeller fails, a parachute opens
 - Tall payload bay for can satellites (CanSat, 66 x 115 mm, up to 350 g), simulated
 - Kilometre rocket: 1.9 m high, releases a can satellite near 1 km, falls in a controlled way and lands on its propellers. Simulated only, needs a licensed motor and a launch tower
-- Wire: program the payload with triggers, filters, routers, variables and 26 formula functions, try it in a simulated flight, export and import it as an XML blueprint. The payload program cannot reach motors, igniters or the parachute, those belong to the flight program
+- Program: decide what the payload does with triggers, filters, routers, variables and 26 formula functions, try it in a simulated flight, export and import it as an XML blueprint. The payload program cannot reach motors, igniters or the parachute, those belong to the flight program
 - OpenRocket: open a `.ork` design, HopLab takes over motors, payload and height and suggests rockets that do the same job and land
 - Ground station: live values, map, curves, recordings and ArduPilot settings in windows everybody arranges
 - Thrust stand: two printed parts, a load cell and a page that turns one motor in steps and feeds the measured thrust into the simulation. Tested with a simulated motor only

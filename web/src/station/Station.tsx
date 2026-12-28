@@ -15,6 +15,7 @@ import { clean, COLUMNS, isReady, LEAST, place, READY, settle, type PaneType } f
 import { Quality } from './Quality'
 import { resolve } from './quantities'
 import { MapPane } from './MapPane'
+import { ConnectReal, RealRocket } from './Real'
 import { All, CurvesPane, Events, Numbers, Picker, ViewPane, type PaneProps } from './panes'
 
 const T = (de: string, en: string): Text => ({ de, en }), ROW = 38, GAP = 10
@@ -37,7 +38,7 @@ const read = (key: string): Mine => { try { const d = JSON.parse(localStorage.ge
 export function Station({ project, id, change, info, plan }: { project: Project; id: string; change: (p: Partial<Project>) => void; info: Info; plan: Plan | null }) {
   const { L } = useLang(), key = 'hoplab-station-' + id
   const [mine, setMine] = useState<Mine>(() => read(key)), [flight, setFlight] = useState(''), [recorded, setRecorded] = useState<Recorded | null>(null), [at, setAt] = useState(0), [playing, setPlaying] = useState(0)
-  const [dialog, setDialog] = useState<'' | 'flights' | 'add' | 'share' | `pick ${string}`>(''), [error, setError] = useState(''), [cursor, setCursor] = useState<number | null>(null), [name, setName] = useState('')
+  const [dialog, setDialog] = useState<'' | 'connect' | 'flights' | 'add' | 'share' | `pick ${string}`>(''), [error, setError] = useState(''), [cursor, setCursor] = useState<number | null>(null), [name, setName] = useState('')
   const status = useLive(l => l.status), liveEvents = useLive(l => l.events), flown = useLive(l => l.flown), people = useLive(l => l.space?.people)
   useEffect(() => { setMine(read(key)); setFlight('') }, [key])
   const keep = (m: Mine) => { setMine(m); try { localStorage.setItem(key, JSON.stringify(m)) } catch { /* private mode */ } }
@@ -144,9 +145,10 @@ export function Station({ project, id, change, info, plan }: { project: Project;
       {here && <><button onClick={() => { if (playing) setPlaying(0); else { if (at >= here.seconds) setAt(0); setPlaying(1) } }}>{playing ? L('Pause', 'Pause') : L('Abspielen', 'Play')}</button>
         {playing > 0 && <select aria-label={L('Tempo', 'Speed')} value={playing} onChange={e => setPlaying(+e.target.value)}>{[0.25, 0.5, 1, 2, 5, 20].map(v => <option key={v} value={v}>{v.toLocaleString(document.documentElement.lang)}x</option>)}</select>}
         <input type="range" id="station-time" aria-label={L('Zeitpunkt', 'Time')} min={0} max={here.seconds} step={0.05} value={at} onChange={e => { setPlaying(0); setAt(+e.target.value) }} /><small className="time">{clock(at, here.seconds)} / {clock(here.seconds, here.seconds)}</small></>}
-      <span className="gap" />{flight && running && <button onClick={() => setFlight('')}>{L('Zurück zu live', 'Back to live')}</button>}<button onClick={() => setDialog('flights')}>{L('Aufgezeichnete Flüge', 'Recorded flights')}</button></div>
+      <span className="gap" />{status?.kind !== 'real' && <button className="primary" id="connect-real" onClick={() => setDialog('connect')}>{L('Echte Rakete verbinden', 'Connect a real rocket')}</button>}{flight && running && <button onClick={() => setFlight('')}>{L('Zurück zu live', 'Back to live')}</button>}<button onClick={() => setDialog('flights')}>{L('Aufgezeichnete Flüge', 'Recorded flights')}</button></div>
     {error && <p className="problem" role="alert">{error}</p>}
-    {!shown && <p className="ok-line"><Mark kind="info" /><span>{L('Stell unter ', 'Put a rocket on the pad or connect one under ')}<a href="#fly">{L('Fliegen', 'Fly')}</a>{L(' eine Rakete auf den Startplatz oder verbinde eine. Oder öffne einen aufgezeichneten Flug.', '. Or open a recorded flight.')}</span></p>}
+    {!shown && <p className="ok-line"><Mark kind="info" /><span>{L('Verbinde eine echte Rakete, öffne einen aufgezeichneten Flug oder starte einen ', 'Connect a real rocket, open a recorded flight or start a ')}<a href="#test">{L('Testflug', 'test flight')}</a>.</span></p>}
+    <div className="station-main"><RealRocket info={info} />
     <div className={'panes' + (drag ? ' dragging' : '') + (narrow ? ' narrow' : '')} ref={area} style={narrow ? undefined : { height: rows * ROW }}>
       {ordered.map(p => { const k = KINDS[p.type as PaneType], held = drag?.id === p.id, h = p.h * ROW - GAP, from = held ? layout.panes.find(o => o.id === p.id)! : p
         const style = narrow ? { height: Math.max(h, 220) } : { left: from.x * unit + (held ? drag.x : 0), top: from.y * ROW + (held ? drag.y : 0), width: from.w * unit - GAP + (held ? drag.w : 0), height: from.h * ROW - GAP + (held ? drag.h : 0) }
@@ -159,6 +161,8 @@ export function Station({ project, id, change, info, plan }: { project: Project;
       {drag && (() => { const p = drag.panes.find(o => o.id === drag.id)!; return <div className="ghost" style={{ left: p.x * unit, top: p.y * ROW, width: p.w * unit - GAP, height: p.h * ROW - GAP }} /> })()}
       {!layout.panes.length && <p className="pane-empty">{L('Hier ist noch kein Fenster.', 'There is no window here yet.')} <button className="go" onClick={() => setDialog('add')}>{L('Fenster hinzufügen', 'Add a window')}</button></p>}
     </div>
+    </div>
+    {dialog === 'connect' && <Dialog title={L('Echte Rakete verbinden', 'Connect a real rocket')} close={() => setDialog('')}><ConnectReal info={info} done={() => setDialog('')} /></Dialog>}
     {dialog === 'flights' && <FlightsDialog project={id} current={shown} open={i => { setFlight(i === status?.flight ? '' : i); setDialog('') }} close={() => setDialog('')} />}
     {dialog === 'add' && <Dialog title={L('Fenster hinzufügen', 'Add a window')} close={() => setDialog('')}><ul className="projects">{(Object.keys(KINDS) as PaneType[]).map(t => <li key={t}><button className="pick" disabled={once(t) || layout.panes.length >= 24} onClick={() => add(t)}><b>{L(KINDS[t].name)}</b><small>{once(t) ? L('schon da', 'already there') : L(KINDS[t].about)}</small></button></li>)}</ul></Dialog>}
     {dialog === 'share' && <Dialog title={L('Ans Team geben', 'Share with the team')} close={() => setDialog('')}><form onSubmit={e => { e.preventDefault(); if (name.trim()) share(name.trim()) }}><p>{shared ? L('Alle in diesem Projekt bekommen deine geänderte Fassung.', 'Everybody in this project gets your changed version.') : L('Alle in diesem Projekt können diese Anordnung dann auswählen. Wer sie ändert, ändert nur die eigene Kopie.', 'Everybody in this project can then choose this arrangement. Whoever changes it only changes their own copy.')}</p>

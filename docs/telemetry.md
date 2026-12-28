@@ -22,7 +22,7 @@ The tracker is what HopLab's rockets were missing. A dead battery or a crashed f
 
 ## Before the launch
 
-**Fly**, "Connect a real rocket" shows it under **Radio**:
+**Ground station**, "Connect a real rocket" shows it under **Radio**:
 
 | Line | Means |
 |---|---|
@@ -42,7 +42,7 @@ By default ArduPilot does what anybody in its radio network says: change setting
 
 HopLab can add a second one. Every command then carries a signature (MAVLink 2 signing), and the rocket ignores all others:
 
-1. Connect the flight controller with a **USB cable** and press **Protect with a key** in Fly. By radio HopLab refuses this, because listeners could read the key.
+1. Connect the flight controller with a **USB cable** and press **Protect with a key** in the ground station. By radio HopLab refuses this, because listeners could read the key.
 2. From now on it obeys only this HopLab. The key is in `radio-key.txt` in the settings folder. Copy the file to use a second computer, or enter the phrase in Mission Planner.
 3. Key lost? USB always works. Connect the cable and replace it.
 

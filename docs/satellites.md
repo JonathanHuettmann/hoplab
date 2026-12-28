@@ -18,7 +18,7 @@ Sizes are from the sources above. Check the current rules of your competition.
 
 1. In **Build** add "Can satellite (CanSat)". HopLab switches to the tall bay: 118 mm high, up to 350 g
 2. Click the satellite and enter the mass you weighed
-3. **Check** flies it in wind and with failures, **Make** writes the longer bay as an STL file
+3. **Test flight** flies it in wind and with failures, **Make** writes the longer bay as an STL file
 4. Put 1 mm of foam around the can, the bay leaves 1 mm on each side
 
 On the command line: `hoplab sim -n 30 -motor e20 -tall-bay -payload 350`

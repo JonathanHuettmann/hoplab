@@ -3,7 +3,7 @@
 import { strToU8 } from 'fflate'
 
 export type Outline = [number, number][][] // rings of the shadow a part throws on the bed, holes included
-export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; grams: number }
+export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number }
 export type Spot = { piece: number; x: number; y: number; turn: number } // centre of the part, turned about it by degrees
 export type Plate = { hot: boolean; spots: Spot[]; grams: number; height: number; used: number }
 export type Bed = { bed: [number, number, number]; blocked?: [number, number, number, number]; centre?: boolean }
@@ -142,7 +142,7 @@ export function threeMF(title: string, plate: Plate, pieces: Piece[], shapes: { 
   out.push('</build>\n</model>\n')
   const config = ids.map((i, k) => {
     const p = pieces[i], set = (key: string, value: string | number) => `  <metadata type="object" key="${key}" value="${value}"/>\n`
-    return ` <object id="${k + 1}" instances_count="${plate.spots.filter(s => s.piece === i).length}">\n${set('name', xml(p.name))}${p.walls ? set('perimeters', p.walls) : ''}${p.infill ? set('fill_density', p.infill + '%') : ''}${p.supports ? set('support_material', 1) : ''}  <volume firstid="0" lastid="${shapes[i].index.length / 3 - 1}">\n   <metadata type="volume" key="name" value="${xml(p.name)}"/>\n   <metadata type="volume" key="volume_type" value="ModelPart"/>\n  </volume>\n </object>\n`
+    return ` <object id="${k + 1}" instances_count="${plate.spots.filter(s => s.piece === i).length}">\n${set('name', xml(p.name))}${p.walls ? set('perimeters', p.walls) : ''}${p.infill ? set('fill_density', p.infill + '%') : ''}${p.supports ? set('support_material', 1) : ''}${p.brim ? set('brim_type', 'outer_only') + set('brim_width', 3) : ''}  <volume firstid="0" lastid="${shapes[i].index.length / 3 - 1}">\n   <metadata type="volume" key="name" value="${xml(p.name)}"/>\n   <metadata type="volume" key="volume_type" value="ModelPart"/>\n  </volume>\n </object>\n`
   }).join('')
   return {
     '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),

@@ -1,6 +1,6 @@
 # Blueprints: program the payload
 
-What the payload does in flight is set in **Wire**: start with a trigger, add steps, connect them. Everything on that page can be saved as a *blueprint*, a small XML file. Use it to share an experiment, to keep a version next to your lab notes, or to have an AI agent write it.
+What the payload does in flight is set in **Program**: start with a trigger, add steps, connect them. Everything on that page can be saved as a *blueprint*, a small XML file. Use it to share an experiment, to keep a version next to your lab notes, or to have an AI agent write it.
 
 ```xml
 <blueprint format="hoplab-blueprint/0.1" name="Photos on the way down">
@@ -20,7 +20,7 @@ What the payload does in flight is set in **Wire**: start with a trigger, add st
 
 ## How a flight event is detected
 
-Every trigger in Wire names its sensors and its rule. "Top of flight", for example, is not a sensor of its own: the flight controller blends accelerometer, barometer and GPS into a climb speed, and the event comes when that drops below 0.
+Every trigger in Program names its sensors and its rule. "Top of flight", for example, is not a sensor of its own: the flight controller blends accelerometer, barometer and GPS into a climb speed, and the event comes when that drops below 0.
 
 The card left of a trigger shows this chain: which sensors **measure**, which value they **give**, and the **rule**. **Origins** hides the cards. After a trial flight they also show the value that decided, for example a climb speed of -0.2 m/s at the top.
 
@@ -34,15 +34,15 @@ You can also go below the blended values: acceleration along and across the rock
 
 Formulas work like in a spreadsheet, `round(height * 3.281; 0)` is the height in feet. They go into filters, conditions, messages, output levels and the three steps under **Calculate**: *Set variable* keeps a result, *Counter* counts, *Numeric aggregator* turns the last seconds of a value into its average, largest value, change per second and more.
 
-**Wire**, **How to calculate** explains it, adds seven working examples with one click and lists all 26 functions with results. The same is in the [reference](blueprint-reference.md#formulas).
+**Program**, **How to calculate** explains it, adds seven working examples with one click and lists all 26 functions with results. The same is in the [reference](blueprint-reference.md#formulas).
 
 ## Two programs on the rocket
 
-The **flight program** comes with HopLab ([source](../internal/onboard)). It controls motors, ignition, landing and parachute. The **payload program** is made from the steps in Wire and only switches the payload, records and reports. Both run beside each other on the flight controller. The payload program listens to the phases of the flight program, but cannot order anything, so that a mistake in an experiment does not disturb the flight.
+The **flight program** comes with HopLab ([source](../internal/onboard)). It controls motors, ignition, landing and parachute. The **payload program** is made from the steps in Program and only switches the payload, records and reports. Both run beside each other on the flight controller. The payload program listens to the phases of the flight program, but cannot order anything, so that a mistake in an experiment does not disturb the flight.
 
 ## In HopLab
 
-1. **Wire**, **Trigger**: choose what it should start with.
+1. **Program**, **Trigger**: choose what it should start with.
 2. The **+** beside a step adds the next one: first the module, then what it should do.
 3. Click a connection to set a **filter**. With a **router** a route splits, each branch with its own filter, one of them for the rest.
 4. **Trial flight** flies once in the simulator and plays the flight back, see below. Choose a failure to see what happens then.
@@ -62,9 +62,9 @@ After a trial flight, and during and after a flight from the launch pad:
 - **A selected step** shows what started it, what it got and what it returned, one time after the other.
 - **A selected connection** shows every condition with the measured value beside the limit, so you see which one failed.
 
-**Flights in real time:** while a simulated rocket is on the pad or flies, **Follow the flight live** in Wire, or **Follow the payload live** in Fly, shows every step as it happens. Pause, go back and return to live at any time; the rocket flies on. Everybody who has the project open can do this. The record is kept with the recording of the flight: choose it under **Flights from the pad**, or in the list of recorded flights in the ground station.
+**Flights in real time:** while a simulated rocket is on the pad or flies, **Follow the flight live** in Program, or **Follow the payload live** in Test flight, shows every step as it happens. Pause, go back and return to live at any time; the rocket flies on. Everybody who has the project open can do this. The record is kept with the recording of the flight: choose it under **Flights from the pad**, or in the list of recorded flights in the ground station.
 
-If the blueprint has changed since that flight, Wire shows the steps as they were flown. They cannot be edited, and your blueprint stays as it is.
+If the blueprint has changed since that flight, Program shows the steps as they were flown. They cannot be edited, and your blueprint stays as it is.
 
 All of this comes from a record the payload program writes in simulated flights. On a real rocket it does not write one yet.
 

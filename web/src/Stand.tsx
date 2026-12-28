@@ -15,7 +15,7 @@ const NEED = 900 // g, for the standard rocket
 
 /** The server answers in English */
 const GERMAN: [RegExp, string][] = [
-  [/^connect the flight controller first.*/, 'Verbinde zuerst den Flugregler: unter Fliegen als echte Rakete.'], [/^connect the sensor board.*/, 'Verbinde links die Sensorplatine und kalibriere die Wägezelle.'],
+  [/^connect the flight controller first.*/, 'Verbinde zuerst den Flugregler: in der Bodenstation als echte Rakete.'], [/^connect the sensor board.*/, 'Verbinde links die Sensorplatine und kalibriere die Wägezelle.'],
   [/^not connected$/, 'Der Flugregler ist nicht verbunden.'], [/^the load cell sends no values$/, 'Die Wägezelle sendet keine Werte.'], [/^the flight controller does not answer$/, 'Der Flugregler antwortet nicht.'],
   [/^the flight controller does not measure the battery$/, 'Der Flugregler misst den Akku nicht. Ist der Akku angeschlossen?'], [/^the battery has only ([\d.]+) V.*/, 'Der Akku hat nur $1 V. Lade ihn zuerst.'],
   [/^([\d.]+) V do not fit a battery with (\d+) cells$/, '$1 V passen nicht zu einem Akku mit $2 Zellen.'], [/^the button was released$/, 'Knopf losgelassen'], [/^stopped$/, 'angehalten'], [/^the battery is empty$/, 'Akku leer'],
@@ -111,7 +111,7 @@ export function Stand({ project, change, reload }: { project: Project; change: (
             <small>{complete(r) ? N(r.rows!.at(-1)!.grams) + ' g ' + L('bei 100 %', 'at 100 %') : L('abgebrochen: ', 'ended early: ') + say(r.ended)}{r.simulated && ' · ' + L('simuliert, nicht übernehmbar', 'simulated, cannot be used')}</small></span></label>
         <a className="button" href={'/api/stand/' + r.id}>{L('Rohdaten', 'Raw data')}</a><button onClick={() => post('stand/remove', { id: r.id }).then(() => { setChosen(c => c.filter(x => x !== r.id)); look.current() }).catch(e => setError(e.message))}>{L('Entfernen', 'Remove')}</button></li>)}</ul>
       {runs.some(r => complete(r) && !r.simulated) && <p><button className="go" id="take" disabled={!picked.length} onClick={take}>{picked.length > 1 ? L(`Mittel aus ${picked.length} Läufen für die Rakete verwenden`, `Use the mean of ${picked.length} runs for the rocket`) : L('Für die Rakete verwenden', 'Use for the rocket')}</button></p>}
-      {taken && <p className="note-line" role="status"><Mark kind="good" /><span>{L(`„${L(taken)}“ ist jetzt der Antrieb dieses Projekts. Mach die Testflüge unter Prüfen neu.`, `"${L(taken)}" is now the drive of this project. Do the test flights in Check again.`)}</span></p>}
+      {taken && <p className="note-line" role="status"><Mark kind="good" /><span>{L(`„${L(taken)}“ ist jetzt der Antrieb dieses Projekts. Mach die Testflüge neu.`, `"${L(taken)}" is now the drive of this project. Do the test flights again.`)}</span></p>}
     </section>}
   </div>
 }

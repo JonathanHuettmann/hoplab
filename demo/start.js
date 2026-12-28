@@ -62,6 +62,6 @@
   }, true)
   // The frame around it already shows the logo
   if (parent !== window) { const s = document.createElement('style'); s.textContent = '.brand { display: none }.top { padding-left: 0 }'; document.head.append(s) }
-  const where = () => tell({ what: 'at', step: location.hash.slice(1).split('/')[0] || 'build' })
+  const where = () => tell({ what: 'at', step: location.hash === '#test/series' ? 'test/series' : location.hash.slice(1).split('/')[0] || 'build' })
   addEventListener('hashchange', where); addEventListener('load', where)
 }

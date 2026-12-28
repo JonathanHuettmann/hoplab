@@ -7,7 +7,7 @@
 1. Open a `.ork` file: **Projects → From a file**, **Ready-made rockets → From OpenRocket**, or drop it on **Build**
 2. Pick the motors and tick what flies along as payload
 3. Choose one of the rockets HopLab offers and press **Use**
-4. Fly it in **Check**
+4. Fly it in **Test flight**
 
 It also works in the [test drive](https://hoplab.space/demo/). The file stays on your computer.
 

@@ -85,7 +85,7 @@ func (s *Server) thrustLook(l *link.Link) (stand.Now, bool) {
 func (s *Server) real(d *desk) (*session, *link.Link, error) {
 	c := s.current(d)
 	if c == nil || c.kind != "real" {
-		return nil, nil, errors.New("connect the flight controller first, under Fly as a real rocket")
+		return nil, nil, errors.New("connect the flight controller first, in the ground station as a real rocket")
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

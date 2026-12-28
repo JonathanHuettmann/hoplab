@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "test": "node test/names.test.mjs && node test/merge.test.mjs && node test/cad.test.mjs && node test/hatch.test.mjs && node test/plates.test.mjs && node test/stand.test.mjs && node test/testboard.test.mjs && node test/guide.test.mjs && node test/station.test.mjs && node test/replay.test.mjs"
+    "test": "node test/names.test.mjs && node test/merge.test.mjs && node test/cad.test.mjs && node test/hatch.test.mjs && node test/plates.test.mjs && node test/print.test.mjs && node test/stand.test.mjs && node test/testboard.test.mjs && node test/guide.test.mjs && node test/station.test.mjs && node test/replay.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

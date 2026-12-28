@@ -29,7 +29,7 @@ A project is a common room for one rocket. Whoever has it open sees the same thi
 |---|---|
 | **Build and wiring** | Changes appear on all computers at once and are stored at once. Two people can change different things at the same time, both changes stay. If both change the very same value, the later one counts. |
 | **Launch pad** | One rocket stands on it, simulated or real. All see the same countdown, flight and result. |
-| **Test flights (Check)** | Anybody can start or stop them, all see the result. It counts until somebody changes the rocket. Several projects check one after the other, because a check uses all processor cores. |
+| **Series of test flights** | Anybody can start or stop them, all see the result. It counts until somebody changes the rocket. Several projects check one after the other, because a check uses all processor cores. |
 | **Who is here** | The initials at the top. The orange one has launch control. |
 
 Across all projects:

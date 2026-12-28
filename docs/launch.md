@@ -6,7 +6,7 @@ What can go wrong and what we do against it is in the [safety concept](safety.md
 
 ## The sequence on launch day
 
-HopLab shows this as a checklist in **Fly** that everybody in the project ticks off together. [More about it](safety.md#before-and-after-every-flight).
+HopLab shows this as a checklist in the **Ground station** that everybody in the project ticks off together. [More about it](safety.md#before-and-after-every-flight).
 
 1. **Clear the area.** Permission, insurance, wind, distance and a fire extinguisher are checked first. One person is responsible for safety and can stop everything.
 2. **Set up without the igniter.** Rocket on the pad, battery in, live data in HopLab: position, battery, sensors, wind.

@@ -1,7 +1,7 @@
 # Wind sensor
 
-HopLab can read a wind sensor at the launch site. In **Fly**, open "Connect a real rocket" and there "Connect a wind sensor". With a real rocket connected you find it in the checklist, below the points for the launch site. Without a sensor HopLab shows no wind. With one it shows speed, gusts and direction,
-tells whether the wind is within the range of the test flights, and hands the wind to the simulation and to Check.
+HopLab can read a wind sensor at the launch site. In **Ground station**, open "Connect a real rocket" and there "Connect a wind sensor". With a real rocket connected you find it in the checklist, below the points for the launch site. Without a sensor HopLab shows no wind. With one it shows speed, gusts and direction,
+tells whether the wind is within the range of the test flights, and hands the wind to the test flights.
 With a real rocket the wind is part of the flight data (CSV). All computers of a team see the same sensor.
 
 No sensor at hand? `hoplab wind` pretends to be one.

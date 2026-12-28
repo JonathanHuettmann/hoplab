@@ -46,7 +46,7 @@ function Rules({ project, change, part, uid }: { project: Project; change: (p: P
           <From origin={eventOrigin(r.phase, project.rocket)} />
         </div>)}
         {!rules.length && !other && <p className="quiet">{L('Wird noch nicht geschaltet.', 'Not switched yet.')}</p>}
-        {other > 0 && <p className="quiet">{L('Weitere Regeln unter ', 'More rules in ')}<a href="#wire">{L('Verschalten', 'Wire')}</a>: {other}</p>}
+        {other > 0 && <p className="quiet">{L('Weitere Regeln unter ', 'More rules in ')}<a href="#program">{L('Programm', 'Program')}</a>: {other}</p>}
         <button onClick={() => wire(addRule(project.wiring, key))}>{L('Regel hinzufügen', 'Add a rule')}</button>
       </section>
     })}</>
@@ -129,7 +129,7 @@ export function Inspect({ project, change, info, plan, selected, select, mods, b
       <p className="quiet">{L('Sie halten die Rakete im Wind gerade.', 'They keep the rocket straight in wind.')}</p>
       <p className="quiet">{L('Große Flossen sind für starke Motoren: Ist die Rakete zu schnell für ihre Propeller, führen die Flossen, und die Propeller dämpfen nur noch.', 'Large fins are for strong motors: when the rocket is too fast for its propellers, the fins lead and the propellers only damp.')}</p>
       {hasFlaps(c) && <p className="quiet">{L(`Vier Servos bewegen je eine Klappe und steuern, wo die Propeller schwach werden. Das hält auch noch schnellere Raketen gerade. Dafür bleibt ${outputsLeft(c) ? 'nur ein' : 'kein'} Schaltausgang für die Nutzlast. Bisher nur simuliert, gebaut hat es noch niemand.`, `Four servos each move a flap and steer where the propellers get weak. That keeps even faster rockets straight. In return ${outputsLeft(c) ? 'only one' : 'no'} switched output is left for the payload. Simulated only, nobody has built it yet.`)}</p>}
-      {hasFlaps(c) && switches > outputsLeft(c) && <p className="problem">{L(`Deine Schritte nutzen ${switches} Schaltausgänge, das sind zu viele.`, `Your steps use ${switches} switched outputs, that is too many.`)} <a href="#wire">{L('Schritte ändern', 'Change the steps')}</a></p>}</>)
+      {hasFlaps(c) && switches > outputsLeft(c) && <p className="problem">{L(`Deine Schritte nutzen ${switches} Schaltausgänge, das sind zu viele.`, `Your steps use ${switches} switched outputs, that is too many.`)} <a href="#program">{L('Schritte ändern', 'Change the steps')}</a></p>}</>)
     case 'cameras': {
       const all = info.parts.filter(p => p.kind === 'payload' && p.category === 'camera'), on = !!c.camera, inner = high ? 46 : 32
       const why = (p: HopPart) => !p.camera ? L('Maße unbekannt', 'Size unknown') : p.camera.height > 21.5 || Math.hypot(p.camera.width / 2, p.camera.depth + 1) > inner ? L('Zu groß für den Ring', 'Too large for the ring') : ''

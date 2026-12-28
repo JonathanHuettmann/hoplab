@@ -46,7 +46,6 @@ export function Lamp({ info, engine }: { info: Info; engine: boolean }) {
 
   return <div className="check">
     <section className="check-side">
-      <CheckTabs lamp />
       <h1>{L('Zündkreis mit Lampe', 'Igniter circuit with a lamp')}</h1>
       <p>{L('Statt des Zünders hängt eine Lampe im Zündkreis. Sie darf nur leuchten, wenn alle fünf Bedingungen gleichzeitig erfüllt sind.', 'A lamp takes the place of the igniter. It may only light if all five conditions are true at the same time.')}</p>
       <p className="note-line"><Mark kind="info" /><span>{L('Nur simuliert: Flugregler, Relais und Lampe laufen im Computer. Ein echter Flugregler bekommt von hier kein Signal.', 'Simulated only: flight controller, relay and lamp run in the computer. A real flight controller gets no signal from here.')}</span></p>
@@ -77,12 +76,6 @@ export function Lamp({ info, engine }: { info: Info; engine: boolean }) {
       <p className="quiet"><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/ignition.md" target="_blank" rel="noreferrer">{L('So ist der Zündkreis gedacht (Englisch)', 'How the igniter circuit is meant to work')}</a>. {L('Ein Entwurf, den noch niemand gebaut hat. Ein bestandener simulierter Test ersetzt den Test mit echter Lampe nicht.', 'A design nobody has built yet. A simulated test that passes does not replace the one with a real lamp.')}</p>
     </section>
   </div>
-}
-
-/** Test flights and lamp test are the two parts of Check. */
-export function CheckTabs({ lamp }: { lamp?: boolean }) {
-  const { L } = useLang()
-  return <nav className="check-tabs" aria-label={L('Prüfen', 'Check')}><a href="#check" aria-current={lamp ? undefined : 'page'}>{L('Testflüge', 'Test flights')}</a><a href="#check/lamp" aria-current={lamp ? 'page' : undefined}>{L('Zündkreis', 'Igniter circuit')}</a></nav>
 }
 
 /** 16 positions of the four contacts, each without and with the signal */

@@ -21,18 +21,24 @@ import { Make } from './make/Make'
 import { order, prepare } from './make/workshop'
 import { Measure } from './Measure'
 import { Station } from './station/Station'
+import { TestFlights, type Part } from './Test'
 import { Printing } from './Printing'
 import { Mark } from './ui'
 import { Wire } from './wire/Wire'
 import { setCatalog } from './wire/catalog'
 
-type Step = 'build' | 'wire' | 'check' | 'make' | 'fly' | 'station' | 'measure' | 'engine'
-const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['wire', 'Verschalten', 'Wire'], ['check', 'Prüfen', 'Check'], ['make', 'Fertigen', 'Make'], ['fly', 'Fliegen', 'Fly'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
+type Step = 'build' | 'program' | 'test' | 'make' | 'station' | 'measure' | 'engine'
+const STEPS: [Step, string, string][] = [['build', 'Bauen', 'Build'], ['program', 'Programm', 'Program'], ['test', 'Testflug', 'Test flight'], ['make', 'Fertigen', 'Make'], ['station', 'Bodenstation', 'Ground station'], ['measure', 'Messen', 'Measure']]
+/** Addresses from before version 0.10, in bookmarks and guides */
+const OLD: Record<string, string> = { '#wire': '#program', '#fly': '#test', '#check': '#test/series', '#check/lamp': '#test/lamp' }
+const move = () => { const h = location.hash, to = OLD[h] ?? (h.startsWith('#wire/') ? '#program/' + h.slice(6) : ''); if (to) history.replaceState(null, '', to) }
+const part0 = (): Part => (['series', 'lamp'] as const).find(p => location.hash === '#test/' + p) ?? ''
+move()
 const step0 = (): Step => location.hash === '#engine' ? 'engine' : location.hash === '#stand' ? 'measure' : STEPS.find(([s]) => '#' + s === location.hash.split('/')[0])?.[0] ?? 'build'
 
 function App({ setLang }: { setLang: (l: Lang) => void }) {
   const { L, lang } = useLang()
-  const [step, setStep] = useState<Step>(step0), [lamp, setLamp] = useState(location.hash === '#check/lamp'), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
+  const [step, setStep] = useState<Step>(step0), [part, setPart] = useState(part0), [info, setInfo] = useState<Info | null>(null), [error, setError] = useState('')
   const { project, id, change, send, enter, replace, error: lost } = useProject(lang === 'de'), [plan, setPlan] = useState<Plan | null>(null)
   const online = useLive(l => l.online), check = useLive(l => l.check), kind = useLive(l => l.status?.kind), linked = useLive(l => !!l.status?.state.connected), flying = useLive(l => l.status?.stage === 'flying')
   const file = useRef<HTMLInputElement>(null)
@@ -44,7 +50,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   useAnnouncer(project)
   useEffect(() => { if (online && !locked) reload() }, [online, locked])
   useEffect(() => { if (note) { const id = setTimeout(() => setNote(''), 3500); return () => clearTimeout(id) } }, [note])
-  useEffect(() => { const f = () => { setStep(step0()); setLamp(location.hash === '#check/lamp') }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { move(); setStep(step0()); setPart(part0()) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
 
   // Positions of blocks do not matter for the result
   const key = project && JSON.stringify([project.rocket, project.payload, project.wiring.nodes.map(({ x, y, ...b }) => b), project.wiring.edges]) // eslint-disable-line
@@ -77,7 +83,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
   const bad = (area: 'report' | 'program') => plan?.[area].issues.some(i => i.level === 'error')
   const fresh = !!space?.fresh, passed = fresh && check?.verdict === 'passed'
   const people = space?.people ?? []
-  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', wire: bad('program') ? 'bad' : '', check: check?.running ? 'busy' : passed ? 'good' : '', make: '', fly: '', station: '', engine: '', measure: recording ? 'busy' : '' }
+  const state: Record<Step, string> = { build: bad('report') ? 'bad' : '', program: bad('program') ? 'bad' : '', test: check?.running ? 'busy' : passed ? 'good' : '', make: '', station: '', engine: '', measure: recording ? 'busy' : '' }
 
   if (locked) return <><header className="top"><img className="brand" src="/logo-on-dark.svg" alt="HopLab" /><div className="menu"><button className="lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>{lang === 'de' ? 'EN' : 'DE'}</button></div></header><main><Login done={start} /></main></>
 
@@ -95,7 +101,7 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
       </div>
     </header>
     {!online && <p className="offline" role="alert">{L('HopLab läuft nicht mehr. Starte das Programm neu, die Seite verbindet sich dann von selbst.', 'HopLab is no longer running. Restart the program and this page reconnects by itself.')}</p>}
-    {online && kind && linked && step !== 'fly' && step !== 'station' && <a className="onpad" href="#fly">{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : flying ? L('Rakete fliegt', 'Rocket is flying') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
+    {online && kind && linked && step !== 'station' && !(step === 'test' && !part) && <a className="onpad" href={kind === 'real' ? '#station' : '#test'}>{kind === 'real' ? L('Echte Rakete ist verbunden', 'Real rocket is connected') : flying ? L('Rakete fliegt', 'Rocket is flying') : L('Rakete steht auf dem Startplatz', 'Rocket is on the pad')}</a>}
     {online && space?.real && <p className="onpad">{L(`Echte Rakete verbunden im Projekt „${space.real.name}“.`, `Real rocket connected in the project "${space.real.name}".`)} <button onClick={() => openId(space.real!.project)}>{L('Öffnen', 'Open it')}</button></p>}
     {online && lost && project && <p className="offline" role="alert">{L('Änderungen konnten nicht gespeichert werden: ', 'Changes could not be stored: ')}{lost}</p>}
     {note && <p className="toast" role="status"><Mark kind="good" />{note}</p>}
@@ -106,14 +112,13 @@ function App({ setLang }: { setLang: (l: Lang) => void }) {
     <main>
       {!(info && project) && (error ? <p className="loading">{error}</p> : <Printing text={L('HopLab lädt ...', 'Loading HopLab ...')} />)}
       {info && project && step === 'build' && <Build readyMade={() => setDialog('ready')} design={fromDesign} {...{ project, change, info, plan, reload }} flown={fresh && check && check.flights.some(f => f.done) ? { done: check.flights.filter(f => f.done).length, passed: check.flights.filter(f => f.done && f.passed).length, running: check.running } : null} />}
-      {info && project && step === 'wire' && <Wire key={id} {...{ id, project, change, info, plan }} />}
-      {info && project && step === 'check' && lamp && <Lamp info={info} engine={!!project.rocket.engine} />}
-      {info && project && step === 'check' && !lamp && <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'fly' }} />}
-      {info && project && step === 'make' && <Make {...{ project, change, info, plan }} />}
+      {info && project && step === 'program' && <Wire key={id} {...{ id, project, change, info, plan }} />}
+      {info && project && step === 'test' && <TestFlights part={part}>{part === 'lamp' ? <Lamp info={info} engine={!!project.rocket.engine} />
+        : part === 'series' ? <Check {...{ project, info, plan, fresh, send }} go={() => { location.hash = 'test' }} /> : <Fly {...{ project, info, plan, send }} checked={passed} />}</TestFlights>}
+      {info && project && step === 'make' && <Make {...{ id, project, change, info, plan }} />}
       {info && step === 'engine' && <Engine info={info} />}
       {info && project && step === 'station' && <Station key={id} {...{ project, id, change, info, plan }} />}
       {info && project && step === 'measure' && <Measure {...{ info, project, change, reload }} />}
-      {info && project && step === 'fly' && <Fly {...{ project, info, plan, send }} checked={passed} />}
     </main>
   </>
 }

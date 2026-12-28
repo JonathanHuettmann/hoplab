@@ -4,7 +4,6 @@ import { post, type Info, type Plan, type Project } from './api'
 import { OUTCOMES, useLang } from './lang'
 import { useLive } from './live'
 import { faultsOf, HIGH, kitOf, towerOf, variant } from './project'
-import { CheckTabs } from './Lamp'
 import { ThrustSource } from './ThrustSource'
 import { Choice, Figure, Issues, Mark, Slider } from './ui'
 
@@ -34,8 +33,7 @@ export function Check({ project, info, plan, fresh, send, go }: { project: Proje
 
   return <div className="check">
     <section className="check-side">
-      <CheckTabs />
-      <h1>{L('Testflüge', 'Test flights')}</h1>
+      <h1>{L('Serie mit Pannen', 'Series with failures')}</h1>
       <p>{L('Der Flugregler fliegt deine Rakete in der Simulation. Jeder Flug weicht zufällig vom Entwurf ab, dazu kommen Pannen.', 'The flight controller flies your rocket in simulation. Every flight deviates from the design at random, and failures are added.')}</p>
       <Choice label={L('Anzahl, dazu jede Panne einmal', 'Number, plus each failure once')} value={flights} onChange={setFlights} options={[{ value: 3, label: '3' }, { value: 10, label: '10' }, { value: 30, label: '30' }, { value: 100, label: '100' }]} />
       <Slider id="wind" label={L('Wind bis', 'Wind up to')} min={0} max={8} step={1} value={wind} show={`${N(wind)} m/s`} onChange={setWind} />
@@ -59,7 +57,7 @@ export function Check({ project, info, plan, fresh, send, go }: { project: Proje
       {shown && <>
         <div className={'verdict ' + (verdict?.k ?? 'busy')}>{verdict ? <Mark kind={verdict.k} /> : <Mark kind="busy" />}<strong>{verdict?.t ?? (c.waiting ? L('Gerade wird ein anderes Projekt geprüft, dieses kommt danach dran', 'Another project is being checked, yours is next') : L(`${N(done.length)} von ${N(list.length)} Flügen fertig`, `${N(done.length)} of ${N(list.length)} flights done`))}</strong>
           {c.by && <span>{L('Gestartet von', 'Started by')} {c.by}</span>}
-          {verdict?.k === 'good' && fresh && <button onClick={go}>{L('Weiter zum Fliegen', 'Go and fly')}</button>}
+          {verdict?.k === 'good' && fresh && <button onClick={go}>{L('Einen davon ansehen', 'Watch a single flight')}</button>}
           {!c.running && !fresh && <span>{L('Gilt für einen älteren Stand. Bitte neu fliegen.', 'For an older version. Please fly again.')}</span>}</div>
         {c.error && <p className="problem">{c.error}</p>}
         {normal.length > 0 && <dl className="figures">

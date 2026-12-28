@@ -21,9 +21,9 @@ export function Plates({ parts, file, chosen, choose }: { parts: (Part & { made:
   const { L, N } = useLang(), [c, setC] = useState(recall), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const set = (p: Partial<Choice>) => { const n = { ...c, ...p }; setC(n); try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* private mode */ } }
   const printer = PRINTERS.find(p => p.id === c.printer), bed: Bed = printer ?? { bed: c.size }, slicer = SLICERS.find(s => s.id === c.slicer) ?? SLICERS[0]
-  const pieces: Piece[] = useMemo(() => parts.map(p => ({ id: p.id, name: p.name.en, count: p.count, size: p.made.size, outline: p.made.outline, hot: p.hot, walls: p.walls, infill: p.infill, supports: p.supports, grams: p.made.grams })), [parts])
+  const pieces: Piece[] = useMemo(() => parts.map(p => ({ id: p.id, name: p.name.en, count: p.count, size: p.made.size, outline: p.made.outline, hot: p.hot, walls: p.walls, infill: p.infill, supports: p.supports, brim: p.brim, grams: p.made.grams })), [parts])
   const { plates, tooLarge } = useMemo(() => arrange(pieces, bed, c.gap, c.one), [pieces, c.printer, c.size, c.gap, c.one])
-  const [bx, by, bz] = bed.bed, special = (i: number) => !!(pieces[i].walls || pieces[i].supports)
+  const [bx, by, bz] = bed.bed, special = (i: number) => !!(pieces[i].walls || pieces[i].supports || pieces[i].brim)
   const plate = (i: number) => pack(threeMF(`${file}, plate ${i + 1}`, plates[i], pieces, parts.map(p => p.made.shape), bed))
   const run = async (job: () => Promise<void>) => { setBusy(true); setError(''); try { await job() } catch (e) { setError(String(e)) } finally { setBusy(false) } }
   const all = () => run(async () => { const out: Record<string, Uint8Array> = {}; for (let i = 0; i < plates.length; i++) out[`plate-${i + 1}.3mf`] = await plate(i); save(file + ' plates.zip', await pack(out), 'application/zip') })
@@ -51,7 +51,7 @@ export function Plates({ parts, file, chosen, choose }: { parts: (Part & { made:
       </svg>
       <div className="plate-head"><b>{L('Platte', 'Plate')} {i + 1}</b><button disabled={busy} onClick={() => run(async () => save(`${file} plate ${i + 1}.3mf`, await plate(i), 'model/3mf'))} aria-label={L(`Platte ${i + 1} laden`, `Download plate ${i + 1}`)}>3MF</button></div>
       <small>{p.spots.length === 1 ? L('1 Teil', '1 part') : L(`${p.spots.length} Teile`, `${p.spots.length} parts`)}, {N(p.grams)} g, {L('bis', 'up to')} {N(p.height)} mm {L('hoch', 'high')}, {p.hot || c.one ? L('ASA, ABS oder PC', 'ASA, ABS or PC') : 'PETG'}</small>
-      {odd.length > 0 && <ul className="odd">{odd.map(k => <li key={k}>* {L(parts[k].name)}: {[pieces[k].walls && L(`${pieces[k].walls} Wände, ${pieces[k].infill ?? 25} % Füllung`, `${pieces[k].walls} walls, ${pieces[k].infill ?? 25} % infill`), pieces[k].supports && L('mit Stützen', 'with supports')].filter(Boolean).join(', ')}</li>)}</ul>}
+      {odd.length > 0 && <ul className="odd">{odd.map(k => <li key={k}>* {L(parts[k].name)}: {[pieces[k].walls && L(`${pieces[k].walls} Wände, ${pieces[k].infill ?? 25} % Füllung`, `${pieces[k].walls} walls, ${pieces[k].infill ?? 25} % infill`), pieces[k].supports && L('mit Stützen', 'with supports'), pieces[k].brim && L('mit Rand (Brim) 3 mm', 'with a 3 mm brim')].filter(Boolean).join(', ')}</li>)}</ul>}
     </li> })}</ol>
     <p className="quiet">{L('Grundeinstellung: 0,2 mm Schichten, 3 Wände, 25 % Füllung. Eine volle Platte spart Zeit, aber ein Fehldruck kostet alle Teile darauf. Druckt zuerst ein kleines Teil zur Probe. Maße der Drucker ohne Gewähr.', 'Basic settings: 0.2 mm layers, 3 walls, 25 % infill. A full plate saves time, but a failed print costs every part on it. Print a small part first as a test. Printer sizes without guarantee.')}</p>
   </div>
