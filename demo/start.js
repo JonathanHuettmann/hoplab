@@ -53,7 +53,7 @@
   // Links to files of the program
   addEventListener('click', async e => {
     const a = e.target.closest?.('a[href]')
-    if (a?.getAttribute('href') === '/thrust-stand.zip') a.href = 'thrust-stand.zip'
+    if (['/thrust-stand.zip', '/test-board.zip'].includes(a?.getAttribute('href'))) a.href = a.getAttribute('href').slice(1)
     if (!a || !a.getAttribute('href').startsWith('/api/')) return
     e.preventDefault()
     const r = await fetch(a.getAttribute('href')), b = await r.blob(), to = document.createElement('a')

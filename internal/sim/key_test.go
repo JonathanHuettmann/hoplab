@@ -100,9 +100,7 @@ func TestKey(t *testing.T) {
 	until("everybody knows whose key it is", func() bool {
 		return ours.State().Key == link.KeyOurs && none.State().Key == link.KeyOther && wrong.State().Key == link.KeyOther
 	})
-	if s := none.State(); !s.Connected || s.Time == 0 {
-		t.Error("the data is no longer readable without the key")
-	}
+	until("reading the data without the key", func() bool { s := none.State(); return s.Connected && s.Time > 0 })
 	// A command without the key must not arrive
 	none.ReadSettings()
 	time.Sleep(3 * time.Second)

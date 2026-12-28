@@ -375,6 +375,8 @@ a:not(.button):not(nav a) { color: inherit }
 .warning { border-left: 4px solid var(--accent); background: #fff0ea; padding: 9px 12px; margin-bottom: 10px; max-width: 84ch }
 .guide-steps { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line) }.guide-steps button { min-width: 110px; min-height: 40px }.guide-steps span { font-variant-numeric: tabular-nums }
 .guide-wait { position: relative; height: 240px; border: 1px solid var(--line) }
+.desk { display: grid; grid-template-columns: minmax(260px, 420px) minmax(260px, 1fr); gap: 24px 32px; align-items: start }.desk-plan svg { display: block; width: 100%; height: auto }.desk ul { margin: 12px 0; padding-left: 18px; list-style: square }.desk li { margin: 6px 0 }
+@media (max-width: 720px) { .desk { grid-template-columns: 1fr } }
 .circuit { overflow-x: auto }.circuit svg { display: block; width: 100%; min-width: 860px; height: auto }
 @media (max-width: 700px) {
   .guide-view canvas { touch-action: pan-y !important } /* on a phone the picture is as wide as the page: swiping up has to scroll */

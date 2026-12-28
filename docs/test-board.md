@@ -1,0 +1,34 @@
+# Test board
+
+A printed board with a grid of M3 holes. All electronics of the rocket lie flat on the desk, screwed down and easy to reach. Solder, measure and test here. When everything answers, it goes into the rocket.
+
+Print files: [test-board.zip](../web/public/test-board.zip), also in HopLab under **Make**, with a drawing of where everything goes.
+
+**Status:** checked on the computer only, nobody has printed it yet. A test puts every screw and nut into its place and checks that nothing overlaps.
+
+## Parts
+
+| Count | File | |
+|---|---|---|
+| 1 | `test-piece` | the place of the motor controller, 40 x 40 mm. Print it first, try a nut and the board |
+| 1 | `test-board` | 200 x 200 x 5 mm, 400 holes every 10 mm, a pocket for an ordinary M3 nut below each |
+| 6 | `test-board-holder` | for everything without holes: GPS, receiver, live data, sensors, XT60. Two cable ties or a sticky pad hold it |
+| 4 | `test-board-motor` | propeller motors, screwed on from below with M3 x 8 |
+| as needed | `test-board-link` | joins several boards, the grid goes on |
+
+**Print:** PETG, no supports. No filament with carbon, it can conduct. The board needs only 2 walls and 15 % infill.
+
+## Build
+
+1. Put the motor controller on the test piece. All four screws have to go through, and a nut has to stay in its pocket. Too loose or too tight? Change `NUT` in [testboard.ts](../web/src/make/testboard.ts).
+2. Print the board. Put nuts only where something goes. The screw pulls them in. Lock nuts are too high.
+3. Motor controller and flight controller have fixed places: their hole spacing is 25.5 and 30.5 mm, and four holes of the grid sit exactly there. Use nylon spacers.
+4. Everything else goes on the holders. Keep the GPS away from the motor controller, its currents disturb the compass.
+5. With M3 x 8 for the holders the underside stays flat.
+
+## Rules
+
+- **Never run a propeller on this board.** Use the [thrust stand](thrust-stand.md)
+- The 8-pin plugs of motor controller and flight controller have [plus and minus swapped](build-plan.md#wiring-plan). Measure before the first power
+- First power over USB, then the battery with a current limiter ("smoke stopper")
+- The battery lies beside the board, not on it

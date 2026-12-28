@@ -16,6 +16,7 @@ import { hatchGuide, hatchShopping } from './hatchGuide'
 import { Outputs } from './outputs'
 import { Plates } from './PrintPlates'
 import { Preview } from './Preview'
+import { layout } from './testboard'
 import { order, pack, prefer, useJob } from './workshop'
 
 const BOARD = ['sensor-board-qtpy.uf2', 'sensor-board-pico.uf2', 'THIRD-PARTY.txt']
@@ -112,7 +113,7 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
     </header>
     {bay && <p className="note"><b>{L('Von der Kilometer-Rakete gibt es bisher nur dieses Fach zum Bauen. ', 'Of the kilometre rocket only this bay can be built so far. ')}</b>{L('So kannst du das Aussetzen am Boden testen. Der Rest ist ein Entwurf mit geschätzten Massen: Zuerst muss die kleine Rakete echt fliegen und landen.', 'It lets you test the release on the ground. The rest is a design with estimated masses: the small rocket has to fly and land for real first.')}</p>}
     <p className="note"><b>{L('Entwurf 0.1: ', 'Draft 0.1: ')}</b>{L('Die Druckteile sind am Rechner auf Passung geprüft, aber noch nie gedruckt oder belastet worden. Druckt zuerst ein kleines Teil zur Probe. Preise vom Dezember 2026.', 'The printed parts have been checked for fit on the computer, but nobody has printed or loaded them yet. Print a small part first as a test. Prices from December 2026.')}</p>
-    {ok && <nav className="jump">{([['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['guide', L('Bauanleitung', 'Building guide')], ['outputs', L('Was schaltet was', 'What switches what')], ['wiring', L('Verkabelungsplan', 'Wiring plan')], ['ignition', L('Zündkreis', 'Igniter circuit')]] as const).filter(([id]) => id !== 'wiring' || !bay).map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}</nav>}
+    {ok && <nav className="jump">{([['print', L('3D-Druck', '3D printing')], ['shop', L('Einkaufsliste', 'Shopping list')], ['desk', L('Lochbrett', 'Test board')], ['guide', L('Bauanleitung', 'Building guide')], ['outputs', L('Was schaltet was', 'What switches what')], ['wiring', L('Verkabelungsplan', 'Wiring plan')], ['ignition', L('Zündkreis', 'Igniter circuit')]] as const).filter(([id]) => (id !== 'wiring' && id !== 'desk') || !bay).map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}</nav>}
     {errors.length > 0 && <Issues list={errors} />}
     {failed && <p className="problem">{L('Das hat nicht geklappt: ', 'That did not work: ')}{failed}</p>}
     {!ok && !failed && <Printing text={L('Bauplan wird vorbereitet ...', 'Preparing the build plan ...')} />}
@@ -147,6 +148,16 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
             {list.map(i => <tr key={i.id} className={have.has(i.id) ? 'done' : ''}><td><input type="checkbox" checked={have.has(i.id)} onChange={() => toggle(i.id)} aria-label={L('schon da: ', 'already have: ') + L(i.name)} /></td><td>{i.count}</td>
               <td>{i.url ? <a href={i.url} target="_blank" rel="noreferrer">{L(i.name)}</a> : L(i.name)}{i.note && <small>{L(i.note)}</small>}</td><td>{i.price ? money(i.price.amount * i.count, i.price.currency) : ''}</td></tr>)}</tbody> })}
         </table></section>
+
+      {!bay && <section id="desk"><div className="section-head"><h2>{L('Lochbrett', 'Test board')}</h2><a className="button" href="/test-board.zip" download>{L('Druckdateien laden (ZIP)', 'Download print files (ZIP)')}</a></div>
+        <div className="desk"><div className="desk-plan" dangerouslySetInnerHTML={{ __html: layout(L) }} />
+          <div><p>{L('Erst auf dem Tisch, dann in der Rakete: Hier liegt die ganze Elektronik offen, fest verschraubt und gut erreichbar.', 'First on the desk, then in the rocket: all electronics lie open here, screwed down and easy to reach.')}</p>
+            <ul><li>{L('200 x 200 mm, Löcher für M3 alle 10 mm, unten Taschen für Muttern.', '200 x 200 mm, holes for M3 every 10 mm, pockets for nuts below.')}</li>
+              <li>{L('Zuerst das kleine Prüfstück drucken: Mutter und Motorregler probieren.', 'Print the small test piece first: try a nut and the motor controller.')}</li>
+              <li>{L('PETG, ohne Stützen. Kein Filament mit Carbon, es leitet Strom.', 'PETG, no supports. No filament with carbon, it conducts.')}</li>
+              <li>{L('Der Akku liegt daneben, nicht darauf.', 'The battery lies beside it, not on it.')}</li></ul>
+            <p className="warning"><b>{L('Nie mit Propellern. ', 'Never with propellers. ')}</b>{L('Dafür gibt es den Prüfstand unter Messen.', 'That is what the thrust stand in Measure is for.')}</p>
+            <p><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/test-board.md" target="_blank" rel="noreferrer">{L('Anleitung (Englisch)', 'Guide')}</a></p></div></div></section>}
 
       {made && job?.design && <section id="guide"><div className="section-head"><h2>{L('Bauanleitung', 'Building guide')}</h2>
         <button disabled={!ready || busy} onClick={() => printBooklet(booklet(project.name, made.guide, pictures(made.guide, job.design!, job.made), circuit, made.payload, L, lang))}>{L('Als PDF oder auf Papier', 'As PDF or on paper')}</button></div>

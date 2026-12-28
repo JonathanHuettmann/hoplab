@@ -5,6 +5,7 @@
 - **3D printing:** one STL file per part, already turned the right way for the print bed, with number, size and weight
 - **Shopping list:** everything that is not printed, with shop and price where we know them. Tick what you already have and the sum follows. Also as a CSV table
 - **Drill template** for the body tube, 1:1, and the same positions as numbers
+- **[Test board](test-board.md):** a printed grid that holds all electronics on the desk before they go into the rocket
 - **Building guide:** about 50 steps, each with a 3D picture you can turn or a close-up of the board you are soldering, the parts it needs and where they go
 - **Wiring plan:** every wire from pad to pad, as a drawing, with a settings file for ArduPilot
 
