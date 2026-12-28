@@ -35,7 +35,7 @@ Drawn for the boards of the shopping list. The names of the pads were read from 
 - **Plus and minus are swapped** between the 8-pin plugs of the OddityRC H743 (`+ - 1 2 3 4 C R`) and the GEPRC Taker E55 (`- + 1 2 3 4 C T`). A straight cable destroys the flight controller
 - **The payload plug** comes apart when the parachute opens. GPS, sensors and cameras run through it
 - **The igniter output stays open.** HopLab does not launch real rockets with a solid motor yet. The [igniter circuit](ignition.md) is a separate drawing, for review
-- **`flight-controller.parm`** sets ports and outputs for the firmware MatekH743. Untested on a real board: read every line, and calibrate voltage, current, compass and accelerometers yourself
+- **`flight-controller.parm`** sets ports and outputs for the firmware MatekH743. One real board (OddityRC H743, ArduPilot 4.7.3) has taken all of them, with no devices connected yet. Some settings only appear after a restart, so load the file, restart and load it again. Read every line, and calibrate voltage, current, compass and accelerometers yourself
 
 Sources: [flight controller](https://www.fpv24.com/de/oddityrc/oddityrc-h743-fc-flight-controller), [its pins in ArduPilot](https://ardupilot.org/copter/docs/common-matekh743-wing.html), [motor controller](https://www.fpv24.com/en/geprc/geprc-taker-e55-96k-bl32-4-in-1-55a-36s-esc), [range sensor in ArduPilot](https://ardupilot.org/copter/docs/common-mtf-01.html), [live data](https://dronebridge.gitbook.io/docs/dronebridge-for-esp32/hardware-and-wiring).
 
@@ -101,3 +101,9 @@ The printed parts, the drill template, the building guide and the wiring plan ar
 ## Change the parts
 
 The parts are described in [`web/src/make/cad.ts`](../web/src/make/cad.ts), with dimensions in millimetres above the ground, the steps in `assembly.ts` and the wiring in `wiring.ts` beside it. After a change run `npm test` in `web`.
+
+## If the flight controller does not show up on USB
+
+- **It stays dark on a USB-C to USB-C cable:** use a cable with USB-A on the computer side. Ours only got power that way.
+- **Linux, port busy right after plugging in:** ModemManager looks at every new serial port first. Wait half a minute.
+- **Memory card:** at most 32 GB, FAT32. Put it in and take it out only without power.

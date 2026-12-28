@@ -113,7 +113,8 @@ export function plan(p: Payload, twoPairs: boolean, L: (t: Text) => string, de: 
 export function parameters(p: Payload, twoPairs: boolean): string {
   const functions: [number, number][] = [[10, 95], ...p.outputs.map((_, i): [number, number] => [payloadPad(i, p.flaps).channel, 96 + i])], used = new Set(functions.map(f => f[0]))
   return `# HopLab: settings for the wiring plan. ArduPilot Copter, firmware MatekH743, on the H743 board of the shopping list.
-# Never tried on a real board. Read every line, check each device on its own, propellers off.
+# Loaded on one real board so far (OddityRC H743, ArduPilot 4.7.3), without the devices. Read every line, check each device
+# on its own, propellers off. Some lines only exist after a restart: load the file, restart, load it again.
 # Pads: ${p.flaps ? ['output 10 = S10', ...p.outputs.map((_, i) => `output ${11 + i} = ${payloadPad(i, true).pad}`), ...FLAP_PADS.map((x, i) => `output ${5 + i} = ${x.pad}`)].join(', ') : Object.entries(PADS).filter(([, v]) => used.has(v.channel)).map(([n, v]) => `output ${n} = ${v.pad}`).join(', ')}
 FRAME_CLASS,1
 FRAME_TYPE,0
