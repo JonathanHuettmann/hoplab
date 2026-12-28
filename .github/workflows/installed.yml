@@ -11,6 +11,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - run: curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sh
+      - name: Also when GitHub refuses to say the newest version
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.sh | sed 's/api\.github\.com/api.invalid/' > blocked.sh
+          grep -q api.invalid blocked.sh && sh blocked.sh
       - run: ~/.local/bin/hoplab -version && ~/.local/bin/hoplab sim -n 5
       - name: The page opens
         run: |
@@ -23,6 +27,10 @@ jobs:
       - shell: powershell
         run: |
           irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1 | iex
+          # Also when GitHub refuses to say the newest version
+          $blocked = (irm https://raw.githubusercontent.com/JonathanHuettmann/hoplab/main/install.ps1).Replace('api.github.com', 'api.invalid')
+          if ($blocked -notmatch 'api.invalid') { exit 1 }
+          $blocked | iex
           hoplab -version
           if ($LASTEXITCODE) { exit 1 }
           hoplab sim -n 5

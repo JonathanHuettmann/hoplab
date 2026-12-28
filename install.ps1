@@ -12,7 +12,17 @@
   if (-not $version) {
     # GitHub leaves previews out of "latest": then take the newest preview
     $api = 'https://api.github.com/repos/JonathanHuettmann/hoplab/releases'
-    try { $tag = (Invoke-RestMethod "$api/latest").tag_name } catch { $tag = @(Invoke-RestMethod "$api`?per_page=1" | ForEach-Object { $_ })[0].tag_name }
+    try { $tag = (Invoke-RestMethod "$api/latest").tag_name } catch {
+      try { $tag = @(Invoke-RestMethod "$api`?per_page=1" | ForEach-Object { $_ })[0].tag_name } catch {
+        # GitHub answers only 60 of these questions per hour and internet connection, a whole campus may share one. The feed has no
+        # such limit, but also lists versions that are still being built: take the newest one that can be downloaded
+        $feed = (Invoke-WebRequest -UseBasicParsing "$repo/releases.atom").Content
+        if ($feed -is [byte[]]) { $feed = [Text.Encoding]::UTF8.GetString($feed) }
+        foreach ($m in [regex]::Matches($feed, '/releases/tag/(v[0-9][^"]*)"')) {
+          try { Invoke-WebRequest -UseBasicParsing "$repo/releases/download/$($m.Groups[1].Value)/checksums.txt" | Out-Null; $tag = $m.Groups[1].Value; break } catch {}
+        }
+      }
+    }
     if (-not $tag) { throw "HopLab: no release found at $repo" }
     $version = $tag.TrimStart('v')
   }

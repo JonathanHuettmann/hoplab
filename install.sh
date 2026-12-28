@@ -23,6 +23,11 @@ install() {
     case $version in [0-9]*.[0-9]*) ;; *)
       version=$(curl -fsSL "https://api.github.com/repos/${repo#https://github.com/}/releases?per_page=1" | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p') || version= ;;
     esac
+    # GitHub answers only 60 of these questions per hour and internet connection, a whole campus may share one. The feed has no
+    # such limit, but also lists versions that are still being built: take the newest one that can be downloaded
+    [ -n "$version" ] || for v in $(curl -fsSL "$repo/releases.atom" | sed -n 's|.*/releases/tag/v\([0-9][^"]*\)".*|\1|p'); do
+      if curl -fsSL -o /dev/null "$repo/releases/download/v$v/checksums.txt" 2>/dev/null; then version=$v; break; fi
+    done
   fi
   case $version in [0-9]*.[0-9]*) ;; *) fail "no release found at $repo" ;; esac
   from=${HOPLAB_DOWNLOAD:-$repo/releases/download/v$version}
