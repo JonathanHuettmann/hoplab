@@ -4,7 +4,7 @@ A printed board with a grid of M3 holes. All electronics of the rocket lie flat 
 
 Print files: HopLab lays all parts out for your printer, one 3MF file per plate, under **Make > 3D printing**. The test piece has a plate of its own. Single parts as STL: [test-board.zip](../web/public/test-board.zip), with a drawing of where everything goes.
 
-**Status:** checked on the computer only, nobody has printed it yet. A test puts every screw and nut into its place and checks that nothing overlaps.
+**Status:** the test piece was printed on a Bambu Lab P3C on 29 December 2026, and M3 fits as designed. Nobody has printed the board and the holders yet. A test puts every screw and nut into its place and checks that nothing overlaps.
 
 ## Parts
 
