@@ -29,6 +29,7 @@ export type Printed = {
   apart?: boolean // sits on a sloping strut, not placed in the model
   walls?: number; infill?: number // instead of 3 walls and 25 %
   hot?: boolean // needs a plastic that takes heat
+  test?: boolean // printed first, on a plate of its own, to see whether everything fits
   supports?: boolean
   brim?: boolean // tall on a small foot: a rim of 3 mm around it holds it on the bed
 }
@@ -309,6 +310,8 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     const strip = s.antenna === '868' ? box(20, 60, -7, 7, 508, 600).rotate(0, 0, 45) : cyl(1, 0, 1)
     add('coupler-top', 'Upper tube coupler', 'Oberer Rohrverbinder', ring(ro + g + 1.8, ro + g, ...COUPLER_TOP).subtract(through).subtract(strip), { walls: 4, note: { en: 'Glued to tube 2 only. Tube 3 slides in from above and is held by the three screws of the servo deck, so the rocket can be opened again.', de: 'Nur mit Rohr 2 verkleben. Rohr 3 gleitet von oben hinein und wird von den drei Schrauben der Servoplatte gehalten. So lässt sich die Rakete wieder öffnen.' } })
   }
+  // The test fit, see the first step of assembly.ts
+  for (const p of parts) if ((s.printTube ? ['fit-ring', 'coupler', 'shield-ring'] : ['controller-deck']).includes(p.id)) p.test = true
   return { parts, rods: rod.map(x => ({ ...x, length: Math.round(x.length) })), drill, armRadius: rm, door: { from: lid.min[2], to: lid.max[2], width: 2 * d + 5.4 }, body }
 }
 

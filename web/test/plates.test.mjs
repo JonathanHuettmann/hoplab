@@ -40,13 +40,17 @@ for (const [name, rocket, set] of [['standard', base, {}], ['large fins, printed
     for (let i = 0; i < positions.length / 3; i++) for (let k = 0; k < 3; k++) positions[3 * i + k] = m.vertProperties[i * m.numProp + k]
     shapes.push({ positions, index: new Uint32Array(m.triVerts) })
     printable(o, p)
-    return { id: p.id, name: p.name.en, count: p.count, size: max.map((v, i) => v - min[i]), outline: o.project().simplify(0.1).toPolygons(), hot: p.hot, walls: p.walls, infill: p.infill, supports: p.supports, grams: o.volume() * 1.27e-3 }
+    return { id: p.id, name: p.name.en, count: p.count, size: max.map((v, i) => v - min[i]), outline: o.project().simplify(0.1).toPolygons(), hot: p.hot, walls: p.walls, infill: p.infill, supports: p.supports, test: p.test, grams: o.volume() * 1.27e-3 }
   })
   const total = pieces.reduce((s, p) => s + p.count, 0)
   for (const printer of name === 'standard' ? PRINTERS : PRINTERS.filter(p => ['bambu-lab-p2s', 'prusa-mini-', 'prusa-core-one'].includes(p.id))) for (const gap of [4]) {
     const t0 = performance.now(), { plates, tooLarge } = arrange(pieces, printer, gap, false), ms = performance.now() - t0, [bx, by, bz] = printer.bed
     const laid = plates.reduce((s, p) => s + p.spots.length, 0), left = tooLarge.reduce((s, i) => s + pieces[i].count, 0)
     if (laid + left !== total) fail(printer.id, laid, '+', left, 'of', total, 'parts')
+    // The test fit lies alone on the first plate, one copy of each of its parts
+    const want = pieces.filter(p => p.test).map(p => p.id).sort().join(), got = plates.filter(p => p.test).map(p => p.spots.map(s => pieces[s.piece].id).sort().join()).join(' / ')
+    if (got !== want || plates.findIndex(p => !p.test) < plates.findLastIndex(p => p.test)) fail(printer.id, 'test fit is', got, 'instead of', want)
+    if (name !== 'hatch' && !want) fail('no test fit')
     let near = Infinity
     if (ms > 4000) fail(printer.id, 'takes', ms.toFixed(0), 'ms')
     // Exact shapes: no part closer than the gap to another one, none over the edge or on the blocked corner

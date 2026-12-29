@@ -103,11 +103,13 @@ The weights assume solid parts, so real ones come out a little lighter. Weigh th
 
 **Make** lays all parts out on the bed of your printer. Choose one of more than 50 printers or type in the size of your own, choose the slicer, and download one 3MF file per plate. The parts keep their places, small ones lie inside the rings of large ones. The standard rocket with cameras needs 3 to 4 plates on a bed of 256 x 256 mm.
 
+**The test fit comes first and has a plate of its own:** test ring, lower coupler and heat shield ring, or the controller deck if you buy the tube. Print it, see whether everything slides, change the play if not, and only then start the large plates.
+
 ![All parts of the standard rocket on four plates](images/print-plates.png)
 
 - **Heat:** the solid motor tube gets a plate of its own, because it must not be PETG. Printing everything in ASA, ABS or PC? Then one switch puts it with the others.
 - **Parts with a star** need more walls, supports or a brim. PrusaSlicer reads these settings from the file, elsewhere you set them by hand.
-- **One failed print costs the whole plate.** Start with a small part, and use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
+- **One failed print costs the whole plate.** Use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
 - Models that come with imported parts are not on the plates. Download them from the list of parts.
 
 Checked on 26 and 27 December 2026 by slicing plates with PrusaSlicer 2.7 (CORE One), OrcaSlicer 2.5 (Bambu Lab P2S) and Bambu Studio 2.9.2 (Bambu Lab P3C). We have not tried Cura. For the 65 parts of the standard rocket with cameras, Bambu Studio estimates 6.1 + 4.0 + 0.3 + 1.0 hours on the P3C, before the extra walls and supports of the parts with a star. The slicing found three parts that would have printed badly: the camera hoods, the heat shield ring and the leg brackets of the arm ring. They are corrected. **If you downloaded files before version 0.6, download them again.** With the body tube printed as well, Bambu Studio estimated 5.7 + 5.9 + 5.0 + 1.0 hours for 74 parts and 586 g on 28 December. Its only remarks were supports for the parts that have a star for it. Nobody has printed a plate yet.

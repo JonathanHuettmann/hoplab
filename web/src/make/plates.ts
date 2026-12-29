@@ -3,9 +3,10 @@
 import { strToU8 } from 'fflate'
 
 export type Outline = [number, number][][] // rings of the shadow a part throws on the bed, holes included
-export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number }
+export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number; test?: boolean }
 export type Spot = { piece: number; x: number; y: number; turn: number } // centre of the part, turned about it by degrees
-export type Plate = { hot: boolean; spots: Spot[]; grams: number; height: number; used: number }
+/** test: the few small parts to print first, to see whether everything fits */
+export type Plate = { test?: boolean; hot: boolean; spots: Spot[]; grams: number; height: number; used: number }
 export type Bed = { bed: [number, number, number]; blocked?: [number, number, number, number]; centre?: boolean }
 
 const CELL = 2 // mm, size of the squares everything is compared in
@@ -70,15 +71,21 @@ function mark(bed: Uint32Array, words: number, m: Mask, x: number, y: number) {
   }
 }
 
-/** Large parts first, each on the first plate with room. Small parts end up inside the rings of large ones. */
+/** The parts of the test fit get a plate of their own, one copy each, then all others. */
 export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): { plates: Plate[]; tooLarge: number[] } {
+  const first = lay(pieces.map(p => ({ ...p, count: p.test ? 1 : 0 })), printer, gap, true), rest = lay(pieces.map(p => p.test ? { ...p, count: p.count - 1 } : p), printer, gap, oneMaterial)
+  return { plates: [...first.plates.map(p => ({ ...p, test: true })), ...rest.plates], tooLarge: [...new Set([...first.tooLarge, ...rest.tooLarge])].sort((a, b) => a - b) }
+}
+
+/** Large parts first, each on the first plate with room. Small parts end up inside the rings of large ones. */
+function lay(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): { plates: Plate[]; tooLarge: number[] } {
   const [bx, by, bz] = printer.bed, half = gap / 2, inset = EDGE - half
   const W = Math.floor((bx - 2 * inset) / CELL), H = Math.floor((by - 2 * inset) / CELL), words = (W >> 5) + 4
   type Laid = Plate & { grid: Uint32Array; full: Set<number> }
   const masks = pieces.map(p => TURNS.map(t => ({ t, m: mask(p.outline, t, gap) })).filter(q => q.m.w <= W && q.m.h <= H))
   // A few orders are tried, the one with the fewest plates wins. If two need the same number, the last plate should be nearly empty.
   const box = (i: number) => masks[i][0]?.m, sorts = [(i: number) => (box(i)?.w ?? 0) * (box(i)?.h ?? 0), (i: number) => Math.max(box(i)?.w ?? 0, box(i)?.h ?? 0), (i: number) => box(i)?.area ?? 0, (i: number) => (box(i)?.w ?? 0) + (box(i)?.h ?? 0)]
-  const lay = (first: (i: number) => number) => {
+  const attempt = (first: (i: number) => number) => {
     const tooLarge: number[] = [], plates: Laid[] = []
     const fresh = (hot: boolean) => {
       const grid = new Uint32Array(words * H)
@@ -89,7 +96,7 @@ export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial:
       const p = { hot, spots: [], grams: 0, height: 0, used: 0, grid, full: new Set<number>() }
       plates.push(p); return p
     }
-    const order = pieces.map((_, i) => i).sort((a, b) => first(b) - first(a) || pieces[b].size[2] - pieces[a].size[2])
+    const order = pieces.map((_, i) => i).filter(i => pieces[i].count > 0).sort((a, b) => first(b) - first(a) || pieces[b].size[2] - pieces[a].size[2])
     for (const i of order) {
       const p = pieces[i], hot = !oneMaterial && !!p.hot
       if (!masks[i].length || p.size[2] > bz) { tooLarge.push(i); continue }
@@ -113,8 +120,8 @@ export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial:
     }
     return { tooLarge, plates }
   }
-  const least = (l: ReturnType<typeof lay>) => l.plates.length * 1000 + Math.min(999, ...l.plates.filter(p => !p.hot).map(p => p.spots.length))
-  const { plates, tooLarge } = sorts.map(lay).reduce((a, b) => least(b) < least(a) ? b : a)
+  const least = (l: ReturnType<typeof attempt>) => l.plates.length * 1000 + Math.min(999, ...l.plates.filter(p => !p.hot).map(p => p.spots.length))
+  const { plates, tooLarge } = sorts.map(attempt).reduce((a, b) => least(b) < least(a) ? b : a)
   return { plates: plates.map(({ grid: _, full: __, ...p }) => p), tooLarge }
 }
 
