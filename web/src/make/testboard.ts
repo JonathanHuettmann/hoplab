@@ -21,7 +21,7 @@ export const SPOTS: Spot[] = [
   small(T('GPS', 'GPS'), 35, 25), small(T('Receiver', 'Empfänger'), 35, 65), small(T('Live data', 'Livedaten'), 35, 105), small(T('Sensors', 'Sensoren'), 165, 25), small(T('free', 'frei'), 165, 65), small(T('XT60', 'XT60'), 165, 105),
 ]
 
-export function testboard(wasm: ManifoldToplevel): { id: string; name: Name; count: number; solid: Manifold; turn: [number, number, number] }[] {
+export function testboard(wasm: ManifoldToplevel): { id: string; name: Name; count: number; solid: Manifold; turn: [number, number, number]; test?: boolean }[] {
   const { Manifold: M, CrossSection: C } = wasm, S = GRID.side
   const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => M.cube([x1 - x0, y1 - y0, z1 - z0]).translate(x0, y0, z0)
   const cyl = (r: number, z0: number, z1: number, x = 0, y = 0, n = 32) => M.cylinder(z1 - z0, r, r, n).translate(x, y, z0)
@@ -43,7 +43,7 @@ export function testboard(wasm: ManifoldToplevel): { id: string; name: Name; cou
   const motor = plate(40, 40, 7.4).subtract(M.union([slots(1.65, -1, 9), slots(3.3, -1, 3.4), cyl(4, -1, 9), ...pairs(15, 15).flatMap(([x, y]) => [cyl(GRID.hole, -1, 9, x, y), cyl(3.4, 3, 9, x, y)])]))
   const link = plate(39, 79, 4).subtract(M.union([-15, -5, 5, 15].flatMap(x => [-35, -25, -15, -5, 5, 15, 25, 35].map(y => cyl(GRID.hole, -1, 9, x, y)))))
   return [
-    { id: 'test-piece', count: 1, name: { en: 'Test piece, print it first', de: 'Prüfstück, zuerst drucken' }, solid: board.intersect(box(80, 120, 80, 120, -1, 9)), turn: [180, 0, 0] },
+    { id: 'test-piece', test: true, count: 1, name: { en: 'Test piece, print it first', de: 'Prüfstück, zuerst drucken' }, solid: board.intersect(box(80, 120, 80, 120, -1, 9)), turn: [180, 0, 0] },
     { id: 'test-board', count: 1, name: { en: 'Board', de: 'Brett' }, solid: board, turn: [180, 0, 0] },
     { id: 'test-board-holder', count: 6, name: { en: 'Holder for small boards', de: 'Halter für kleine Platinen' }, solid: holder, turn: [0, 0, 0] },
     { id: 'test-board-motor', count: 4, name: { en: 'Motor holder', de: 'Motorhalter' }, solid: motor, turn: [180, 0, 0] },

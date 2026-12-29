@@ -18,7 +18,7 @@ import { Plates } from './PrintPlates'
 import { Solder } from './Solder'
 import { Preview } from './Preview'
 import { layout } from './testboard'
-import { order, pack, prefer, useJob } from './workshop'
+import { order, pack, prefer, useBoard, useJob } from './workshop'
 
 const BOARD = ['sensor-board-qtpy.uf2', 'sensor-board-pico.uf2', 'THIRD-PARTY.txt']
 
@@ -43,7 +43,7 @@ export function Make({ id, project, change, info, plan }: { id: string; project:
   const { L, N, lang } = useLang()
   const settings = { ...defaults, ...project.make }, set = (p: Partial<typeof settings>) => change({ make: { ...settings, ...p } })
   const [error, setError] = useState(''), [chosen, setChosenId] = useState('nose'), setChosen = (id: string) => { setChosenId(id); prefer(id) }, [have, setHave] = useState(loadHave), [busy, setBusy] = useState('')
-  const job = useJob(), [tab, setTab] = useState(tabOf)
+  const job = useJob(), [tab, setTab] = useState(tabOf), board = useBoard(tab === 'print')
   useEffect(() => { const f = () => setTab(tabOf()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
 
   const kit = kitOf(info.parts, project.rocket)
@@ -153,15 +153,16 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
         {ready ? <Plates parts={printed} file={file} chosen={current?.id} choose={setChosen} /> : null}
       </section>
 
-      {!bay && <section id="desk"><div className="section-head"><h2>{L('Lochbrett', 'Test board')}</h2><a className="button" href="/test-board.zip" download>{L('Druckdateien laden (ZIP)', 'Download print files (ZIP)')}</a></div>
+      {!bay && <section id="desk"><div className="section-head"><h2>{L('Lochbrett', 'Test board')}</h2><a className="button" href="/test-board.zip" download>{L('Einzelne Teile laden (STL)', 'Download single parts (STL)')}</a></div>
         <div className="desk"><div className="desk-plan" dangerouslySetInnerHTML={{ __html: layout(L) }} />
           <div><p>{L('Erst auf dem Tisch, dann in der Rakete: Hier liegt die ganze Elektronik offen, fest verschraubt und gut erreichbar.', 'First on the desk, then in the rocket: all electronics lie open here, screwed down and easy to reach.')}</p>
             <ul><li>{L('200 x 200 mm, Löcher für M3 alle 10 mm, unten Taschen für Muttern.', '200 x 200 mm, holes for M3 every 10 mm, pockets for nuts below.')}</li>
               <li>{L('Zuerst das kleine Prüfstück drucken: Mutter und Motorregler probieren.', 'Print the small test piece first: try a nut and the motor controller.')}</li>
-              <li>{L('PETG, ohne Stützen. Kein Filament mit Carbon, es leitet Strom.', 'PETG, no supports. No filament with carbon, it conducts.')}</li>
+              <li>{L('PETG, 0,2 mm Schichten, ohne Stützen. Für das Brett reichen 2 Wände und 15 % Füllung. Kein Filament mit Carbon, es leitet Strom.', 'PETG, 0.2 mm layers, no supports. 2 walls and 15 % infill are enough for the board. No filament with carbon, it conducts.')}</li>
               <li>{L('Der Akku liegt daneben, nicht darauf.', 'The battery lies beside it, not on it.')}</li></ul>
             <p className="warning"><b>{L('Nie mit Propellern. ', 'Never with propellers. ')}</b>{L('Dafür gibt es den Prüfstand unter Messen.', 'That is what the thrust stand in Measure is for.')}</p>
-            <p><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/test-board.md" target="_blank" rel="noreferrer">{L('Anleitung (Englisch)', 'Guide')}</a></p></div></div></section>}
+            <p><a href="https://github.com/JonathanHuettmann/hoplab/blob/main/docs/test-board.md" target="_blank" rel="noreferrer">{L('Anleitung (Englisch)', 'Guide')}</a></p></div></div>
+        {board && <Plates small parts={board.filter(p => p.count > 0)} file="Test board" />}</section>}
       </>}
 
       {tab === 'shop' && <section id="shop"><p className="quiet">{L('Hake ab, was du schon hast. Preise vom Dezember 2026.', 'Tick off what you already have. Prices from December 2026.')}</p>

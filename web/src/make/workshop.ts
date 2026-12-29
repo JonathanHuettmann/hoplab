@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Has the printed parts computed by a few workers, one part each at a time. Starts before anybody opens Make,
 // hands out every part as soon as it is ready and remembers the last few rockets.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import wasmUrl from 'manifold-3d/manifold.wasm?url'
 import type { Info, Project } from '../api'
 import { kitOf, partOf } from '../project'
@@ -16,8 +16,8 @@ export type Made = { grams: number; size: number[]; shape: Shape; outline: Outli
 /** body: the drilled tube, for pictures */
 export type Design = { parts: Part[]; rods: Rod[]; drill: Hole[]; armRadius: number; door: Door; body: Shape }
 export type Job = { key: string; design?: Design; made: (Made | undefined)[]; done: number; failed?: string }
-export type Ask = { do: 'design'; engine: WebAssembly.Module; rocket: Rocket; settings: Settings } | { do: 'build'; part: number } | { do: 'pack'; files: Record<string, Uint8Array> }
-export type Answer = { is: 'designed'; design: Design } | { is: 'built'; part: number; made: Made } | { is: 'packed'; zip: Uint8Array<ArrayBuffer> } | { is: 'failed'; why: string }
+export type Ask = { do: 'design'; engine: WebAssembly.Module; rocket: Rocket; settings: Settings } | { do: 'build'; part: number } | { do: 'board'; engine: WebAssembly.Module } | { do: 'pack'; files: Record<string, Uint8Array> }
+export type Answer = { is: 'designed'; design: Design } | { is: 'built'; part: number; made: Made } | { is: 'board'; parts: (Part & { made: Made })[] } | { is: 'packed'; zip: Uint8Array<ArrayBuffer> } | { is: 'failed'; why: string }
 
 const KEEP = 4
 let job: Job | null = null, crew: Worker[] = [], first = 'nose', engine: Promise<WebAssembly.Module> | undefined
@@ -77,11 +77,28 @@ export const prefer = (id: string) => { first = id }
 
 export const useJob = () => useSyncExternalStore(f => { watching.add(f); return () => { watching.delete(f) } }, () => job)
 
-export function pack(files: Record<string, Uint8Array>): Promise<Uint8Array<ArrayBuffer>> {
+/** One question to a worker of its own */
+function ask<K extends Answer['is']>(question: Ask, is: K): Promise<Extract<Answer, { is: K }>> {
   const w = hire()
-  return new Promise<Uint8Array<ArrayBuffer>>((ok, no) => {
-    w.onmessage = ({ data }: MessageEvent<Answer>) => data.is === 'packed' ? ok(data.zip) : no(new Error(data.is === 'failed' ? data.why : data.is))
+  return new Promise<Extract<Answer, { is: K }>>((ok, no) => {
+    w.onmessage = ({ data }: MessageEvent<Answer>) => data.is === is ? ok(data as Extract<Answer, { is: K }>) : no(new Error(data.is === 'failed' ? data.why : data.is))
     w.onerror = e => no(new Error(e.message || 'worker'))
-    w.postMessage({ do: 'pack', files } satisfies Ask)
+    w.postMessage(question)
   }).finally(() => w.terminate())
+}
+
+export const pack = (files: Record<string, Uint8Array>) => ask({ do: 'pack', files }, 'packed').then(a => a.zip)
+
+let board: Promise<(Part & { made: Made })[]> | undefined
+/** The parts of the test board. They are the same for every rocket, so they are computed once. */
+export function useBoard(wanted: boolean) {
+  const [parts, set] = useState<(Part & { made: Made })[]>()
+  useEffect(() => {
+    if (!wanted || parts) return
+    let here = true
+    board ??= load().then(engine => ask({ do: 'board', engine }, 'board')).then(a => a.parts)
+    board.then(p => { if (here) set(p) }, () => { board = undefined }) // the ZIP is still there
+    return () => { here = false }
+  }, [wanted, parts])
+  return parts
 }

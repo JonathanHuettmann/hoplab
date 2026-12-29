@@ -316,7 +316,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
 }
 
 /** Turned for printing, on the bed, centred. */
-export function forPrint(p: Printed): Manifold {
+export function forPrint(p: Pick<Printed, 'solid' | 'turn' | 'spin'>): Manifold {
   const o = p.solid.rotate(0, 0, p.spin ?? 0).rotate(p.turn), { min, max } = o.boundingBox()
   return o.translate(-(min[0] + max[0]) / 2, -(min[1] + max[1]) / 2, -min[2])
 }

@@ -11,10 +11,10 @@ import { zipSync, unzipSync, strToU8 } from 'fflate'
 
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-board-'))
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
-execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/testboard.ts`, { stdio: 'inherit' })
+execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/testboard.ts src/make/plates.ts src/make/printers.ts`, { stdio: 'inherit' })
 for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, (_, f) => `from '${f.replace(/\.js$/, '')}.js'`)) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
-const { forPrint, stl } = await load('cad.js'), { testboard, layout, SPOTS, GRID, NUT } = await load('testboard.js')
+const { arrange, threeMF } = await load('plates.js'), { PRINTERS } = await load('printers.js'), { forPrint, stl } = await load('cad.js'), { testboard, layout, SPOTS, GRID, NUT } = await load('testboard.js')
 const wasm = await Module(); wasm.setup()
 const { Manifold: M } = wasm
 let bad = 0
@@ -46,6 +46,20 @@ for (const p of parts) {
 }
 for (const l of ['en', 'de']) { const svg = layout(t => t[l]); if (/undefined|NaN/.test(svg)) fail('drawing', l); files[l === 'en' ? 'layout.svg' : 'layout-de.svg'] = strToU8(svg) }
 files['read-me.txt'] = strToU8('HopLab test board. PETG, no supports, no filament with carbon: it conducts.\nPrint test-piece.stl first and try a nut and your motor controller on it.\nNever run a propeller on this board.\nGuide: https://github.com/JonathanHuettmann/hoplab/blob/main/docs/test-board.md\nLicence: CERN-OHL-S-2.0\n')
+// All parts find room on the plates, the test piece alone on the first one. A bed under 210 mm is too small for the board
+const pieces = parts.filter(p => p.count).map(p => { const o = forPrint(p), { min, max } = o.boundingBox(); return { id: p.id, name: p.name.en, count: p.count, test: p.test, size: max.map((v, i) => v - min[i]), outline: o.project().simplify(0.1).toPolygons(), grams: 1 } })
+for (const printer of PRINTERS) {
+  const { plates, tooLarge } = arrange(pieces, printer, 4, false), ids = plates.map(p => p.spots.map(s => pieces[s.piece].id))
+  if (ids[0].join() !== 'test-piece') fail(printer.id, 'first plate', ids[0])
+  if (tooLarge.some(i => pieces[i].id !== 'test-board' || Math.min(printer.bed[0], printer.bed[1]) >= 215)) fail(printer.id, 'too large', tooLarge.map(i => pieces[i].id))
+  if (ids.flat().length + tooLarge.length !== 12) fail(printer.id, ids.flat().length, 'of 12 parts')
+  if (printer.id === 'bambu-lab-p3c') {
+    console.log(`  ${printer.name}: plates with ${ids.map(p => p.length).join(' + ')} parts`)
+    const shapes = parts.filter(p => p.count).map(p => { const m = forPrint(p).getMesh(), n = m.numProp; return { positions: Float32Array.from({ length: m.vertProperties.length / n * 3 }, (_, i) => m.vertProperties[Math.floor(i / 3) * n + i % 3]), index: new Uint32Array(m.triVerts) } })
+    const out = process.argv[process.argv.indexOf('--plates') + 1]
+    if (process.argv.includes('--plates')) plates.forEach((p, i) => writeFileSync(join(out, `p${i}board.3mf`), zipSync(threeMF('Test board', p, pieces, shapes, printer))))
+  }
+}
 const target = 'public/test-board.zip'
 if (process.argv.includes('--write')) writeFileSync(target, zipSync(files, { level: 9, mtime: new Date('2027-01-01T12:00:00') }))
 if (!existsSync(target)) fail(target, 'is missing')

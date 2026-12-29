@@ -2,7 +2,7 @@
 
 A printed board with a grid of M3 holes. All electronics of the rocket lie flat on the desk, screwed down and easy to reach. Solder, measure and test here. When everything answers, it goes into the rocket.
 
-Print files: [test-board.zip](../web/public/test-board.zip), also in HopLab under **Make**, with a drawing of where everything goes.
+Print files: HopLab lays all parts out for your printer, one 3MF file per plate, under **Make > 3D printing**. The test piece has a plate of its own. Single parts as STL: [test-board.zip](../web/public/test-board.zip), with a drawing of where everything goes.
 
 **Status:** checked on the computer only, nobody has printed it yet. A test puts every screw and nut into its place and checks that nothing overlaps.
 
