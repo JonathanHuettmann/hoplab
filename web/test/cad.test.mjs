@@ -80,6 +80,10 @@ for (const [name, change] of Object.entries(cases)) {
     const v = placed[i][1].intersect(placed[j][1]).volume()
     if (v > 0.5) fail(placed[i][0], 'and', placed[j][0], 'overlap by', v.toFixed(1), 'mm³')
   }
+  // The rib in a printed tube lets every deck in at one angle only, also where the holes would fit after a third of a turn
+  if (s.printTube) for (const id of ['shield-ring', 'battery-tray', 'arm-hub', 'controller-deck', 'servo-deck', 'motor-ring-low', 'motor-ring-high']) for (const turn of [5, 120, 240]) {
+    if (parts.find(p => p.id === id).solid.rotate(0, 0, turn).intersect(body()).volume() < 0.5) fail(id, 'also goes in turned by', turn, 'degrees')
+  }
   // Numbers in the printed tube: complete, nowhere near a hole, hidden behind the coupler, and at least half of the wall stays
   if (s.printTube) {
     const pieces = [1, 2, 3].map(i => parts.find(p => p.id === 'tube-' + i).solid), cut = body().subtract(wasm.Manifold.union(pieces)).decompose().filter(x => x.volume() > 0.01)

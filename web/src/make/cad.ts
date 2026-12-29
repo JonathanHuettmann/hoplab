@@ -40,6 +40,9 @@ export const ESC = 25.5 // hole spacing of the motor controller GEPRC Taker E55,
 export const PLUG = 135 // direction of the slot for the battery plug in the arm hub
 export const USB = 496.2 // height of the USB socket of the flight controller. It looks at the front and sits 4.3 mm beside the middle: 97 degrees
 export const JOINTS = [246, 495] // where the pieces of a printed body tube meet. The couplers are outside: inside they would block every deck
+/** A printed tube has a rib inside, every deck a groove for it: so a deck goes in at one angle only, with its screw holes behind those of the tube.
+ * Direction, width, height above the wall, upper end. Above it the parachute piston slides. */
+export const KEY = { angle: 45, width: 2.4, high: 0.8, to: 538 }
 /** The upper piece of a printed tube is not glued: it slides into the upper coupler, and the screws of the servo deck hold it */
 export const COUPLER_TOP: [number, number] = [480, 536]
 /** Posts between flight controller deck and servo deck: directions, height of their lower end, length. Clear of board, servo and cable openings */
@@ -86,6 +89,15 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   /** Hole or pin along x, from x0 to x1 */
   const along = (rad: number, x0: number, x1: number, y: number, z: number) => M.cylinder(x1 - x0, rad, rad, 32).rotate(0, 90, 0).translate(x0, y, z)
   const radial = (rad: number, z: number, angles = HOLES) => M.union(angles.map(a => along(rad, 20, 60, 0, z).rotate(0, 0, a)))
+  /** Holes that an M3 screw cuts its thread into, from a surface with this radius. A small funnel leads the screw in */
+  const bite = (z: number, angles = HOLES, out = rin) => radial(1.3, z, angles).add(M.union(angles.map(a => M.cylinder(0.6, 1.3, 1.9, 32).rotate(0, 90, 0).translate(out - 0.6, 0, z).add(along(1.9, out - 0.01, out + 4, 0, z)).rotate(0, 0, a))))
+  /** Groove for the rib of a printed tube, with some more wall behind it */
+  const groove = (o: Manifold) => {
+    if (!s.printTube) return o
+    const { min, max } = o.boundingBox(), w = KEY.width / 2 + 0.4, d = rin - KEY.high - 0.3
+    return o.subtract(box(d, rin + 3, -w, w, min[2] - 1, max[2] + 1).rotate(0, 0, KEY.angle))
+  }
+  const backing = (a: number, c: number) => (s.printTube ? box(rin - 2.4, rin, -3, 3, a, c).rotate(0, 0, KEY.angle) : box(rin - 1, rin, -1, 1, a, c)).intersect(cyl(rin, a, c))
   const four = (o: Manifold, start = 0) => M.union([0, 90, 180, 270].map(a => o.rotate(0, 0, a + start)))
   const quarter: [number, number, number][] = [[90, 0, 0], [180, 0, 0], [270, 0, 0]]
   const cables = () => cyl(5, 0, 1000, 0, 24, 5, 32).add(cyl(5, 0, 1000, 0, -24, 5, 32))
@@ -98,7 +110,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const domes = (z0: number, z1: number, angles = HOLES, out = rin) => M.union(angles.map(a => box(out - 6, out + 2, -4, 4, z0, z1).rotate(0, 0, a))).intersect(cyl(out, z0, z1))
   const deck = (z: number, cut: Manifold, what: Name, thick = 2, angles = HOLES) => {
     drill.push({ z: z + 5, angles, size: 3.2, what })
-    return M.union([cyl(rin, z, z + thick).subtract(cut), ring(rin, rin - 1.2, z, z + 8), domes(z, z + 9, angles)]).subtract(radial(1.3, z + 5, angles))
+    return groove(M.union([cyl(rin, z, z + thick).subtract(cut), ring(rin, rin - 1.2, z, z + 8), domes(z, z + 9, angles), backing(z, z + 8)]).subtract(bite(z + 5, angles)))
   }
   /** Slit for a cable tie beside an opening for cables, centre x and y. The tie goes through the opening and back through the slit */
   const tie = (x: number, y: number) => box(x - 0.9, x + 0.9, y - 1.8, y + 1.8, 0, 1000)
@@ -115,7 +127,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const inBay = ro - BAY - g, E = r.tallBay ? TALL : 0, F = E + (r.camera ? RING : 0) // everything above the bay moves up, the nose also by the camera ring
   add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)).translate(0, 0, F))
   const plate = inBay - 1.2 - g
-  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(box(-9.6, 9.6, 5, 13, 780.6, 790)).subtract(box(-6, 6, 13.6, 19.6, 700, 800)).subtract(tie(8, 16.6)).subtract(radial(1.3, 784)).translate(0, 0, F))
+  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(box(-9.6, 9.6, 5, 13, 780.6, 790)).subtract(box(-6, 6, 13.6, 19.6, 700, 800)).subtract(tie(8, 16.6)).subtract(bite(784, HOLES, plate)).translate(0, 0, F))
   if (r.camera) cameras(r.camera)
 
   /** Ring between bay and nose with two cameras of the same kind, back to back. One looks to the horizon, the other through a mirror down along the body. */
@@ -129,7 +141,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     // Tray: held by the three screws between bay and ring. A frame around each camera, slits for cable ties
     const frame = box(back - 1.2, face, -w - 1.2, w + 1.2, z, z + 7).subtract(box(back, face + 5, -w, w, z - 1, z + 40)).subtract(box(back - 5, back + 1, -5, 5, z + 1.2, z + 40)).intersect(cyl(inBay - 1.6, z, z + 40))
     const mid = (back + face) / 2, slits = M.union([-1, 1].map(s => box(mid - 2, mid + 2, s * (w + 2.6) - 0.8, s * (w + 2.6) + 0.8, 0, 1000)))
-    add('camera-tray', 'Camera tray', 'Kamerahalter', M.union([cyl(plate, z - 1, z + 0.2), domes(z - 10, z, HOLES, plate), both(frame)]).subtract(both(slits)).subtract(cyl(6, 0, 1000)).subtract(cyl(4, 0, 1000, 0, 24, 4, 32)).subtract(radial(1.3, z - 6)),
+    add('camera-tray', 'Camera tray', 'Kamerahalter', M.union([cyl(plate, z - 1, z + 0.2), domes(z - 10, z, HOLES, plate), both(frame)]).subtract(both(slits)).subtract(cyl(6, 0, 1000)).subtract(cyl(4, 0, 1000, 0, 24, 4, 32)).subtract(bite(z - 6, HOLES, plate)),
       { supports: true, note: { en: 'Needs supports below the disc. Both cameras stand in it back to back, a cable tie holds each.', de: 'Braucht Stützen unter der Scheibe. Darin stehen beide Kameras Rücken an Rücken, je ein Kabelbinder hält sie.' } })
     // Hoods: cheeks, a roof at 45 degrees and a flange that is glued on the ring
     const side = C.evenOdd([[[ro - 6, z + UP], [ro, z + UP], [ro + OUT, z + UP - OUT], [ro + OUT, z], [ro - 6, z]]]).extrude(HALF * 2).rotate(90, 0, 0).translate(0, HALF, 0)
@@ -152,7 +164,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   } else add('bay', 'Payload bay', 'Nutzlastfach', wall)
   const rods3 = (rad: number) => M.union([30, 150, 270].map(a => cyl(rad, 0, 1000, 26, 0, rad, 24).rotate(0, 0, a)))
   add('bay-floor', 'Bay floor', 'Fachboden', M.union([cyl(inBay, 697.4, 699).subtract(light(6, 18, 4.5)), ring(inBay, inBay - 1.2, 692, 699), ring(ro, rin - 1.2, 690, 692), ring(ro, inBay - 1.2, 691, 694), domes(690, 699, HOLES, inBay), ring(rin, rin - 1.2, 680, 690.01)]).subtract(cyl(8, 600, 800))
-    .subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)).subtract(tie(7.4, 24)).subtract(r.tallBay ? box(-7, 7, 26, 40, 694.6, 800) : cyl(1, 0, 1)).subtract(cyl(1.5, 600, 800, 12, 0, 1.5, 24)).subtract(cyl(1.5, 600, 800, -12, 0, 1.5, 24)).subtract(radial(1.3, 696.5)),
+    .subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)).subtract(tie(7.4, 24)).subtract(r.tallBay ? box(-7, 7, 26, 40, 694.6, 800) : cyl(1, 0, 1)).subtract(cyl(1.5, 600, 800, 12, 0, 1.5, 24)).subtract(cyl(1.5, 600, 800, -12, 0, 1.5, 24)).subtract(bite(696.5, HOLES, inBay)),
   { turn: FLIP, note: { en: 'The release cord is tied to the two small holes.', de: 'Die Auslöseschnur wird an den beiden kleinen Löchern befestigt.' } })
   if (r.modules.length) {
     let z = 699
@@ -169,8 +181,8 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
 
   // Electronics and battery
   add('controller-deck', 'Flight controller deck', 'Platte für den Flugregler', deck(471, M.union([square(30.5, 1.6), cyl(12, 0, 1000), cables(), tie(7.4, 24), tie(7.4, -24), posts3(1.6), light(2, 24, 6)]), { en: 'flight controller deck', de: 'Platte Flugregler' }))
-  const groove = (z: number) => ring(5, 2.9, z - 1.6, z + 1.6)
-  add('deck-post', 'Post between the decks', 'Säule zwischen den Platten', M.union([cyl(3.5, POSTS.z, POSTS.z + POSTS.length, 0, 0, 3.5, 32)]).subtract(M.union([12, 26, 40].map(z => groove(POSTS.z + z)))).subtract(cyl(1.25, POSTS.z - 1, POSTS.z + 11, 0, 0, 1.25, 24)).subtract(cyl(1.25, POSTS.z + POSTS.length - 11, POSTS.z + POSTS.length + 1, 0, 0, 1.25, 24)).translate(postAt, 0, 0).rotate(0, 0, POSTS.angles[0]),
+  const waist = (z: number) => ring(5, 2.9, z - 1.6, z + 1.6)
+  add('deck-post', 'Post between the decks', 'Säule zwischen den Platten', M.union([cyl(3.5, POSTS.z, POSTS.z + POSTS.length, 0, 0, 3.5, 32)]).subtract(M.union([12, 26, 40].map(z => waist(POSTS.z + z)))).subtract(cyl(1.25, POSTS.z - 1, POSTS.z + 11, 0, 0, 1.25, 24)).subtract(cyl(1.25, POSTS.z + POSTS.length - 11, POSTS.z + POSTS.length + 1, 0, 0, 1.25, 24)).translate(postAt, 0, 0).rotate(0, 0, POSTS.angles[0]),
     { count: 3, others: POSTS.angles.slice(1).map(a => [a - POSTS.angles[0], 0, 0] as [number, number, number]), walls: 4, brim: true, note: { en: 'Print them standing, all three at once, with a brim. The grooves hold cable ties.', de: 'Stehend drucken, alle drei auf einmal, mit Rand (Brim). Die Rillen halten Kabelbinder.' } })
   drill.push({ z: USB, angles: [97], size: 14, what: { en: 'USB plug, to reach the flight controller from outside', de: 'USB-Stecker, damit der Flugregler von außen erreichbar bleibt' } })
   const b = r.battery, bz = 415 - b.height / 2 - 2, w = b.width / 2 + 0.8, d = b.depth / 2 + 0.8
@@ -178,7 +190,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const door = box(20, 60, -d - 2.7, d + 2.7, bz + 2, Math.min(471, bz + b.height + 6)).rotate(0, 0, 195), lead = box(-8.7, 8.7, d + 1.7, d + 11.3, 0, 1000).add(cyl(6, 0, 1000, 0, -d - 7.7, 6, 32)) // for the XT60 plug and for thin cables, their 8-pin plug is 10 mm wide
   const grip = M.union([box(w, w + 1.4, -d * 0.6, d * 0.6, bz, bz + 28), box(-w * 0.6, w * 0.6, d, d + 1.4, bz, bz + 28), box(-w * 0.6, w * 0.6, -d - 1.4, -d, bz, bz + 28)]).intersect(cyl(rin, bz, bz + 60))
   const strap = M.union([box(-w - 5.6, -w - 2.2, -9, 9, 0, 1000), box(w + 2.2, w + 5.6, -9, 9, 0, 1000)]).intersect(cyl(rin - 1.5, 0, 1000))
-  add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000), lead, tie(10.7, d + 5.5), tie(8.3, -d - 7.7)]).rotate(0, 0, 15), { en: 'battery tray', de: 'Akkuhalter' }).add(grip.rotate(0, 0, 15).subtract(radial(1.3, bz + 5))).subtract(box(-w - 40, w, -d, d, bz + 2, bz + 200).rotate(0, 0, 15)))
+  add('battery-tray', 'Battery tray', 'Akkuhalter', deck(bz, M.union([strap, cyl(11, 0, 1000), lead, tie(10.7, d + 5.5), tie(8.3, -d - 7.7)]).rotate(0, 0, 15), { en: 'battery tray', de: 'Akkuhalter' }).add(groove(grip.rotate(0, 0, 15).subtract(bite(bz + 5)))).subtract(box(-w - 40, w, -d, d, bz + 2, bz + 200).rotate(0, 0, 15)))
   const lid = door.boundingBox(), over = box(20, 60, -d - 6.7, d + 6.7, lid.min[2] - 4, Math.min(478, lid.max[2] + 4)).rotate(0, 0, 195)
   add('battery-door', 'Battery door', 'Akkuklappe', ring(ro + g + 1, ro + g, 300, 500).intersect(over), { spin: -195, turn: [0, 0, 0], brim: true, note: { en: 'Covers the opening from outside. Hold it with tape on one side and a strip of hook and loop on the other.', de: 'Deckt die Öffnung von außen ab. Auf einer Seite mit Klebeband, auf der anderen mit Klettband befestigen.' } })
 
@@ -189,7 +201,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const sleeve = h + 2, posts = [25, 205, 295] // clear of arms, leg brackets and the slot for the battery plug
   // An XT60 plug is 16 x 8 mm. It passes between arm 3 and arm 2, behind the spacer of the motor controller
   const lip = Math.sqrt((rin - 1.2) ** 2 - 8.7 ** 2), plug = box(lip - 9.2, lip, -8.7, 8.7, 0, 1000).rotate(0, 0, PLUG)
-  add('arm-hub', 'Arm hub', 'Auslegernabe', M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(four(box(5, 14, -WIRE, WIRE, AZ - WIRE, AZ + WIRE))).subtract(square(ESC, 1.6)).subtract(plug).subtract(radial(1.3, AZ - 2, posts)),
+  add('arm-hub', 'Arm hub', 'Auslegernabe', groove(M.union([cyl(rin, AZ - sleeve, AZ - sleeve + 2).subtract(light(4, 27, 4.5, 45)), four(box(0, rin, -sleeve, sleeve, AZ - sleeve, AZ + sleeve)), domes(AZ - sleeve, AZ + 9, posts), ring(rin, rin - 1.2, AZ - sleeve, AZ + sleeve), backing(AZ - sleeve, AZ + sleeve)]).intersect(cyl(rin, 300, 360)).subtract(cyl(8, 0, 1000)).subtract(passage(h)).subtract(four(box(5, 14, -WIRE, WIRE, AZ - WIRE, AZ + WIRE))).subtract(square(ESC, 1.6)).subtract(plug).subtract(bite(AZ - 2, posts))),
     { walls: 5, infill: 50, note: { en: 'Print with 5 walls and 50 % infill. The motor controller hangs below it on four spacers.', de: 'Mit 5 Wandlinien und 50 % Füllung drucken. Der Motorregler hängt mit vier Abstandshaltern darunter.' } })
   drill.push({ z: AZ - 2, angles: posts, size: 3.2, what: { en: 'arm hub', de: 'Auslegernabe' } })
   const lug = (z0: number, z1: number, hole: number, side: number) => {
@@ -211,7 +223,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const reach = (a: number) => Math.max(...r.offsets.map(([x, y]) => { const c = x * Math.cos(a) + y * Math.sin(a), o = -x * Math.sin(a) + y * Math.cos(a); return Math.abs(o) < bore ? c + Math.sqrt(bore * bore - o * o) : 0 }))
   const ears = [0, 90, 180, 270].map(a => ({ a, at: reach((a * Math.PI) / 180) + 4.3 })).sort((p, q) => p.at - q.at).slice(0, 2)
   const ear = (rad: number) => M.union(ears.map(p => cyl(rad, 0, 1000, p.at, 0, rad, 32).rotate(0, 0, p.a)))
-  add('motor-tube', 'Solid motor tube', 'Motorrohr', M.union([prism(web, 150, top + 4), prism(web.offset(1.5, 'Round'), 150, 153), ear(4).intersect(cyl(rin, 150, 156))]).subtract(prism(group(bore), 100, top)).subtract(prism(group(bore - 2.2), 100, 1000)).subtract(ear(1.3).intersect(cyl(rin, 100, 153.01).add(cyl(rin, 153, 160)))).intersect(cyl(rin, 100, 1000)),
+  add('motor-tube', 'Solid motor tube', 'Motorrohr', groove(M.union([prism(web, 150, top + 4), prism(web.offset(1.5, 'Round'), 150, 153), ear(4).intersect(cyl(rin, 150, 156))]).subtract(prism(group(bore), 100, top)).subtract(prism(group(bore - 2.2), 100, 1000)).subtract(ear(1.3).intersect(cyl(rin, 100, 153.01).add(cyl(rin, 153, 160)))).intersect(cyl(rin, 100, 1000))),
     { hot: true, note: { en: 'Gets hot: print in ASA, ABS or PC and line it with a paper motor tube.', de: 'Wird heiß: in ASA, ABS oder PC drucken und mit einem Motorrohr aus Papier auskleiden.' } })
   // Screws between fins and leg brackets, where even four motors leave room
   const centring = (z: number) => { const room = prism(web.offset(0.15, 'Round'), 0, 1000).add(z < 160 ? ear(4.2) : cables()); return deck(z, room, { en: 'motor mount', de: 'Motorhalterung' }, 3, [16, 106, 286]).subtract(room) }
@@ -290,7 +302,12 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   // Body tube as three pieces with couplers, for teams that cannot get a tube
   drill.push({ ...(onTube(r) ? { z: SENSOR.hole, angles: [SENSOR.angle] } : { z: 275, angles: [45] }), size: 6, what: { en: 'cable of the range sensor', de: 'Kabel des Abstandssensors' } })
   const tubeHoles = () => M.union([...drill.map(o => radial(o.size / 2, o.z, o.angles)), passage(ARM / 2 + 0.3), door])
-  const body = () => ring(ro, ri, 150, 690).subtract(tubeHoles())
+  // The rib gets narrow at both ends of every piece, so that a deck finds it
+  const rib = () => M.union([[150, JOINTS[0]], [JOINTS[0], JOINTS[1]], [JOINTS[1], KEY.to]].map(([a, c]) => {
+    const w = KEY.width / 2, x = ri - KEY.high
+    return M.union([M.hull([box(x, ri, -0.5, 0.5, a, c), box(x, ri, -w, w, a + 5, c - 5)]), box(ri - 0.05, ri + 0.3, -0.5, 0.5, a, c)])
+  })).rotate(0, 0, KEY.angle)
+  const body = () => (s.printTube ? ring(ro, ri, 150, 690).add(rib()) : ring(ro, ri, 150, 690)).subtract(tubeHoles())
   if (s.printTube) {
     const whole = body(), at = [150, ...JOINTS, 690]
     // Each piece carries its number inside, at the ends where a coupler outside strengthens it. Bars of a seven-segment digit,

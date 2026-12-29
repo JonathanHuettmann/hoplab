@@ -70,7 +70,9 @@ We found no shop that lists a cardboard tube of exactly 70 x 1 x 540 mm. Measure
 
 **Soldering:** the first step on the desk shows how a wire goes on a pad: strip only as much as the pad is long, 2 mm on the flight controller, so that the insulation reaches up to the pad. Pads there are only 0.7 mm apart. Before the first power from the battery one step shows the way of the 8-pin cable from the motor controller to the flight controller.
 
-**Start with the test ring.** It is a slice of the tube, 26 mm high. Together with the lower coupler and the ring of the heat shield it shows after about half an hour of printing (32 minutes and 20 g according to Bambu Studio) whether decks slide, couplers fit and screws hold on your printer. If not, change the play before you print the rest.
+**Start with the test ring.** It is a slice of the tube, 26 mm high. Together with the lower coupler and the ring of the heat shield it shows after about half an hour of printing (32 minutes and 20 g according to Bambu Studio) whether decks slide, couplers fit and screws hold on your printer. If not, change the play before you print the rest. On 29 December 2026 it was printed for the first time, on a Bambu Lab P3C: with the usual play of 0.2 mm the parts slide, and the three screws hold.
+
+**A printed tube has a rib inside, and every deck a groove for it.** That idea came from this first print: it was hard to turn a deck until its holes met those of the tube. Now a deck fits at one angle only. A small funnel at every hole leads the screw in. A bought tube has no rib, there the decks have no groove either.
 
 **Of a printed tube only the lower joint is glued.** The upper piece slides 41 mm into its coupler, and the three screws of the servo deck hold it. So the electronics go in while the body is open, and three screws open it again later. These screws carry the pull of the parachute, as they do in a tube of one piece. Nobody has loaded this joint yet: pull on it with ten times the weight of the rocket before you trust it.
 
