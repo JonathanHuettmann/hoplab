@@ -25,18 +25,20 @@ On the command line: `hoplab sim -n 30 -motor e20 -tall-bay -payload 350`
 
 The satellite needs its own battery and stores its own data. To combine it with flight data, compare the times, or connect it like any [payload](part-format.md): one serial line in and out, 5 V.
 
-## Results, 25 December 2026, simulated
+## Results, 29 December 2026, simulated
 
 350 g in the tall bay, mean wind up to 6 m/s plus gusts.
 
 | Motors | Peak height, median | Landed |
 |---|---|---|
-| 1 x Klima D9-P | 28 m | 60 of 60 |
-| 1 x AeroTech E20W | 54 m | 60 of 60 |
-| 2 x D9-P together | 67 m | 59 of 60, 1 under the parachute |
-| 2 + 2 x D9-P in series | 159 m | **48 of 60, 12 under the parachute.** Not recommended, HopLab warns |
+| 1 x Klima D9-P | 25 m | 60 of 60 |
+| 1 x AeroTech E20W | 47 m | 60 of 60 |
+| 2 x D9-P together | 58 m | 59 of 60, 1 under the parachute |
+| 2 + 2 x D9-P in series | 138 m | 60 of 60 |
 
-Touchdown at about 0.5 m/s. With failures, E20W motor, 12 flights each: motor does not ignite, ignites late, range sensor stuck and one propeller lost all end safely (under the parachute at 6.2 m/s instead of 5.4). GPS lost: 11 of 12. **Battery with 25 % less thrust: only 7 of 12**, so charge it fully and use a fresh one.
+Touchdown at about 0.5 m/s. With failures, E20W motor, 12 flights each: motor does not ignite, ignites late, range sensor stuck, battery with 25 % less thrust and one propeller lost all end safely (under the parachute at 6.2 m/s instead of 5.4). **GPS lost: 9 of 12 land gently, 3 touch down hard** at up to 1 m/s.
+
+The heights are lower than in version 0.10: the simulation now includes the drag of legs, arms and motors. The rocket also falls slower and more upright, so two pairs in a row land as well, before that 12 of 60 ended under the parachute.
 
 ## Somebody who has done it by hand
 

@@ -65,7 +65,7 @@ Most telemetry problems are antenna problems. [BPS.space](https://www.youtube.co
 
 | Flight | Radio |
 |---|---|
-| Up to 160 m, open field | ESP32 with Wi-Fi, see [live data](live-data.md) |
+| Up to 140 m, open field | ESP32 with Wi-Fi, see [live data](live-data.md) |
 | Higher | [ExpressLRS in MAVLink mode](https://www.expresslrs.org/software/mavlink/) with 2.4 GHz or dual-band hardware (LR1121). ExpressLRS itself warns that older 900 MHz hardware (SX127x) is slow for this. Not tested with HopLab yet |
 
 ## How others do it

@@ -207,9 +207,6 @@ func flyable(m *candidate, payload []Mass, list []parts.Part) (out []Option) {
 		if m.motor.Length > rocket.MountLength || c.Count > 1 && m.motor.Diameter > 25 || total > rocket.TallBayMass || height > rocket.TallBayHeight {
 			break // Compute would say so too, but takes longer
 		}
-		if c.Stages > 0 && total > 200 {
-			continue // in simulation one flight in five ended under the parachute
-		}
 		c.Tall = !small
 		large, flaps := c, c
 		large.Large, flaps.Large, flaps.Flaps = true, true, true

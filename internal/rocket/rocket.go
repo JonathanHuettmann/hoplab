@@ -469,9 +469,6 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 	if o := Layout(c.Count, c.Firings(), m.Diameter)[0]; m.Length > MountLength || math.Hypot(o[0], o[1])*1000+m.Diameter/2 > MountRadius || c.Count > 1 && m.Diameter > 25 { // the screws need room beside several motors
 		r.add("error", "build", "Der Feststoffmotor passt so nicht in die Halterung (höchstens 84 mm lang, zusammen höchstens 64 mm breit).", "The solid motor does not fit the mount like this (up to 84 mm long, together up to 64 mm wide).")
 	}
-	if c.Firings() > 1 && r.PayloadMass > 200 {
-		r.add("warning", "build", "Zwei Paare nacheinander sind mit so schwerer Nutzlast heikel: In der Simulation endete jeder fünfte Flug am Fallschirm. Nimm lieber ein Paar.", "Two pairs in a row are risky with such a heavy payload: in simulation one flight in five ended under the parachute. Better use one pair.")
-	}
 	if c.Firings() > 1 && c.HasFlaps() {
 		r.add("warning", "build", "Bei zwei Paaren nacheinander helfen Klappen nicht: In der Simulation landeten 26 von 30 Flügen, mit großen festen Flossen 29.", "Flaps do not help two pairs in a row: in simulation 26 of 30 flights landed, with large fixed fins 29.")
 	}

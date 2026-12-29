@@ -58,7 +58,7 @@ ArduPilot's own checks come on top. The self-test does not see everything: a ran
 | Hover at 1 m for 20 s | 40 of 40 | largest drift 41 cm, tether never tight |
 | Hover at 3 m, wind up to 6 m/s | 20 of 20 | largest drift 98 cm |
 | Range sensor stuck | 10 of 10 | landed |
-| GPS lost | 10 of 10 | landed |
+| GPS lost (29 December) | 39 of 40 | landed. With wind up to 6 m/s only 35 of 40, so hover in calm air |
 | Weak battery, 25 % less thrust | 10 of 10 | landed |
 | One propeller fails | 10 of 10 | motors off, falls over at about 4 m/s. Expect damage |
 | Flight controller mounted 8° askew | 10 of 10 | self-test refuses |

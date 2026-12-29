@@ -73,7 +73,7 @@ export function Build({ readyMade, design, project, change, info, plan, reload, 
 
     <Panel title={L('Aufbau', 'Structure')} className="left">
       <button className="ready-made" onClick={readyMade}>{L('Fertige Raketen', 'Ready-made rockets')}</button>
-      <Choice label={L('Bauart', 'Airframe')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-250 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: '1 km' }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: '10-100 m' }]} />
+      <Choice label={L('Bauart', 'Airframe')} value={kind} onChange={drive} options={[{ value: '', label: L('Standard', 'Standard'), note: '30-200 m' }, { value: HIGH, label: L('Kilometer', 'Kilometre'), note: '1 km' }, { value: ENGINE, label: L('Regelbar', 'Throttled'), note: '10-100 m' }]} />
       <ul className="tree" ref={tree}>
         <li>{row('body', L('Rumpf und Spitze', 'Body and nose'), mass('body'))}</li>
         {!c.engine && <li>{row('cameras', L('Kameras', 'Cameras'), mass('cameras'))}</li>}

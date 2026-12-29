@@ -23,11 +23,11 @@ const picture = (name, widths, w, h, alt, sizes, more = 'loading="lazy"') => `<i
 
 // The line-up on the start page. Heights, masses and texts as in ../rockets, pictures from HopLab's own 3D view.
 const ROCKETS = [
-  ['first-hop', 'First hop', 'Your first one. Be gentle.', '33 m', '1.1 kg', 'Propellers'],
+  ['first-hop', 'First hop', 'Your first one. Be gentle.', '29 m', '1.1 kg', 'Propellers'],
   ['engine-hop', 'Engine hop', 'No propellers, just nerve. Still a concept.', '50 m', '5.3 kg', 'Its engine'],
-  ['cansat-trial', 'CanSat trial', 'Your satellite, there and back.', '53 m', '1.4 kg', 'Propellers'],
-  ['high-flyer', 'High flyer', 'Four motors, big fins, no chill.', '256 m', '1.3 kg', 'Propellers'],
-  ['cansat-drop', 'CanSat drop', 'Throws out a satellite. Gently.', '954 m', '3.8 kg', 'Propellers'],
+  ['cansat-trial', 'CanSat trial', 'Your satellite, there and back.', '46 m', '1.4 kg', 'Propellers'],
+  ['high-flyer', 'High flyer', 'Four motors, big fins, no chill.', '204 m', '1.3 kg', 'Propellers'],
+  ['cansat-drop', 'CanSat drop', 'Throws out a satellite. Gently.', '955 m', '3.8 kg', 'Propellers'],
 ]
 const TRY = [['Build', 'Motor, legs, sensors. Go wild.', 'box'], ['Program', 'If this, then photo.', 'workflow'], ['Launch', 'Three, two, one.', 'rocket'], ['Break it', 'Lose a propeller. On purpose.', 'zap'], ['Print it', 'Take the STL files home.', 'printer']]
 
@@ -88,7 +88,7 @@ const FAQ = [
   ['Which rockets can I print today?', 'The standard rocket, with all files and a building guide. That covers First hop, CanSat trial and High flyer. Of the kilometre rocket only the payload bay is ready, and the rocket that lands on its engine is a concept.'],
   ['Why propellers and not a second rocket motor?', 'A solid motor cannot be throttled. Propellers can be controlled until the feet touch the ground.'],
   ['Does it work with OpenRocket?', 'Yes. Open your .ork file in HopLab. It reads motors, payload and height, then finds a rocket that does the same job and comes back on its feet.'],
-  ['How high does it fly?', 'About 30 m on one small motor, about 250 m on two stronger pairs that fire one after the other, with large tail fins, and close to 1 km with the larger kilometre rocket. All in simulation.'],
+  ['How high does it fly?', 'About 30 m on one small motor, about 200 m on two stronger pairs that fire one after the other, with large tail fins, and close to 1 km with the larger kilometre rocket. All in simulation.'],
   ['Do I need a permit?', 'That depends on country, motor and place. Ask your aviation authority before a real flight. The simulator and the lab work without.'],
   ['Can we fly our own experiment?', 'Yes. The payload bay takes 100 g. A part is a short text file and, if you like, a 3D model.'],
   ['Can it carry a CanSat?', 'Yes, in simulation. The tall bay takes a can satellite of 66 by 115 mm and up to 350 g. It stays on board and lands with the rocket. The larger kilometre rocket lets it out near 1 km. A PocketQube is too wide for the tube.'],
