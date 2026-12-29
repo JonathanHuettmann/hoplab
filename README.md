@@ -146,7 +146,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
 simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
-## Results, 27 December 2026 (version 0.9.0)
+## Results, 27 December 2026 (version 0.9.0, the flight programs are unchanged in 0.10.0)
 
 A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m of the launch point and upright. Standard rocket: one Klima D9-P,
 100 g payload, fins, mean wind 0-6 m/s plus gusts.
