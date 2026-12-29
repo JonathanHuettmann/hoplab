@@ -15,7 +15,7 @@ execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolut
 for (const d of ['', 'make']) for (const f of readdirSync(join(dir, d))) if (f.endsWith('.js')) { const p = join(dir, d, f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
 const { draw } = await load('boards.js')
-const { design, defaults, offsets, PLUG, ESC, tubeScrew, SENSOR, onTube: housed } = await load('cad.js'), { guide } = await load('assembly.js'), { plan, parameters, cuts, LENGTH, metres } = await load('wiring.js')
+const { design, defaults, offsets, PLUG, ESC, tubeScrew, SENSOR, onTube: housed } = await load('cad.js'), { guide, inside, PIECES } = await load('assembly.js'), { plan, parameters, cuts, LENGTH, metres } = await load('wiring.js')
 const wasm = await Module(); wasm.setup()
 const flightParm = readFileSync('../internal/onboard/flight.parm', 'utf8')
 
@@ -40,6 +40,13 @@ for (const [name, change] of Object.entries(cases)) {
     for (const t of [x.title, ...x.text]) if (!t.en || !t.de) fail('missing text in', x.title.en)
     if (!x.plan && !x.look && !x.figure) fail(x.title.en, 'has no view')
     if (x.figure) for (const lang of ['en', 'de']) { const svg = draw(x.figure, payload, t => t[lang]); if (!svg.startsWith('<svg') || /undefined|NaN/.test(svg)) fail(x.title.en, 'has a broken drawing') }
+  }
+  // The 3D views of Build, Test flight and Ground station draw what is inside: every part, every copy
+  const drawn = inside({ things, steps })
+  for (const t of things.values()) {
+    if (PIECES.includes(t.id) || (t.id === 'tube' && s.printTube)) continue // bought tube, or three printed pieces
+    const n = drawn.get(t.id)
+    if (n === undefined || (n && n.size !== (t.places?.length ?? t.count))) fail(t.id, 'is missing in the 3D view')
   }
   for (const p of d.parts) if (used.get(p.id) !== p.count) fail(p.id, 'is used', used.get(p.id) ?? 0, 'times, printed', p.count)
   for (const [id, n] of used) if (n !== things.get(id).count) fail(id, 'is used', n, 'times, needed', things.get(id).count)

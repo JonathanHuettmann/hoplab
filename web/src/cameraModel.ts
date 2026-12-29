@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import type { HopPart } from './api'
 
-const ANGLE = Math.PI / 4 // between two propeller arms, and above the hatch of the kilometre rocket
+const ANGLE = Math.PI / 4 // between two propeller arms: window between 1 (right) and 3 (front) as in make/assembly.ts, above the hatch of the kilometre rocket
 const OUT = 0.0205, HALF = 0.0145, UP = 0.011, DOWN = 0.012
 
 /** Heights in metres above ground: from the bottom of the ring. */
@@ -14,7 +14,7 @@ export function cameraRing(body: THREE.Group, o: { radius: number; from: number;
   const wall = put(new THREE.CylinderGeometry(o.radius + 0.0003, o.radius + 0.0003, o.ring, 48, 1, true), mat('#dfe3e4', o.cutaway ? glass : {}), body); wall.position.y = o.from + o.ring / 2
   const size = o.camera.camera ?? { width: 20, height: 20, depth: 15 }
   for (const down of [false, true]) {
-    const side = new THREE.Group(); side.position.y = o.from + 0.012; side.rotation.y = ANGLE + (down === !!o.hatch ? Math.PI : 0); body.add(side) // z points outwards
+    const side = new THREE.Group(); side.position.y = o.from + 0.012; side.rotation.y = (o.hatch ? ANGLE : -ANGLE) + (down === !!o.hatch ? Math.PI : 0); body.add(side) // z points outwards
     const shape = new THREE.Shape(); shape.moveTo(-0.002, UP); shape.lineTo(OUT, UP - OUT); shape.lineTo(OUT, -DOWN); shape.lineTo(-0.002, -DOWN)
     const cheek = () => mat('#2a2f33', { side: THREE.DoubleSide })
     for (const x of [-HALF, HALF]) { const c = put(new THREE.ShapeGeometry(shape), cheek(), side); c.rotation.y = -Math.PI / 2; c.position.set(x, 0, o.radius) }

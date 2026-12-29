@@ -146,7 +146,7 @@ The common goal: **an open, scalable rocket that takes payloads high, lands by i
 Interface development: run `hoplab -no-browser`, then `npm run dev` in `web`. `go test ./...` runs the tests, `HOPLAB_FLY=1 go test ./...` includes
 simulated flights. `web/flows/complete.json` is a click-through of the whole workflow, `measure.json` one of Measure (server on port 8799).
 
-## Results, 27 December 2026 (version 0.9.0, the flight programs are unchanged in 0.10.0)
+## Results, 29 December 2026 (after 0.10.0: the legs now have drag, and the rocket falls slower)
 
 A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, within 3 m of the launch point and upright. Standard rocket: one Klima D9-P,
 100 g payload, fins, mean wind 0-6 m/s plus gusts.
@@ -162,8 +162,8 @@ A flight counts as landed below 1.5 m/s vertical and 1 m/s sideways speed, withi
 | Radio fails after the ignition | lands, in the simulator and 5 of 5 times over a real Wi-Fi link that we cut | - |
 | Battery with 25 % less thrust | 20 of 20 landed | 0.5 m/s |
 | One of two motors does not ignite | 20 of 20 landed | 0.5 m/s |
-| GPS lost while falling | 19 of 20 landed, 1 rough | up to 1.1 m/s |
-| One propeller lost | 20 of 20 under the parachute | 5.6 m/s |
+| GPS lost while falling | 18 of 20 landed, 1 rough, 1 more than 3 m away | up to 1.1 m/s |
+| One propeller lost | 20 of 20 under the parachute | 5.5 m/s |
 
 **This shows that the control works under these assumptions, not that the real rocket lands.** Propeller thrust, spool-up, thrust loss while falling, drag and
 the parachute are assumptions until the test bench has run. Simulated GPS is more accurate than real GPS.

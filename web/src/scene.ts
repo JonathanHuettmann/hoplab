@@ -7,8 +7,9 @@ import type { HopPart, RocketConfig } from './api'
 import { CAMERA_RING, HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
 import { cameraRing } from './cameraModel'
+import { piecesOf, type Exact } from './exact'
 import { highRocket, makeSatellite } from './highModel'
-import { FLAP, HOLES, offsets, STRUT } from './make/cad'
+import { FLAP, HOLES, offsets, onTube, SENSOR, STRUT } from './make/cad'
 import { hasFlaps } from './make/wiring'
 import { makeTower } from './towerModel'
 import { towerOf } from './project'
@@ -72,7 +73,7 @@ export class RocketScene {
     this.renderer.domElement.setAttribute('aria-hidden', 'true')
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc2c7c6, 2.1))
     const sun = new THREE.DirectionalLight(0xffffff, 2.4)
-    sun.position.set(3, 5, 4); sun.castShadow = true
+    sun.position.set(3, 5, -4); sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0005
     Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 60 })
     this.scene.add(sun, sun.target)
@@ -124,7 +125,7 @@ export class RocketScene {
   resetCamera() {
     const s = this.size, h = (this.flying ? 0.55 : s > 1 ? 0.49 : 0.455) * s
     this.controls.target.set(this.rocket.position.x, this.rocket.position.y + h, this.rocket.position.z)
-    this.camera.position.copy(this.controls.target).add(this.flying ? new THREE.Vector3(2.3 * s, 0.7, 3.9 * s) : new THREE.Vector3(1.15 * s, 0.42, 1.75 * s))
+    this.camera.position.copy(this.controls.target).add(this.flying ? new THREE.Vector3(2.3 * s, 0.7, -3.9 * s) : new THREE.Vector3(1.15 * s, 0.42, -1.75 * s))
   }
 
   private resize() {
@@ -159,11 +160,11 @@ export class RocketScene {
     flat(new THREE.CircleGeometry(6, 48), new THREE.ShadowMaterial({ opacity: 0.2 }), -5).receiveShadow = true
     for (const [a, b, c] of [[0.96, 1, ORANGE], [4.97, 5.03, 0x7d878a], [9.95, 10.05, 0x7d878a], [24.9, 25.1, 0x7d878a], [49.8, 50.2, 0x7d878a]] as const) {
       flat(new THREE.RingGeometry(a, b, 128), new THREE.MeshBasicMaterial({ color: c }), -6)
-      if (b > 5) { const m = label(Math.round(a) + ' m', b > 20 ? 1.6 : 0.5); m.position.set(b * 0.72, b > 20 ? 0.8 : 0.25, -b * 0.72); this.scene.add(m) }
+      if (b > 5) { const m = label(Math.round(a) + ' m', b > 20 ? 1.6 : 0.5); m.position.set(-b * 0.98, b > 20 ? 0.8 : 0.25, -b * 0.28); this.scene.add(m) }
     }
     // Height mast: every metre up to 10 m, then every 10 m, above 100 m every 50 m
     const mast = new THREE.Group(), dark = mat('#23292c')
-    mast.position.set(-4.9, 0, -4)
+    mast.position.set(-1.1, 0, 6.2); mast.rotation.y = 2.08 // behind the rocket on the left, as the camera starts
     for (const [r, a, b] of [[0.012, 0, 10], [0.04, 10, 100], [0.12, 100, 1200]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, b - a, 8), dark); m.position.y = (a + b) / 2; mast.add(m) }
     for (let h = 1; h <= 1200; h += h < 10 ? 1 : h < 100 ? 10 : 50) {
       const size = h < 10 ? 0.26 : h < 100 ? 0.6 : 3, t = new THREE.Mesh(new THREE.BoxGeometry(size * 0.8, size * 0.06, size * 0.06), dark)
@@ -247,8 +248,10 @@ export class RocketScene {
     return this.models.get(key)?.clone()
   }
 
-  /** Rebuilds the model for a configuration. */
-  build(look: Look) {
+  private exact?: Exact
+  /** Rebuilds the model for a configuration. exact: all parts of the building guide, otherwise a sketch */
+  build(look: Look, exact = look === this.look ? this.exact : undefined) {
+    this.exact = exact
     const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor
     const legs = kit.legs?.legs ?? { radius: 270, clearance: 150 }, lift = legs.clearance / 1000 - 0.15
     this.body.position.y = this.flame.position.y = this.chute.position.y = lift // longer legs carry everything higher
@@ -285,8 +288,13 @@ export class RocketScene {
     const carbon = () => mat('#2a2f33', { roughness: 0.45 })
     const white = '#fbfbf8', E = config.tallBay ? 0.04 : 0, K = kit.camera ? CAMERA_RING / 1000 : 0 // taller bay and camera ring move the nose up
 
-    cyl(R, 0.15, 0.69, mat(white, glass), true)
-    if (cutaway) {
+    if (exact) {
+      for (const p of piecesOf(exact)) {
+        part = p.part
+        add(p.geometry, mat(p.colour, p.clear ? { transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false } : p.shell && cutaway ? glass : {}))
+      }
+    } else cyl(R, 0.15, 0.69, mat(white, glass), true)
+    if (exact) { /* all there */ } else if (cutaway) {
       part = 'bay'; cyl(R, 0.69, 0.79 + E, mat(ORANGE, { ...glass, opacity: 0.14 }), true); part = 'body'
       const wall = () => mat('#8d969c')
       for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787 + E]) cyl(R - 0.002, h, h + 0.003, wall())
@@ -309,17 +317,17 @@ export class RocketScene {
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
       if (!config.clearBay) modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
-    if (kit.camera) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, cutaway })
+    if (kit.camera && !exact) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, cutaway })
     // Pointed arch nose
     part = 'body'
     const L = 0.12, rho = (R * R + L * L) / (2 * R)
     const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-    add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E + K)
+    if (!exact) add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E + K)
 
     let y = 0.699
     modules.forEach((m, i) => {
       const h = m.height / 1000
-      if (cutaway || config.clearBay) {
+      if (exact ? m.model : cutaway || config.clearBay) {
         part = ids?.[i] ?? 'bay'
         const own = m.model ? this.model(m) : undefined
         own ? add(own, mat(m.color), y) : add(new THREE.CylinderGeometry(m.category === 'satellite' ? 0.033 : 0.03, m.category === 'satellite' ? 0.033 : 0.03, h - 0.0015, 40), mat(m.color), y + h / 2)
@@ -331,18 +339,19 @@ export class RocketScene {
     part = 'motor'
     const D = (motor?.diameter ?? 18) / 1000, len = (motor?.length ?? 70) / 1000
     for (const [n, e] of offsets(config.count, D * 1000, config.stages).map(o => o.map(v => v / 1000))) {
-      add(new THREE.CylinderGeometry(D / 2, D / 2, len, 24), mat('#c9853d'), 0.147 + len / 2, e, -n)
-      add(new THREE.CylinderGeometry(0.004, 0.006, 0.006, 20), carbon(), 0.146, e, -n)
+      const x = exact ? n : e, z = exact ? -e : -n // the holes in the printed rings
+      add(new THREE.CylinderGeometry(D / 2, D / 2, len, 24), mat('#c9853d'), 0.147 + len / 2, x, z)
+      add(new THREE.CylinderGeometry(0.004, 0.006, 0.006, 20), carbon(), 0.146, x, z)
     }
 
     // Arm cross, motors, propellers
     const blades = (kit.drive?.drive?.diameter ?? 129) / 2000, arm = R + blades + 0.0085, can = 0.0143 * Math.cbrt((kit.drive?.mass ?? 37.5) / 37.5)
-    part = 'propellers'; cyl(R + 0.004, 0.32, 0.34, carbon())
+    part = 'propellers'; if (!exact) cyl(R + 0.004, 0.32, 0.34, carbon())
     for (let i = 0; i < 4; i++) {
       part = 'propellers'
       const a = (i * Math.PI) / 2, x = Math.sin(a), z = -Math.cos(a)
-      add(new THREE.BoxGeometry(0.01, 0.01, arm - R + 0.015), carbon(), 0.331, x * (arm + R) / 2, z * (arm + R) / 2).rotation.y = -a
-      add(new THREE.CylinderGeometry(can, can, 0.02, 32), mat(kit.drive?.color ?? '#4b5358', { metalness: 0.6, roughness: 0.35 }), 0.346, x * arm, z * arm)
+      if (!exact) add(new THREE.BoxGeometry(0.01, 0.01, arm - R + 0.015), carbon(), 0.331, x * (arm + R) / 2, z * (arm + R) / 2).rotation.y = -a
+      if (!exact) add(new THREE.CylinderGeometry(can, can, 0.02, 32), mat(kit.drive?.color ?? '#4b5358', { metalness: 0.6, roughness: 0.35 }), 0.346, x * arm, z * arm)
       const prop = new THREE.Group(); prop.position.set(x * arm, 0.361, z * arm); prop.scale.setScalar(blades / 0.0645)
       const blade = new THREE.Shape(); blade.moveTo(0, -0.004); blade.quadraticCurveTo(0.035, -0.013, 0.0645, -0.002); blade.lineTo(0.0645, 0.002); blade.quadraticCurveTo(0.03, 0.007, 0, 0.004)
       for (let k = 0; k < 3; k++) {
@@ -352,6 +361,7 @@ export class RocketScene {
       }
       prop.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.009, 20), carbon()))
       this.body.add(prop); this.props.push(prop)
+      if (exact) continue
 
       part = 'fins'
       if (config.fins) {
@@ -379,6 +389,25 @@ export class RocketScene {
       rod(at(0.17), foot, 0.003, tube()); rod(top, foot, 0.003, tube())
       if ((kit.legs?.legs?.damping ?? 14) > 10) { rod(along(0.52), along(0.72), 0.008, mat('#e9ecec')); rod(along(0.72), along(0.745), 0.0095, carbon()) }
       add(new THREE.CylinderGeometry(0.013, 0.016, 0.009, 28), carbon(), 0.0045 - lift, foot.x, foot.z)
+
+      // With flaps the range sensor hangs under this strut, see below
+      if (i === 0 && !onTube(config)) {
+        const p = at(0.17).lerp(foot, 0.45); part = 'electronics'
+        add(new THREE.BoxGeometry(0.028, 0.012, 0.038), carbon(), p.y - 0.012, p.x, p.z).rotation.y = Math.PI - q
+      }
+    }
+    // Range sensor in its housing on the tube, shape and place as in make/cad.ts. Angles there: 0 is arm 1 (right), 90 arm 3 (front)
+    if (onTube(config) && !exact) {
+      part = 'electronics'
+      const turn = ((SENSOR.angle + 90) * Math.PI) / 180, z0 = SENSOR.z / 1000, dir = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn))
+      const put = (g: THREE.BufferGeometry, m: THREE.Material, y: number, out: number, side = 0) => { add(g, m, y, dir.x * (R + out) + dir.z * side, dir.z * (R + out) - dir.x * side).rotation.y = turn }
+      put(new THREE.BoxGeometry(0.0335, 0.021, 0.026), carbon(), z0 + 0.0085, 0.008)
+      const roof = new THREE.BoxGeometry(0.0335, 0.023, 0.026), v = roof.getAttribute('position')
+      for (let i = 0; i < v.count; i++) if (v.getY(i) > 0) { v.setX(i, v.getX(i) * 0.72); if (v.getZ(i) > 0) v.setZ(i, -0.0064) }
+      roof.computeVertexNormals()
+      put(roof, carbon(), z0 + 0.0305, 0.008)
+      put(new THREE.BoxGeometry(0.029, 0.001, 0.0165), mat('#2f8f56'), z0 - 0.0021, 0.0105)
+      for (const s of [-0.007, 0.007]) put(new THREE.CylinderGeometry(0.0035, 0.0035, 0.003, 20), mat('#0c0e10', { roughness: 0.15 }), z0 - 0.0035, 0.0105, s)
     }
     this.mark()
   }
@@ -423,7 +452,7 @@ export class RocketScene {
     if (this.flying) {
       const d = this.rocket.position.clone().sub(from)
       this.camera.position.add(d); this.controls.target.add(d)
-      this.sun.position.copy(this.rocket.position).add(new THREE.Vector3(6, 14, 8)); this.sun.target.position.copy(this.rocket.position)
+      this.sun.position.copy(this.rocket.position).add(new THREE.Vector3(6, 14, -8)); this.sun.target.position.copy(this.rocket.position)
     }
     this.guides.rotation.y = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z)
     this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? 1 : -1) * this.spin * dt })

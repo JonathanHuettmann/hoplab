@@ -46,7 +46,11 @@ Until version 0.10.0 the simulator forgot the drag of the legs. Now every strut,
 - **On the way up legs are harmless.** They sit at the tail and help to keep the nose up, like fins. They cost height: 12 to 20 % less, the most for the fastest rocket.
 - **On the way down they lead.** Falling tail first, legs and fins want to turn the rocket around. The heavy CanSat trial tipped over in 6 of 40 flights with wind up to 6 m/s and came down under the parachute.
 
-The rocket was leaning against the wind to stay above the launch point, so the air hit it from the side, and one propeller was already idling. Now it falls almost upright, starts to push at 7 m/s instead of 12, and flies back to the launch point while it brakes. The same 40 flights: all landed, tilted 34° at most.
+The rocket was leaning against the wind to stay above the launch point, so the air hit it from the side, and one propeller was already idling. Now it falls almost upright, starts to push at 7 m/s instead of 12, and flies back to the launch point while it brakes. 60 of 60 flights landed, tilted 38° at most.
+
+It also measures while it falls: if less thrust arrives than it asked for, it brakes earlier and more gently, and flies back only when it is slow. With a battery that gives 25 % less thrust the CanSat trial landed 20 of 20. In 0.10.0 it was 9 of 20, even without the drag of the legs.
+
+**Still weak: losing GPS.** If that happens in the fall, the rocket can no longer see that it drifts sideways. Of 20 CanSat trials 15 landed well, 2 landed more than 3 m away, 2 were rough and 1 crashed.
 
 ## Falling gently
 

@@ -118,7 +118,7 @@ function Flight({ project: open, info, plan, checked, send }: Props) {
   const shownTrack = moving ? [...thin(track.filter(p => p.t <= head)), ...(shown ? [shown] : [])] : track
 
   return <div className={'fly' + (status ? ' active' : '')}>
-    <View flying scene={scene} legs={status ? undefined : folds ? 0 : 1} arms={status ? undefined : high ? 0 : 1} look={{ config: { ...project.rocket, engine, airframe: kind === HIGH ? HIGH : undefined }, kit, modules: mods, cutaway: false }} />
+    <View project={project} info={info} flying scene={scene} legs={status ? undefined : folds ? 0 : 1} arms={status ? undefined : high ? 0 : 1} look={{ config: { ...project.rocket, engine, airframe: kind === HIGH ? HIGH : undefined }, kit, modules: mods, cutaway: false }} />
     {count !== null && <div className="count" role="status">{count}</div>}
 
     <section className="control">

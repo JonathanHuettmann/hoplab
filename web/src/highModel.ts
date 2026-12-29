@@ -75,6 +75,8 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
   if (cutaway) cyl(D / 2, 0.152, 0.152 + len, mat('#c9853d'))
   add(new THREE.CylinderGeometry(D * 0.24, D * 0.36, 0.02, 24), carbon(), 0.155)
 
+  part = 'electronics'; { const b = add(new THREE.BoxGeometry(0.034, 0.03, 0.02), carbon(), 0.25, Math.SQRT1_2 * (R + 0.009), -Math.SQRT1_2 * (R + 0.009)); b.rotation.y = -Math.PI / 4 } // range sensor, looks down
+
   part = 'fins'
   if (config.fins) for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2, s = new THREE.Shape(); s.moveTo(0, 0.18); s.lineTo(0.065, 0.17); s.lineTo(0.065, 0.23); s.lineTo(0, 0.32)

@@ -38,35 +38,22 @@ export class Model {
     g.add(face); if (outline) g.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: look === 'new' ? INK : '#8d989d', transparent: true, opacity: look === 'new' ? 0.85 : look === 'ghost' ? 0.5 : 0.7 })))
     return g
   }
-  private static of(s: Shape) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3)); g.setIndex(new THREE.BufferAttribute(s.index, 1)); return g }
 
   /** One copy of a thing, around the origin of its place */
   private copy(t: Thing, look: 'new' | 'old' | 'ghost'): THREE.Object3D {
     const g = new THREE.Group()
-    if (t.body) g.add(this.mesh('tube', () => Model.of(this.design.body), look === 'new' ? NEW : '#eef1f2', look))
+    if (t.body) g.add(this.mesh('tube', () => shapeOf(this.design.body), look === 'new' ? NEW : '#eef1f2', look))
     else if (t.printed) {
-      const n = this.design.parts.findIndex(p => p.id === t.id), p = this.design.parts[n], m = this.made[n]
+      const m = this.made[this.design.parts.findIndex(p => p.id === t.id)]
       if (!m) return g
-      // Back from the print bed to the place in the rocket
-      g.add(this.mesh(t.id, () => {
-        const q = Model.of({ ...m.shape, positions: m.shape.positions.slice() }), r = Math.PI / 180
-        const there = new THREE.Matrix4().makeTranslation(m.shift[0], m.shift[1], m.shift[2])
-          .multiply(new THREE.Matrix4().makeRotationZ(p.turn[2] * r)).multiply(new THREE.Matrix4().makeRotationY(p.turn[1] * r)).multiply(new THREE.Matrix4().makeRotationX(p.turn[0] * r)).multiply(new THREE.Matrix4().makeRotationZ((p.spin ?? 0) * r))
-        return q.applyMatrix4(there.invert())
-      }, look === 'new' ? NEW : OLD, look))
+      g.add(this.mesh(t.id, () => printedShape(this.design, this.made, t.id)!, look === 'new' ? NEW : OLD, look))
     } else t.solids!.forEach((s, i) => g.add(this.mesh(t.id + i, () => solid(s), look === 'old' ? pale(s.colour) : s.colour, 'clear' in s && s.clear ? 'clear' : look, !('rod' in s && s.rod < 1)))) // outlines would hide the colour of a thin wire
     return g
-  }
-  private places(t: Thing): Place[] {
-    if (t.places) return t.places
-    const p = t.printed && this.design.parts.find(p => p.id === t.id)
-    if (!p) return [{ at: [0, 0, 0] }]
-    return [{ at: [0, 0, 0] as Vec }, ...p.others.map(([a, x, z]): Place => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return { at: [c * x, s * x, z], x: [c, s, 0] } })]
   }
   private put(a: Add, look: 'new' | 'old' | 'ghost', grouped = false) {
     const t = this.guide.things.get(a.id)
     if (!t) return
-    this.places(t).forEach((p, i) => {
+    placesOf(this.design, t).forEach((p, i) => {
       if (a.only && !a.only.includes(i)) return
       const o = this.copy(t, look), x = new THREE.Vector3(...(p.x ?? [1, 0, 0])), z = new THREE.Vector3(...(p.z ?? [0, 0, 1])), y = z.clone().cross(x)
       o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); o.position.set(...p.at)
@@ -119,7 +106,7 @@ export class Model {
     this.clear()
     const t = this.guide.things.get(id)
     if (!t) return ''
-    const o = this.copy(t, 'new'), p = this.places(t)[0]
+    const o = this.copy(t, 'new'), p = placesOf(this.design, t)[0]
     if (p.x || p.z) { const x = new THREE.Vector3(...(p.x ?? [1, 0, 0])), z = new THREE.Vector3(...(p.z ?? [0, 0, 1])); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)) }
     this.stage.add(o)
     const ball = new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()), d = new THREE.Vector3(0.45, -0.75, 0.5).normalize()
@@ -138,7 +125,25 @@ export class Model {
 const body = (id: string) => id.startsWith('tube') || id.startsWith('coupler')
 const pale = (c: string) => '#' + new THREE.Color(c).lerp(new THREE.Color(OLD), 0.62).getHexString()
 
-function solid(s: Solid): THREE.BufferGeometry {
+export function shapeOf(s: Shape) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3)); g.setIndex(new THREE.BufferAttribute(s.index, 1)); return g }
+
+/** A printed part, back from the print bed to its place in the rocket */
+export function printedShape(design: Design, made: (Made | undefined)[], id: string) {
+  const n = design.parts.findIndex(p => p.id === id), p = design.parts[n], m = made[n], r = Math.PI / 180
+  if (!m) return
+  const there = new THREE.Matrix4().makeTranslation(m.shift[0], m.shift[1], m.shift[2])
+    .multiply(new THREE.Matrix4().makeRotationZ(p.turn[2] * r)).multiply(new THREE.Matrix4().makeRotationY(p.turn[1] * r)).multiply(new THREE.Matrix4().makeRotationX(p.turn[0] * r)).multiply(new THREE.Matrix4().makeRotationZ((p.spin ?? 0) * r))
+  return shapeOf({ ...m.shape, positions: m.shape.positions.slice() }).applyMatrix4(there.invert())
+}
+
+export function placesOf(design: Design, t: Thing): Place[] {
+  if (t.places) return t.places
+  const p = t.printed && design.parts.find(p => p.id === t.id)
+  if (!p) return [{ at: [0, 0, 0] }]
+  return [{ at: [0, 0, 0] as Vec }, ...p.others.map(([a, x, z]): Place => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return { at: [c * x, s * x, z], x: [c, s, 0] } })]
+}
+
+export function solid(s: Solid): THREE.BufferGeometry {
   if ('box' in s) return new THREE.BoxGeometry(...s.box).rotateZ(((s.turn ?? 0) * Math.PI) / 180).translate(...s.at)
   if ('bow' in s) { const a = (s.from * Math.PI) / 180, l = ((s.to - s.from) * Math.PI) / 180, h = s.z[1] - s.z[0]; return new THREE.CylinderGeometry(s.bow, s.bow, h, Math.max(3, Math.ceil(Math.abs(l) * 16)), 1, true, 0, l).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).rotateZ(a).translate(0, 0, (s.z[0] + s.z[1]) / 2) }
   const from = new THREE.Vector3(...s.from), to = new THREE.Vector3(...s.to), d = to.clone().sub(from), length = d.length()

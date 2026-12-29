@@ -60,6 +60,8 @@ export function engineRocket(body: THREE.Group, look: Look): Moving {
     cyl(0.012, 0.455, 0.49, steel()); add(new THREE.BoxGeometry(0.05, 0.03, 0.04), mat('#c9853d'), 0.455); add(new THREE.BoxGeometry(0.045, 0.035, 0.05), mat('#4b5358'), 0.415); cyl(0.006, 0.36, 0.4, mat('#1b1f22'))
   }
 
+  part = 'electronics'; add(new THREE.BoxGeometry(0.034, 0.03, 0.02), carbon(), 0.36, 0, -(R + 0.009)).position.applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.4) // range sensor, looks down
+
   // Roll jets on both sides, fins between the legs
   part = 'engine'
   for (const s of [1, -1]) { const j = add(new THREE.CylinderGeometry(0.004, 0.009, 0.02, 20), carbon(), 0.9, s * (R + 0.006), 0); j.rotation.x = s * Math.PI / 2 }

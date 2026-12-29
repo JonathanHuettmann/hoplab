@@ -2,9 +2,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { RocketScene, type Look } from './scene'
 import { useLang } from './lang'
+import type { Info, Project } from './api'
+import { useExact } from './exact'
 
 /** 3D view. Without WebGL it shows a note and the rest of the app keeps working. */
-export function View({ look, guides, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; guides?: { cg: number } | null; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
+export function View({ look, project, info, guides, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; project?: Project; info?: Info; guides?: { cg: number } | null; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
   const { L } = useLang()
   const host = useRef<HTMLDivElement>(null), own = useRef<RocketScene>(null)
   const [broken, setBroken] = useState(false)
@@ -13,8 +15,8 @@ export function View({ look, guides, flying = false, scene, selected = '', pick,
     if (scene) scene.current = own.current
     return () => { own.current?.dispose(); own.current = null; if (scene) scene.current = null }
   }, [flying, scene])
-  const key = JSON.stringify(look)
-  useEffect(() => { own.current?.build(look) }, [key, flying]) // eslint-disable-line
+  const exact = useExact(project, info), key = JSON.stringify(look) + (exact?.key ?? '')
+  useEffect(() => { own.current?.build(look, exact) }, [key, flying]) // eslint-disable-line
   useEffect(() => { own.current?.setGuides(guides?.cg) }, [guides?.cg, key, flying])
   useEffect(() => { if (own.current) own.current.pick = pick })
   useEffect(() => { if (legs !== undefined) own.current?.setLegs(legs) }, [legs, key, flying])

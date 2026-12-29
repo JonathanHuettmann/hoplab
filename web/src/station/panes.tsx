@@ -103,7 +103,7 @@ export function ViewPane() {
   }, [s.live, s.id]) // eslint-disable-line
   useEffect(() => { if (!s.live && s.at !== null) { show(sampleAt(track, s.at)); scene.current?.setTrail(track.filter((p, i) => p.t <= s.at! && i % 3 === 0)) } }, [s.live, s.at, track]) // eslint-disable-line
   const folded = !!s.project.rocket.engine || high
-  return <div className="view-pane"><View flying scene={scene} legs={folded && !s.recorded ? 0 : 1} arms={high && !s.recorded ? 0 : 1} look={{ config: { ...s.project.rocket, engine: s.real ? undefined : s.project.rocket.engine, airframe: high ? HIGH : undefined }, kit, modules: mods, cutaway: false }} /></div>
+  return <div className="view-pane"><View project={s.project} info={s.info} flying scene={scene} legs={folded && !s.recorded ? 0 : 1} arms={high && !s.recorded ? 0 : 1} look={{ config: { ...s.project.rocket, engine: s.real ? undefined : s.project.rocket.engine, airframe: high ? HIGH : undefined }, kit, modules: mods, cutaway: false }} /></div>
 }
 
 export function useSay() {

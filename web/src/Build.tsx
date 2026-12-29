@@ -67,7 +67,7 @@ export function Build({ readyMade, design, project, change, info, plan, reload, 
 
   return <div className={'build' + (drag ? ' dropping' : '')} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }} onDrop={e => { e.preventDefault(); setDrag(false); bring([...e.dataTransfer.files]) }}>
-    <View look={{ config: c, kit, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} guides={r && { cg: r.cg }} selected={selected} pick={setSelected} legs={folds && !open ? 0 : 1} arms={high && !open ? 0 : 1} />
+    <View project={project} info={info} look={{ config: c, kit, modules: mods.filter(m => m.height > 0), ids: project.payload.filter((_, i) => mods[i].height > 0).map(p => 'm:' + p.uid), cutaway }} guides={r && { cg: r.cg }} selected={selected} pick={setSelected} legs={folds && !open ? 0 : 1} arms={high && !open ? 0 : 1} />
     <div className="cut"><label className="switch"><input type="checkbox" checked={cutaway} onChange={e => setCutaway(e.target.checked)} /><span>{L('Hineinsehen', 'See inside')}</span></label>
       {(folds || high) && <label className="switch"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} /><span>{high ? L('Ausgeklappt', 'Unfolded') : L('Beine ausgeklappt', 'Legs open')}</span></label>}</div>
 

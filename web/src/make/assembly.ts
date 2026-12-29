@@ -473,3 +473,16 @@ export function guide(i: Input): Guide {
   return { things, steps }
 }
 
+/** What is in the finished rocket and which copies of it, null for all. Everything but the pieces a step turns into something else. */
+export function inside({ things, steps }: Guide): Map<string, Set<number> | null> {
+  const used = new Map<string, Set<number> | null>(), stage = steps.at(-1)!.stage
+  for (const s of steps) if (s.stage === stage) for (const a of s.add) {
+    if (a.old || PIECES.includes(a.id) || used.get(a.id) === null) continue
+    used.set(a.id, a.only ? new Set([...(used.get(a.id) ?? []), ...a.only]) : null)
+  }
+  // Built in with a drawing instead of a picture, so no step of the last stage has them
+  for (const id of ['motor-wires-led', 'gps-cable', 'loose-plug']) if (things.has(id)) used.set(id, null)
+  return used
+}
+/** The test ring, and cables that are drawn once more on their way through the rocket */
+export const PIECES = ['fit-ring', 'motor-wire', 'battery-lead', 'payload-cable-end']
