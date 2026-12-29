@@ -51,6 +51,7 @@ rangefinder = {}
 function rangefinder:has_data_orient(o) return pilot.range(o) ~= nil end
 function rangefinder:distance_orient(o) return pilot.range(o) or 0 end
 function rangefinder:status_orient(o) return pilot.range(o) and 4 or 1 end
+function rangefinder:ground_clearance_orient(o) return o == 25 and param:get("RNGFND1_GNDCLR") or 0.1 end
 
 baro = {}
 function baro:get_altitude() return pilot.baro() end

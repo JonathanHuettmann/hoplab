@@ -274,7 +274,7 @@ func (f *Flight) Run(ctx context.Context) (res Result) {
 		files["scripts/"+n] = s
 	}
 	files["scripts/pulse.lua"] = pulseScript
-	parm := onboard.Params + fmt.Sprintf("MOT_THST_HOVER %.4f\n", hoverSetting(share))
+	parm := onboard.Params + fmt.Sprintf("MOT_THST_HOVER %.4f\nRNGFND1_GNDCLR %.3f\n", hoverSetting(share), c.sensor())
 	for _, axis := range []string{"RLL", "PIT", "YAW"} {
 		gain := c.Gain[0]
 		if axis == "YAW" {
@@ -530,9 +530,9 @@ func (f *Flight) fly(ctx context.Context, conn *net.UDPConn, dead <-chan struct{
 // message is the reply to ArduPilot in its JSON format.
 func (b *body) message() []byte {
 	R := b.matrix()
-	rng := math.Max(0, -b.p[2]/math.Max(.05, R[2][2])-(b.c.CG-sensorZ))
+	rng := math.Max(0, -b.p[2]/math.Max(.05, R[2][2])-(b.c.CG-b.c.sensor()))
 	if b.c.RangeStuck {
-		rng = .1
+		rng = b.c.sensor()
 	}
 	volts := 3.9*float64(b.c.Cells) - .015*b.amps
 	if b.c.WeakPack { // looks fine as long as nobody draws current

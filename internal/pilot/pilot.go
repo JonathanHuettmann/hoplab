@@ -323,7 +323,7 @@ func (p *pilot) control(dt float64) {
 		}
 		p.rates[i] += limit(limit(w, 6)-p.rates[i], a*3*dt)
 		miss := p.rates[i] - p.gyro[i]
-		if s.Range > .15 || -s.Position[2] > .3 {
+		if s.Range > p.param("RNGFND1_GNDCLR", .1)+.05 || -s.Position[2] > .3 {
 			p.integral[i] = limit(p.integral[i]+miss*p.param("ATC_RAT_"+n+"_I", .1)*dt, .3)
 		}
 		p.damp[i] += ((miss-p.last[i])/dt - p.damp[i]) * dt / (dt + 1/(2*math.Pi*20))

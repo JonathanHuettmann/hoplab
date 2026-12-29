@@ -39,6 +39,18 @@ A table in **Make** and **Program** lists everything the software sets off on yo
 - **Slits for cable ties** sit beside every opening for cables. At the servo deck and the bay floor they take the pull when the parachute tears the plug apart
 - **One way for each cable:** battery cable on one side of the battery, 8-pin cable and range sensor on the other, GPS and payload straight up along the front of the bay. The guide draws them in colour
 
+## Range sensor
+
+It sits in a small housing on the body tube, right below the arm ring, between arm 1 (right) and arm 3 (front). From there it sees the ground between leg and fin, its cable goes straight into the tube, and nothing moves when a leg springs in. A test checks that no leg, foot or fin gets into the beam.
+
+- Glue the housing over the 6 mm hole, screw the sensor in from below
+- Its lenses are 27 cm above the ground while the rocket stands. The settings file tells the flight controller (`RNGFND1_GNDCLR`), for wide or high legs with their own number. So load the settings file of **your** rocket
+- With tail flaps their servos need that place. Then the sensor hangs on a leg, 10 cm above the ground
+
+## Cameras
+
+[Where they sit, which one looks where and how they are wired](cameras.md). The guide has a drawing of both boards.
+
 ## Wiring plan
 
 Drawn for the boards of the shopping list. The names of the pads were read from product photos and manuals. **Nobody has built it yet.** Compare every pad with your board, makers change them.

@@ -8,7 +8,7 @@ import { COLOURS, cuts, devices, german, plugPins, type Colour, type Payload, ty
 const T = (en: string, de: string): Text => ({ en, de })
 type L = (t: Text) => string
 /** What a step of the guide shows instead of the 3D picture */
-export type Figure = { show: 'solder' | 'motors' | 'power' | 'overview' | 'cross' | 'plug' | 'chain' | 'usb' | 'board' | 'cuts' } | { show: 'device'; id: string }
+export type Figure = { show: 'solder' | 'motors' | 'power' | 'overview' | 'cross' | 'plug' | 'chain' | 'usb' | 'board' | 'cuts' } | { show: 'device'; id: string } | { show: 'cameras' }
 type Pad = { id: string; name: string; x: number; y: number }
 
 /** Top of the flight controller, USB socket up. Pads that exist more than once have a letter: 5V.a */
@@ -78,6 +78,9 @@ function label(s: Sheet, at: (p: Pad) => readonly [number, number], k: number, p
 
 const names = (n: string, x: number, from: number, step: number, down = true): Pad[] => n.split(' ').map((name, i) => ({ id: name, name, x: down ? x : from + i * step, y: down ? from - i * step : x }))
 /** The other boards: size, pins, and what helps to tell which way round they lie */
+/** Seeed XIAO ESP32S3 Sense from behind: the camera board covers the front, so the wires are soldered here. Left and right are swapped against the front */
+const XIAO_BACK = { w: 17.8, h: 21, colour: '#20262a', pins: [...names('5V GND 3V3 D10 D9 D8 D7', -7.7, 7.6, 2.54), ...names('D0 D1 D2 D3 D4 D5 D6', 7.7, 7.6, 2.54)], view: T('back, away from the lens. 5V is printed as VUSB', 'Rückseite, von der Linse weg. 5V heißt dort VUSB'), marks: [{ x: 0, y: 11, w: 9, h: 2.4, colour: '#c3c9cc' }, { x: 0, y: -4, w: 8.6, h: 3, name: 'XIAO', colour: '#dfe6e9' }] }
+const isXiao = (p: Payload) => p.outputs.some(o => o.module.en === 'Both cameras' && o.pin === 'D0')
 const DEVICES: Record<string, { w: number; h: number; pins: Pad[]; colour: string; marks: { x: number; y: number; w: number; h: number; name?: string; colour?: string }[]; view: Text }> = {
   gps: { w: 21, h: 21, colour: '#20262a', pins: names('C D R T V G', -9.6, -1.1, 2.06, false), view: T('side with the plug, antenna away from you', 'Seite mit dem Stecker, Antenne von dir weg'), marks: [{ x: 0, y: 3.2, w: 17, h: 11.6, name: 'M100-PRO', colour: '#c3c9cc' }, { x: 4.6, y: -5.8, w: 8, h: 4.4, name: 'SH1.0', colour: '#e8e4d6' }] },
   esp32: { w: 17.8, h: 21, colour: '#20262a', pins: [...names('D0 D1 D2 D3 D4 D5 D6', -7.7, 7.6, 2.54), ...names('5V GND 3V3 D10 D9 D8 D7', 7.7, 7.6, 2.54)], view: T('side with the metal lid', 'Seite mit dem Blechdeckel'), marks: [{ x: 0, y: 8.8, w: 9, h: 7.4, name: 'USB', colour: '#c3c9cc' }, { x: 0, y: -1.4, w: 11.6, h: 10.8, name: 'XIAO', colour: '#dfe6e9' }, { x: -4.7, y: -9, w: 2.8, h: 2.4, colour: '#d6b35a' }] },
@@ -104,7 +107,7 @@ function device(p: Payload, id: string, t: L): string {
   d.wires.forEach((w, i) => { if (face.some(q => q.id === ids[i])) lit.set(ids[i], COLOURS[w.colour].hex) })
   const at = flightController(s, cx, cy, K, lit, face === UNDER)
   s.text(cx, 28, t(face === UNDER ? T('Flight controller, underside', 'Flugregler, Unterseite') : T('Flight controller, top', 'Flugregler, Oberseite')), { bold: true, mid: true })
-  const b = DEVICES[id === 'payload' && !p.sensors.length ? '' : id], kd = 13, ox = 230, oy = 300, from: [number, number, boolean][] = []
+  const b = d.name.en === 'Both cameras' && isXiao(p) ? XIAO_BACK : DEVICES[id === 'payload' && !p.sensors.length ? '' : id], kd = 13, ox = 230, oy = 300, from: [number, number, boolean][] = []
   s.text(ox, 28, t(d.name).split(',')[0], { bold: true, mid: true })
   if (b) {
     s.text(ox, 48, t(b.view), { size: 13, mid: true, fill: SOFT }); s.rect(ox - (b.w / 2) * kd, oy - (b.h / 2) * kd, b.w * kd, b.h * kd, b.colour, 'rx="10"')
@@ -176,6 +179,30 @@ function cross(t: L): string {
 }
 
 /** Plug between body and payload bay: which wire on which pin, both halves alike */
+/** Both cameras side by side on the same wires of the plug */
+function bothCameras(p: Payload, t: L): string {
+  const d = devices(p).find(x => x.name.en === 'Both cameras')!, s = new Sheet(1120, 640), kd = 11, xiao = isXiao(p), rows = d.wires.map((w, i) => ({ w, y: 470 + i * 34, c: COLOURS[w.colour].hex }))
+  const at = [{ ox: 250, name: T('Camera at the window', 'Kamera am Fenster'), sub: T('looks to the horizon', 'schaut zum Horizont') }, { ox: 870, name: T('Camera at the mirror', 'Kamera am Spiegel'), sub: T('looks down along the body', 'schaut am Rumpf hinunter') }], oy = 210
+  for (const { ox, name, sub } of at) {
+    s.text(ox, 28, t(name), { bold: true, mid: true, size: 17 }).text(ox, 48, t(sub), { size: 13, mid: true, fill: SOFT })
+    const pin: Record<string, [number, number]> = {}
+    if (xiao) {
+      const b = XIAO_BACK; s.rect(ox - (b.w / 2) * kd, oy - (b.h / 2) * kd, b.w * kd, b.h * kd, b.colour, 'rx="10"')
+      for (const m of b.marks) { s.rect(ox + (m.x - m.w / 2) * kd, oy - (m.y + m.h / 2) * kd, m.w * kd, m.h * kd, m.colour); if (m.name) s.text(ox + m.x * kd, oy - m.y * kd + 5, m.name, { size: 14, bold: true, mid: true, fill: INK }) }
+      for (const q of b.pins) { const x = ox + q.x * kd, y = oy - q.y * kd; pin[q.name] = [x, y]; if (!d.wires.some(w => w.pin.split(' ')[0] === q.name)) s.add(`<circle cx="${x}" cy="${y}" r="8" fill="#8c7a45"/>`).text(x, y + 3, q.name, { size: 7.5, mid: true, fill: '#1b1b14' }) }
+      s.text(ox, oy + 142, t(T('back, away from the lens', 'Rückseite, von der Linse weg')), { size: 13, mid: true, fill: SOFT })
+    } else { s.rect(ox - 90, oy - 100, 180, 200, '#20262a', 'rx="10"'); d.wires.forEach((w, i) => { pin[w.pin.split(' ')[0]] = [ox - 66 + i * 44, oy + 74]; s.text(ox, oy - 66 + i * 28, t(pinName(w.pin)), { bold: true, mid: true, fill: COLOURS[w.colour].hex }) }) }
+    // Each pin has its own lane down to its row: outside of the board, the outer pin takes the outer lane
+    rows.forEach(({ w, y, c }, i) => {
+      const [x, py] = pin[w.pin.split(' ')[0]], left = x < ox, n = rows.slice(0, i).filter(r => (pin[r.w.pin.split(' ')[0]][0] < ox) === left).length, lane = xiao ? x + (left ? -1 : 1) * (62 - n * 20) : x
+      s.add(`<path d="M${x} ${py}H${lane}V${y}H560" fill="none" stroke="#fff" stroke-width="8"/><path d="M${x} ${py}H${lane}V${y}H560" fill="none" stroke="${c}" stroke-width="4.5" stroke-linejoin="round"/><circle cx="${x}" cy="${py}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="${lane}" cy="${y}" r="4" fill="${c}"/>`)
+      if (xiao) s.text(x + (left ? 15 : -15), py + 5, w.pin.split(' ')[0] === '5V' ? '5V (VUSB)' : t(pinName(w.pin)), { size: 12.5, bold: true, end: !left, fill: '#fff' })
+    })
+  }
+  s.rect(470, 440, 180, rows.length * 34 + 16, '#20262a', 'rx="6"').text(560, 428, t(T('Plug, upper half', 'Trennstecker, obere Hälfte')), { bold: true, mid: true })
+  rows.forEach(({ w, y, c }) => s.add(`<circle cx="500" cy="${y}" r="13" fill="${c}" stroke="#fff" stroke-width="3"/>`).text(524, y + 5, w.pad + (/\(/.test(w.pin) ? `: ${t(pinName(w.pin)).replace(/.*\((.*)\).*/, '$1')}` : ''), { bold: true, fill: '#fff' }))
+  return s.svg()
+}
 function plug(p: Payload, t: L): string {
   const pins = plugPins(p), half = Math.ceil(pins.length / 2), k = 78, x0 = 560 - ((half - 1) * k) / 2, s = new Sheet(1120, 380)
   s.text(560, 34, t(T('Lower half, seen from above', 'Untere Hälfte, von oben gesehen')), { bold: true, mid: true, size: 17 }).rect(x0 - 46, 112, (half - 1) * k + 92, 150, '#20262a', 'rx="6"')
@@ -271,6 +298,6 @@ function sensorBoard(p: Payload, t: L): string {
 const PCB8 = '#20262a'
 
 export function draw(f: Figure, p: Payload, t: L): string {
-  return f.show === 'device' ? device(p, f.id, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : f.show === 'solder' ? solder(t) : f.show === 'chain' ? chain(t) : f.show === 'usb' ? usb(t) : f.show === 'cuts' ? cutting(p, t) : f.show === 'board' ? sensorBoard(p, t) : motorController(f.show, t)
+  return f.show === 'device' ? device(p, f.id, t) : f.show === 'cameras' ? bothCameras(p, t) : f.show === 'overview' ? overview(p, t) : f.show === 'cross' ? cross(t) : f.show === 'plug' ? plug(p, t) : f.show === 'solder' ? solder(t) : f.show === 'chain' ? chain(t) : f.show === 'usb' ? usb(t) : f.show === 'cuts' ? cutting(p, t) : f.show === 'board' ? sensorBoard(p, t) : motorController(f.show, t)
 }
 export type { Colour }

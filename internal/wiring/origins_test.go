@@ -18,7 +18,7 @@ func TestOrigins(t *testing.T) {
 	}{
 		"": {"flight", map[string]rule{
 			"BOOST": {`if t > 2.5 then enter("BOOST")`, "2.5 s"}, "BOOST2": {"tilt < 20 and spin < 2 and h > 8 and sink < -5", "8 m"}, "COAST": {"calm > 10 or t > 4", "4 s"}, "FALL": {`if sink > 0 then enter("FALL")`, "below 0"},
-			"BRAKE": {"sink * sink / (2 * BRAKE:get())", "just enough"}, "LAND": {"if h < 1.2 and sink < 1.2 and (seen or not hs.wrong) or still > 150 then", "stands still"}, "DONE": {`if not arming:is_armed() then enter("DONE")`, "aborted"}, "EMERGENCY": {"tilt > 50 or spin > 5", "50°"}}},
+			"BRAKE": {"sink * sink / (2 * (can or BRAKE:get()))", "just enough"}, "LAND": {"if h < 1.2 and sink < 1.2 and (seen or not hs.wrong) or still > 150 then", "stands still"}, "DONE": {`if not arming:is_armed() then enter("DONE")`, "aborted"}, "EMERGENCY": {"tilt > 50 or spin > 5", "50°"}}},
 		"high": {"high", map[string]rule{
 			"BOOST": {`if t > 1 then enter("BOOST")`, "1 s"}, "COAST": {"calm > 5 and force < 0.3", "0.3 g"}, "RELEASE": {`"OPEN", 14)`, "14 m/s"}, "UNFOLD": {`if t > 0.5 then share = WEIGHT:get(); enter("UNFOLD")`, "0.5 s"},
 			"FALL": {"tilt < 25 and side < 6", "steadily"}, "FLIP": {`"FLIP", 130)`, "130 m"}, "BRAKE": {"if legs_at and open(8) then", "legs"}, "LAND": {"if h < 1.2 and sink < 1.2 and (seen or not hs.wrong) or still > 2 then", "stands still"},

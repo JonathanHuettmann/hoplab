@@ -34,6 +34,7 @@ type Case struct {
 	FlapStuck  float64    // s after ignition when the first flap jams at full travel, 0 = never
 	Drive      rocket.Propulsion
 	Legs       rocket.Legs
+	Sensor     float64 // m, range sensor above the ground while the rocket stands, 0: 0.1
 	Cells      int
 	Gain       [2]float64 // see rocket.Report
 	Thrust     [4]float64 // factor per propeller
@@ -49,7 +50,7 @@ type Case struct {
 	Together   bool       // the second pair ignites with the first
 	LateFire   float64    // s, ignition delay
 	PropOut    float64    // s after ignition when propeller 1 fails, 0 = never
-	RangeStuck bool       // range sensor always reports 0.1 m
+	RangeStuck bool       // range sensor always reports what it reads on the ground
 	Hoods      bool       // cameras on both sides
 	Rail       float64    // m, guided length of the launch tower, 0: none
 	Lean       [2]float64 // rad, how far the tower is out of plumb
@@ -86,7 +87,7 @@ func NewCase(c rocket.Config, r rocket.Report) Case {
 	if c.Fins && c.Large {
 		fast = r.PropSpeed
 	}
-	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Fast: fast, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Flaps: c.HasFlaps(), Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Hoods: c.Camera != "",
+	return Case{Mass: r.Mass / 1000, CG: r.CG / 1000, Pitch: r.Pitch, Roll: r.Roll, Fast: fast, Motor: r.Motor, Count: c.Count, Firings: c.Firings(), Gap: r.Gap, Fins: c.Fins, Flaps: c.HasFlaps(), Drive: r.Drive, Legs: r.Legs, Cells: r.Cells, Gain: r.Gain, Sensor: r.Sensor, Hoods: c.Camera != "",
 		Thrust: [4]float64{1, 1, 1, 1}, Spool: .04, WashLoss: .1, Solid: 1}
 }
 
@@ -133,10 +134,9 @@ func (c Case) Vary(seed uint64, maxWind float64) Case {
 }
 
 const (
-	axialArea  = math.Pi * .13 * .13 / 4 * .9 // drag area along the axis, m²
-	sideArea   = .078                         // drag area across, m²
-	sensorZ    = .100                         // range sensor above ground, m
-	chuteArea  = .55                          // drag area of the emergency parachute, m²
+	hybridArea = .012 // drag area of the rocket with the throttled engine along the axis, legs open, m²
+	sideArea   = .078 // drag area of the tube across, m²
+	chuteArea  = .55  // drag area of the emergency parachute, m²
 	friction   = .6
 	finRadius  = .066        // from the centre line to the middle of a fin, m
 	yawPerLift = .013 / .129 // turning moment per thrust and propeller diameter
@@ -160,6 +160,8 @@ type body struct {
 	engine        *hybrid.Engine
 	push          float64 // N, of the throttled engine
 	legs          legs
+	rods          []rocket.Rod
+	blunts        []rocket.Blunt
 	high          *high
 	burnt         float64    // N s, solid motors
 	taut          float64    // s the tether was tight
@@ -183,6 +185,52 @@ func newBody(c Case) *body {
 		b.q = [4]float64{math.Sqrt(1 - x*x - y*y), x, y, 0}
 	}
 	return b
+}
+
+// sensor is the height of the range sensor above the ground while the rocket stands, in m.
+func (c *Case) sensor() float64 {
+	if c.Sensor > 0 {
+		return c.Sensor
+	}
+	return .1
+}
+
+// airOutside is the air on legs, propeller arms and motors, each at its own place. While falling the legs lead and want to turn
+// the rocket around, and all of them brake every turn.
+func (b *body) airOutside(va vec, add func(at, f vec)) {
+	if b.rods == nil {
+		b.rods, b.blunts = rocket.Outside(b.c.Legs, b.c.Drive.Radius)
+	}
+	base := b.c.CG - b.c.Legs.Lift()
+	place := func(p [3]float64) vec { return vec{p[0], p[1], base - p[2]} }
+	push := func(at vec, k float64, axis *vec) {
+		v := cross(b.w, at)
+		for i := range v {
+			v[i] += va[i]
+		}
+		if axis != nil { // only the wind across a rod counts
+			along := v[0]*axis[0] + v[1]*axis[1] + v[2]*axis[2]
+			for i := range v {
+				v[i] -= along * axis[i]
+			}
+		}
+		k *= -.5 * rocket.Rho * math.Sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2])
+		add(at, vec{k * v[0], k * v[1], k * v[2]})
+	}
+	for _, r := range b.rods {
+		p, q := place(r.From), place(r.To)
+		u := vec{q[0] - p[0], q[1] - p[1], q[2] - p[2]}
+		long := math.Sqrt(u[0]*u[0] + u[1]*u[1] + u[2]*u[2])
+		for i := range u {
+			u[i] /= long
+		}
+		for _, t := range [...]float64{.25, .75} {
+			push(vec{p[0] + u[0]*long*t, p[1] + u[1]*long*t, p[2] + u[2]*long*t}, r.Drag*long/2, &u)
+		}
+	}
+	for _, x := range b.blunts {
+		push(place(x.At), x.Area, nil)
+	}
 }
 
 func (b *body) matrix() [3][3]float64 {
@@ -336,13 +384,14 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		b.runHigh(pwm, dt, add)
 	}
 
-	// Air: cross flow on body and legs, slender-body lift at the leading end, tail fins
+	// Air: cross flow on the body, slender-body lift at the leading end, tail fins
 	side := math.Hypot(va[0], va[1])
 	size := c.size()
 	area := size * size
 	axial, across := b.drag()
+	extra := 0. // along the axis, m²
 	if b.c.Hoods {
-		axial *= 1 + rocket.CameraDrag/axialArea
+		extra += rocket.CameraDrag
 	}
 	cd := .5 * rocket.Rho * sideArea * area * across * side
 	lift := rocket.Rho * math.Pi * .035 * .035 * area * math.Abs(va[2])
@@ -377,7 +426,7 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 				add(at, push)
 			}
 		}
-		axial *= 1 + rocket.FlapDrag/axialArea
+		extra += rocket.FlapDrag
 	}
 	if b.high != nil {
 		b.airHigh(va, add)
@@ -385,7 +434,12 @@ func (b *body) step(pwm *[16]uint16, dt float64) {
 		for _, x := range [][2]float64{{base - .5*size, cd}, {zl, lift}, {finZ, fin}} {
 			add(vec{0, 0, x[0]}, vec{-x[1] * va[0], -x[1] * va[1], 0})
 		}
-		F[2] -= .5 * rocket.Rho * axialArea * area * axial * math.Abs(va[2]) * va[2]
+		along := hybridArea*axial + extra
+		if c.Hybrid == nil {
+			along = rocket.TubeDrag + extra
+			b.airOutside(va, add)
+		}
+		F[2] -= .5 * rocket.Rho * along * area * math.Abs(va[2]) * va[2]
 	}
 	for i, d := range []float64{.02, .02, .0005} {
 		M[i] -= d * b.w[i] * (.1 + math.Abs(b.w[i])*.1)

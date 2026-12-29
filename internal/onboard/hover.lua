@@ -82,7 +82,7 @@ local function settle()
   low.r, low.t = guess + (r - guess) * 6 * dt, t
   -- After six seconds it must be down: take thrust away little by little, whatever the sensor says
   upright(math.max(0.3, math.min(1.3, 1 + (low.sink - 0.35) * 0.4 - math.max(0, t - t0 - 6) * 0.05)))
-  low.still = (t - t0 > 1.5 and math.abs(low.sink) < 0.15 and (r < 0.2 or t - t0 > 9)) and low.still + dt or 0
+  low.still = (t - t0 > 1.5 and math.abs(low.sink) < 0.15 and (r < clear() + 0.1 or t - t0 > 9)) and low.still + dt or 0
   if low.still > 0.5 or t - t0 > 20 then arming:disarm() end
 end
 

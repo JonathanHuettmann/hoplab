@@ -23,6 +23,7 @@ const (
 	FlapTurn      = 10.0  // degrees, a flap turns this far to each side. More steers better, but a stuck servo then tips the rocket over
 	FlapEffect    = .55   // a flap of a third of the fin turns the air as much as 0.55 of the whole fin would
 	FlapDrag      = .0014 // m², the four servos on the outside
+	SensorHeight  = 0.268 // m, range sensor above the ground, in its housing on the tube
 	NozzleHeight  = 0.150 // m above ground on the standard legs. All heights below refer to these legs
 	BayFloor      = 699.0 // mm above ground
 	BayHeight     = 85.0  // mm
@@ -264,13 +265,14 @@ type Report struct {
 	Engine *EngineReport `json:"engine,omitempty"`
 	High   *HighReport   `json:"high,omitempty"`
 
-	Motor Motor      `json:"-"`
-	Drive Propulsion `json:"-"`
-	Legs  Legs       `json:"-"`
-	Cells int        `json:"-"`
-	Gap   float64    `json:"gap,omitempty"` // s between two pairs, long enough to stay below the speed limit
-	Risky bool       `json:"-"`             // allowed, but the motor suits the rocket badly, so nothing suggests it
-	Gain  [2]float64 `json:"-"`             // on the control settings for tilting and turning, 1 for the standard rocket
+	Motor  Motor      `json:"-"`
+	Drive  Propulsion `json:"-"`
+	Legs   Legs       `json:"-"`
+	Cells  int        `json:"-"`
+	Gap    float64    `json:"gap,omitempty"` // s between two pairs, long enough to stay below the speed limit
+	Risky  bool       `json:"-"`             // allowed, but the motor suits the rocket badly, so nothing suggests it
+	Sensor float64    `json:"sensor"`        // m, range sensor above the ground while the rocket stands
+	Gain   [2]float64 `json:"-"`             // on the control settings for tilting and turning, 1 for the standard rocket
 }
 
 // Throttle inverts the thrust curve 0.35u + 0.65u² for a share of full thrust.
@@ -364,8 +366,11 @@ func Compute(c Config, k Kit, loads []Load) Report {
 	for i := range r.Parts {
 		r.Parts[i].Height += lift
 	}
-	// These two stand on the ground: the range sensor always sits 100 mm above it
-	r.Parts = append(r.Parts, Part{legs.Name, legs.Mass, .43 * (325 + lift), .24, "legs"}, Part{Text{"Range sensor", "Abstandssensor"}, 5, 100, 0, "electronics"})
+	r.Sensor = SensorHeight + legs.Lift()
+	if c.HasFlaps() { // their servos sit where the sensor would, so it hangs on a leg
+		r.Sensor = .1
+	}
+	r.Parts = append(r.Parts, Part{legs.Name, legs.Mass, .43 * (325 + lift), .24, "legs"}, Part{Text{"Range sensor", "Abstandssensor"}, 5, r.Sensor * 1000, 0, "electronics"})
 	for _, p := range r.Parts {
 		r.Mass += p.Mass
 		r.CG += p.Mass * p.Height
@@ -399,10 +404,10 @@ func Compute(c Config, k Kit, loads []Load) Report {
 		r.Gap = minGap
 	}
 	var second, unused float64 // speed at the second ignition, part of the impulse that comes too late
-	r.Apogee, r.TopSpeed, second, unused = climb(c, m, kg, r.Drive, r.Gap)
+	r.Apogee, r.TopSpeed, second, unused = climb(c, m, legs, kg, r.Drive, r.Gap)
 	for r.Gap > 0 && r.Gap < maxGap && r.TopSpeed > .8*r.SpeedLimit && second > 9 {
 		r.Gap = math.Round(r.Gap*10+1) / 10
-		r.Apogee, r.TopSpeed, second, unused = climb(c, m, kg, r.Drive, r.Gap)
+		r.Apogee, r.TopSpeed, second, unused = climb(c, m, legs, kg, r.Drive, r.Gap)
 	}
 	if r.Gap > 0 && second == 0 {
 		r.add("error", "build", "Das zweite Paar zündet nicht: Dafür ist die Rakete nach dem ersten zu tief oder zu langsam. Nimm stärkere Motoren oder nur ein Paar.", "The second pair does not ignite: after the first one the rocket is too low or too slow for it. Use stronger motors or one pair only.")
@@ -504,13 +509,13 @@ func (r *Report) check(c Config, m Motor, pack Battery) {
 // little more push than from the propellers alone counts as burnout, even if the motor goes on. A gap above 0 fires a second
 // pair that long after the first, but only if the rocket is high and fast enough by then. If not, vsecond is 0.
 // unused is the part of the impulse that burns after the flight program has given up on the motor.
-func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, vsecond, unused float64) {
-	area := math.Pi * .13 * .13 / 4
+func climb(c Config, m Motor, legs Legs, kg float64, d Propulsion, gap float64) (h, vmax, vsecond, unused float64) {
+	area := TubeDrag + OutsideDrag(legs, d.Radius)
 	if c.Camera != "" {
-		area += CameraDrag / .9
+		area += CameraDrag
 	}
 	if c.HasFlaps() {
-		area += FlapDrag / .9
+		area += FlapDrag
 	}
 	const (
 		dt    = .005
@@ -540,7 +545,7 @@ func climb(c Config, m Motor, kg float64, d Propulsion, gap float64) (h, vmax, v
 		if t > second {
 			push += m.Thrust(t - second)
 		}
-		f := push*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(assist/full)) - .5*Rho*.9*area*v*math.Abs(v)
+		f := push*float64(c.Count) + assist*kg*G*d.Climb(math.Max(0, v), Throttle(assist/full)) - .5*Rho*area*v*math.Abs(v)
 		if weak += dt; f/(kg*G) > c.Assist*1.1 || phase == boost && in < 1.2 || phase == boost2 && in < .6 {
 			weak = 0
 		}

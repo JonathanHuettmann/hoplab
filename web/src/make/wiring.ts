@@ -26,7 +26,7 @@ export const hasFlaps = (r: RocketConfig) => !!(r.finFlaps && r.fins && r.largeF
 export const outputsLeft = (r: RocketConfig) => hasFlaps(r) ? (r.stages === 2 ? 0 : 1) : r.airframe && !r.engine ? 3 : 4
 export const payloadPad = (i: number, flaps?: boolean) => flaps ? PADS[15] : PADS[11 + i]
 
-export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean; flaps?: boolean }
+export type Payload = { sensors: { name: string }[]; serial?: string; outputs: Output[]; cameras: boolean; flaps?: boolean; sensor?: number }
 
 export function devices(p: Payload): Device[] {
   const power: Wire[] = [{ pin: '5V', pad: '5V', colour: 'plus' }, { pin: 'GND', pad: 'G', colour: 'minus' }]
@@ -64,7 +64,7 @@ export function plugPins(p: Payload): { pad: string; colour: Colour }[] {
 
 /** Every wire to cut, in mm. The guide names the same lengths, test/guide.test.mjs compares them with the way through the rocket. */
 export type Cut = { name: Text; count: number; length: number; awg: 12 | 20 | 26; strip: Text; note?: Text }
-export const LENGTH = { motor: 170, battery: 230, bus: 300, near: 120, plug: 300, range: 700, flaps: 400 }
+export const LENGTH = { motor: 170, battery: 230, bus: 300, near: 120, plug: 300, range: 450, rangeLeg: 700, flaps: 400, camera: 150, cameraTrunk: 300 }
 export function cuts(p: Payload): Cut[] {
   const all = devices(p), two = T('2 mm at both ends', '2 mm an beiden Enden'), out: Cut[] = [
     { name: T('Motor controller to the motors', 'Motorregler zu den Motoren'), count: 12, length: LENGTH.motor, awg: 20, strip: T('3 mm and 8 mm', '3 mm und 8 mm') },
@@ -76,7 +76,9 @@ export function cuts(p: Payload): Cut[] {
   if (wires('esp32').length) out.push({ name: T('Live data, XIAO ESP32S3', 'Livedaten, XIAO ESP32S3'), count: 4, length: LENGTH.near, awg: 26, strip: two })
   out.push({ name: T('Servo for the parachute', 'Servo für den Fallschirm'), count: 3, length: LENGTH.near, awg: 26, strip: T('2 mm at one end', '2 mm an einem Ende'), note: T('its own cable, shortened', 'eigenes Kabel, gekürzt') })
   out.push({ name: T('Flight controller to the loose plug', 'Flugregler zum Trennstecker'), count: plugPins(p).length, length: LENGTH.plug, awg: 26, strip: two })
-  if (wires('range').length) out.push({ name: T('Range sensor at the leg', 'Abstandssensor am Bein'), count: 4, length: LENGTH.range, awg: 26, strip: two })
+  if (wires('range').length) out.push({ name: p.flaps ? T('Range sensor at the leg', 'Abstandssensor am Bein') : T('Range sensor', 'Abstandssensor'), count: 4, length: p.flaps ? LENGTH.rangeLeg : LENGTH.range, awg: 26, strip: two })
+  const eye = all.find(d => d.name.en === 'Both cameras')?.wires.length
+  if (eye) out.push({ name: T('Cameras to their joints', 'Kameras bis zur Verzweigung'), count: 2 * eye, length: LENGTH.camera, awg: 26, strip: T('2 mm and 8 mm', '2 mm und 8 mm') }, { name: T('Camera joints to the loose plug', 'Kamera-Verzweigung zum Trennstecker'), count: eye, length: LENGTH.cameraTrunk, awg: 26, strip: T('8 mm and 2 mm', '8 mm und 2 mm') })
   if (p.flaps) out.push({ name: T('Servos of the tail flaps', 'Servos der Heckklappen'), count: 12, length: LENGTH.flaps, awg: 26, strip: two })
   return out
 }
@@ -185,11 +187,13 @@ SERIAL5_BAUD,115
 SERIAL6_PROTOCOL,1
 SERIAL6_BAUD,115
 FLOW_TYPE,5
-FLOW_ORIENT_YAW,-4500
+FLOW_ORIENT_YAW,${p.flaps ? -4500 : -15750}
 RNGFND1_TYPE,10
 RNGFND1_ORIENT,25
 RNGFND1_MIN,0.02
 RNGFND1_MAX,8
+# What it reads while the rocket stands, in m: ${p.flaps ? 'on the leg' : 'in its housing on the tube'}
+RNGFND1_GNDCLR,${(p.sensor ?? 0.1).toFixed(3)}
 # UART6: radio receiver (CRSF from ELRS)
 BRD_ALT_CONFIG,1
 SERIAL7_PROTOCOL,23

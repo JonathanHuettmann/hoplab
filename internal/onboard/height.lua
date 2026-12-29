@@ -24,7 +24,7 @@ local function best_height(ekf, sink, up, LIMIT)
   end
   local h = hs.wrong and math.min(b, ref) or ekf
   -- The range sensor counts if it moves along with the rocket, and only after it has seen the ground come closer from above 1.5 m
-  local r = up > 0.85 and rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) * up - 0.1 or nil
+  local r = up > 0.85 and rangefinder:has_data_orient(25) and (rangefinder:distance_orient(25) - clear()) * up or nil
   if r and r < 7 then
     local gap = r - hs.ref
     if hs.mean and math.abs(gap - hs.mean) < 0.7 then hs.good = hs.good + dt else hs.mean, hs.good = gap, 0 end

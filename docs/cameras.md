@@ -7,7 +7,9 @@ Two cameras sit in a ring of their own **right behind the nose**, not in the pay
 | Hood with window | straight to the horizon |
 | Hood with mirror | down along the body: hatch, propellers, ground, landing |
 
-Both cameras lie flat in the ring and look out to opposite sides. A small mirror at 45 degrees turns one view downwards, so no camera has to stick out into the wind. The two hoods have the same shape, so they brake the rocket evenly on both sides.
+The camera at the window looks between arm 1 (right) and arm 3 (front), the one at the mirror between arm 2 (left) and arm 4 (back).
+
+Both cameras stand in the ring and look out to opposite sides. A small mirror at 45 degrees turns one view downwards, so no camera has to stick out into the wind. The two hoods have the same shape, so they brake the rocket evenly on both sides.
 
 **Status: nobody has built the ring yet.** The parts fit on the computer. The program compiles for the real board, and its video files were checked on a PC with test pictures, also after a cut in the middle. It has not run on a camera.
 
@@ -44,7 +46,9 @@ HopLab counts all of this in height, balance and test flights. Take the cameras 
 | output "Shutter" | D1 |
 | 5V, GND | 5V, GND |
 
-Make shows the numbers of the outputs. Both cameras share the two lines.
+Both cameras share these four wires, they branch in the payload bay. Make shows the numbers of the outputs and a drawing of every wire.
+
+Solder on the back of the XIAO: the camera board covers its front. 5V is printed there as VUSB. In the ring the USB sockets point up, because the lens sits at that end.
 
 1. In the Arduino IDE choose the board `XIAO_ESP32S3` and PSRAM `OPI PSRAM`, then upload.
 2. Put in a memory card of up to 32 GB, formatted as FAT32.

@@ -34,7 +34,7 @@ All flight programs and the hover program check this before they get ready. HopL
 | Acceleration sensor shows gravity | 9.3 to 10.3 m/s² |
 | Rocket and flight controller stand straight | 5° |
 | Rocket stands still | 3° per second |
-| Range sensor sees the ground | 2 to 40 cm |
+| Range sensor sees the ground | as far away as the settings of this rocket say, 12 cm more or less |
 | No speed while standing | 1 m/s |
 | GPS | 3D position, 6 satellites |
 | Battery | 3.7 V per cell |

@@ -50,6 +50,9 @@ export const TALL = 40 // mm more in the bay for can satellites, as in internal/
 export const STRUT = 16, FILM = 0.3
 /** Film for the windows, cut flat. It lies inside against the struts, between the floor and the part above, and springs outwards. */
 export const film = (r: Pick<Rocket, 'tallBay'>, s: Pick<Settings, 'tube'>) => ({ height: 78 + (r.tallBay ? TALL : 0), length: Math.floor(2 * Math.PI * (s.tube / 2 - 1 - FILM / 2)) - 1 })
+/** Range sensor in its housing: height of its lenses above the ground on the standard legs (SensorHeight in Go), direction, hole for the cable */
+export const SENSOR = { z: 268, angle: 67.5, hole: 292 }
+export const onTube = (r: { finFlaps?: boolean; largeFins?: boolean }) => !(r.finFlaps && r.largeFins)
 export const CLAMP = 14 // height of the strut above the underside of the sensor holder
 const ARM = 10, ROD = 6, END = 9, SIDE = END / 2 + 0.2 // the two struts of a leg lie side by side
 
@@ -134,7 +137,7 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     // Nothing may stick out above the sloping roof: the hood lies on it while it is printed
     const below = C.evenOdd([[[ro - 8, z + UP + 8], [ro - 8, z - 50], [ro + UP + 50, z - 50]]]).extrude(80).rotate(90, 0, 0).translate(0, 40, 0)
     const hood = side.subtract(inner).add(flange).intersect(below).subtract(cyl(ro + g, z - 5, z + 60))
-    const glass = box(-9.5, 9.5, -9.5, 9.5, -6, 6).rotate(0, 45, 0).translate(ro + OUT / 2, 0, z + UP - OUT / 2)
+    const glass = box(-11, 9.5, -9.5, 9.5, -6, 6) // further up: the lens of the XIAO sits high.rotate(0, 45, 0).translate(ro + OUT / 2, 0, z + UP - OUT / 2)
     const turn: [number, number, number] = [0, 135, 0]
     add('camera-hood', 'Camera hood with window', 'Kamerahaube mit Fenster', hood.subtract(glass).rotate(0, 0, view), { turn, spin: -view, note: { en: 'Looks to the horizon. Glue a clear sheet of 25 x 25 mm behind the window.', de: 'Blick zum Horizont. Hinter das Fenster eine klare Scheibe mit 25 x 25 mm kleben.' } })
     add('mirror-hood', 'Camera hood with mirror', 'Kamerahaube mit Spiegel', hood.rotate(0, 0, view + 180), { turn, spin: -view - 180, note: { en: 'Looks down along the body. Glue the mirror of 25 x 25 mm below the sloping roof, with its bright side to the camera.', de: 'Blick am Rumpf hinunter. Den Spiegel mit 25 x 25 mm unter das schräge Dach kleben, die spiegelnde Seite zur Kamera.' } })
@@ -263,17 +266,28 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
     rod.push({ name: { en: 'Upper strut, top half, carbon tube 6 x 1 mm', de: 'Obere Strebe, oberer Teil, Carbonrohr 6 x 1 mm' }, count: 4, length: t + 16 - 8 }, { name: { en: 'Upper strut, bottom half, carbon tube 6 x 1 mm', de: 'Obere Strebe, unterer Teil, Carbonrohr 6 x 1 mm' }, count: 4, length: upper - 8 - (t + 76) })
   } else rod.push({ name: { en: 'Upper strut, carbon tube 6 x 1 mm', de: 'Obere Strebe, Carbonrohr 6 x 1 mm' }, count: 4, length: upper - 16 })
 
-  // Range sensor under a lower strut, looking straight down
-  const slope = (Math.atan2(170 - foot.z, foot.r - px) * 180) / Math.PI
-  add('sensor-holder', 'Range sensor holder', 'Halter für den Abstandssensor', box(-20, 20, -14, 14, 0, 2.4).add(box(-9, 9, -6, 6, 0, 23)).subtract(along(ROD / 2 + 0.15, -40, 40, 0, 0).rotate(0, slope, 0).translate(0, 0, CLAMP)).subtract(box(-40, 40, -0.7, 0.7, CLAMP, 30)).subtract(M.union([box(-18, -15.5, -12, 12, -1, 5), box(15.5, 18, -12, 12, -1, 5)])).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(5, 0, CLAMP + 6.4)),
-    { apart: true, note: { en: 'Clamps on a lower strut. The sensor sits underneath and looks straight down.', de: 'Klemmt an einer unteren Strebe. Der Sensor sitzt darunter und schaut senkrecht nach unten.' } })
+  // Range sensor: in a housing on the tube, between leg and fin, where it sees the ground past everything. With flaps their
+  // servos sit there, so it hangs under a lower strut instead
+  if (onTube(r)) {
+    const o = ro + g, w = 16.75, h = 14.95, { z, angle } = SENSOR
+    const shell = M.hull([box(20, o + 21, -w, w, z - 2, z + 19), box(20, o + 1.6, -12, 12, z + 41, z + 42)])
+    const hollow = M.hull([box(o + 1.8, o + 19.2, -h, h, z - 10, z + 18), box(o + 1.8, o + 2.4, -10, 10, z + 36, z + 37)])
+    const rails = M.union([box(o, o + 20, 9.6, h + 1, z + 12.2, z + 16.2), box(o, o + 20, -h - 1, -9.6, z + 12.2, z + 16.2)])
+    const holes = M.union([-1, 1].flatMap(a => [-1, 1].map(b => cyl(0.8, z + 10, z + 17, o + 10.5 + a * 6, b * 12.15, 0.8, 20))))
+    add('sensor-housing', 'Range sensor housing', 'Gehäuse für den Abstandssensor', shell.subtract(hollow).add(rails.intersect(shell)).subtract(holes).subtract(along(3.2, 20, o + 5, 0, SENSOR.hole)).subtract(cyl(o, 0, 1000)).rotate(0, 0, angle),
+      { spin: -angle, note: { en: 'Glued on the tube over the 6 mm hole. The sensor is screwed in from below.', de: 'Wird über dem 6-mm-Loch auf das Rohr geklebt. Der Sensor wird von unten eingeschraubt.' } })
+  } else {
+    const slope = (Math.atan2(170 - foot.z, foot.r - px) * 180) / Math.PI
+    add('sensor-holder', 'Range sensor holder', 'Halter für den Abstandssensor', box(-20, 20, -14, 14, 0, 2.4).add(box(-9, 9, -6, 6, 0, 23)).subtract(along(ROD / 2 + 0.15, -40, 40, 0, 0).rotate(0, slope, 0).translate(0, 0, CLAMP)).subtract(box(-40, 40, -0.7, 0.7, CLAMP, 30)).subtract(M.union([box(-18, -15.5, -12, 12, -1, 5), box(15.5, 18, -12, 12, -1, 5)])).subtract(along(1.6, -20, 20, 0, 0).rotate(0, 0, 90).translate(5, 0, CLAMP + 6.4)),
+      { apart: true, note: { en: 'Clamps on a lower strut. The sensor sits underneath and looks straight down.', de: 'Klemmt an einer unteren Strebe. Der Sensor sitzt darunter und schaut senkrecht nach unten.' } })
+  }
 
   // Screws of the decks pass through the collars on the outside
   const screws = M.union(drill.map(o => radial(o.size / 2, o.z, o.angles)))
   for (const p of parts) if (p.id === 'tail' || p.id === 'arm-ring') p.solid = p.solid.subtract(screws)
 
   // Body tube as three pieces with couplers, for teams that cannot get a tube
-  drill.push({ z: 275, angles: [45], size: 6, what: { en: 'cable of the range sensor', de: 'Kabel des Abstandssensors' } })
+  drill.push({ ...(onTube(r) ? { z: SENSOR.hole, angles: [SENSOR.angle] } : { z: 275, angles: [45] }), size: 6, what: { en: 'cable of the range sensor', de: 'Kabel des Abstandssensors' } })
   const tubeHoles = () => M.union([...drill.map(o => radial(o.size / 2, o.z, o.angles)), passage(ARM / 2 + 0.3), door])
   const body = () => ring(ro, ri, 150, 690).subtract(tubeHoles())
   if (s.printTube) {

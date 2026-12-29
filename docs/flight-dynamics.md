@@ -39,11 +39,20 @@ With failures, two E20 and 10 flights each: no ignition, late ignition, one dud 
 
 Beyond 45 m/s it fails more often: three E20 at 56 m/s landed 14 of 20. Hard acceleration is a problem of its own: one F67 at 41 m/s landed 23 of 30, so we left that motor out of the library. HopLab therefore reports a problem above that speed and offers rockets that work instead, each with its height and speed. In **Build**, click a fin to change its size, or use one of the proposals.
 
+## What the legs do to it
+
+Until version 0.10.0 the simulator forgot the drag of the legs. Now every strut, damper, foot, arm and motor brakes at its own place, with textbook values for round and square rods. Nobody has measured it yet. Two things came out:
+
+- **On the way up legs are harmless.** They sit at the tail and help to keep the nose up, like fins. They cost height: 12 to 20 % less, the most for the fastest rocket.
+- **On the way down they lead.** Falling tail first, legs and fins want to turn the rocket around. The heavy CanSat trial tipped over in 6 of 40 flights with wind up to 6 m/s and came down under the parachute.
+
+The rocket was leaning against the wind to stay above the launch point, so the air hit it from the side, and one propeller was already idling. Now it falls almost upright, starts to push at 7 m/s instead of 12, and flies back to the launch point while it brakes. The same 40 flights: all landed, tilted 34° at most.
+
 ## Falling gently
 
-While falling tail first, large fins want to turn the rocket around. Above about 17 m/s propellers at low thrust could not always prevent that, and with a weak battery some rockets hit the ground at up to 12 m/s. Now the propellers push a little more from 12 m/s on. With a battery that gives 25 % less thrust, two E20 and 40 flights each:
+*The numbers of this section are from before the legs had drag.* While falling tail first, large fins want to turn the rocket around. Above about 17 m/s propellers at low thrust could not always prevent that, and with a weak battery some rockets hit the ground at up to 12 m/s. Then the propellers pushed a little more from 12 m/s on. With a battery that gives 25 % less thrust, two E20 and 40 flights each:
 
-| | Before | Now |
+| | Before | After |
 |---|---|---|
 | Large fixed fins | 25 landed | 36 landed, 4 under the parachute |
 | With flaps | 35 landed, 4 hard | 39 landed, 1 hard |

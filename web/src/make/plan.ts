@@ -6,7 +6,7 @@ import type { Rocket, Rod, Settings } from './cad'
 import type { Design, Part } from './workshop'
 import { guide, type Guide } from './assembly'
 import { metres, plugPins, hasFlaps, outputsLeft, type Output, type Payload } from './wiring'
-import { film, FILM, offsets, tubeScrew } from './cad'
+import { film, FILM, offsets, SENSOR, tubeScrew } from './cad'
 
 export type Item = { id: string; group: Group; name: Text; count: number; note?: Text; price?: { amount: number; currency: string }; url?: string }
 /** Opening for the battery: height above ground and width, straight across */
@@ -102,7 +102,9 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   if (long) add('m3x10', 'small', decks * 3, T('Screw M3 x 10', 'Schraube M3 x 10'), { note: T('Through the wall of the tube into the decks. This tube is thick, 8 mm would hold too little.', 'Durch die Rohrwand in die Platten. Dieses Rohr ist dick, 8 mm würden zu wenig fassen.') })
   add('m3x8', 'small', (long ? 0 : decks * 3) + 12 + 16 + 2 + 12 + (kit.camera ? 3 : 0), T('Screw M3 x 8', 'Schraube M3 x 8'), { note: T('Decks, spacers, bay, nose, propeller motors. Motors below size 2203 usually take M2.', 'Platten, Abstandsbolzen, Fach, Spitze, Propellermotoren. Motoren unter Größe 2203 brauchen meist M2.') })
   add('m3x20', 'small', 8, T('Screw M3 x 20 with lock nut', 'Schraube M3 x 20 mit Stoppmutter'), { note: T('One through each arm beside the body, one through each motor plate.', 'Je eine durch jeden Ausleger neben dem Rumpf und durch jede Motorplatte.') })
-  add('m3x18', 'small', 13, T('Screw M3 x 18, nine lock nuts', 'Schraube M3 x 18, neun Stoppmuttern'), { note: T('Struts at the body, range sensor, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, Abstandssensor, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') })
+  const housed = printed.some(x => x.id === 'sensor-housing')
+  if (housed) add('m2x8', 'small', 4, T('Screw M2 x 8', 'Schraube M2 x 8'), { note: T('Range sensor in its housing. They cut their own thread.', 'Abstandssensor in seinem Gehäuse. Sie schneiden ihr Gewinde selbst.') })
+  add('m3x18', 'small', housed ? 12 : 13, housed ? T('Screw M3 x 18, eight lock nuts', 'Schraube M3 x 18, acht Stoppmuttern') : T('Screw M3 x 18, nine lock nuts', 'Schraube M3 x 18, neun Stoppmuttern'), { note: housed ? T('Struts at the body, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') : T('Struts at the body, range sensor, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, Abstandssensor, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') })
   add('m3x30', 'small', 4, T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'), { note: T('Struts at the feet.', 'Streben an den Füßen.') })
   add('m3-spacer', 'small', 8, T('Spacer M3 x 20, nylon', 'Abstandsbolzen M3 x 20, Nylon'), { note: T('Flight controller and motor controller.', 'Flugregler und Motorregler.') })
   if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 82 mm, nylon, with nuts', 'Gewindestange M3, 82 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
@@ -137,7 +139,7 @@ export function payloadOf(kit: Kit, modules: { part: HopPart; name: string }[], 
   const xiao: Record<string, string> = kit.camera?.id === 'camera-xiao-sense' ? { video: 'D0', shutter: 'D1' } : {}
   const outputs: Output[] = modules.flatMap(m => m.part.outputs.map(o => ({ module: same(m.name), output: o.name })))
     .concat(kit.camera?.outputs.map(o => ({ module: T('Both cameras', 'Beide Kameras'), output: o.name, pin: xiao[o.id] })) ?? []).slice(0, outputsLeft(rocket))
-  return { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera, flaps: hasFlaps(rocket) }
+  return { sensors, serial: modules.find(m => !m.part.driver && m.part.connection === 'serial')?.name, outputs, cameras: !!kit.camera, flaps: hasFlaps(rocket), sensor: hasFlaps(rocket) ? 0.1 : (SENSOR.z + (kit.legs?.legs?.clearance ?? 150) - 150) / 1000 }
 }
 
 /** Everything the building guide needs to know about this project */

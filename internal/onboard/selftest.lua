@@ -1,3 +1,6 @@
+-- What the range sensor reads while the rocket stands: RNGFND1_GNDCLR, in m
+local function clear() return rangefinder:ground_clearance_orient(25) end
+
 -- Self-test on the ground, once a second. The rocket has to stand still. Returns nil while it is still collecting,
 -- otherwise the list of what is wrong. ArduPilot's own checks come on top. A rocket with more to check passes a function.
 local st = { n = 0, a = { 0, 0, 0 }, w = { 0, 0, 0 }, bad = nil, told = {}, at = 0 }
@@ -19,7 +22,7 @@ local function selftest(more)
   if lean > 5 then wrong("lean", lean) end
   if turn > 0.05 then wrong("turning", math.deg(turn)) end
   local r = rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) or -1
-  if r < 0.02 or r > 0.4 then wrong("range", r) end
+  if r < math.max(0.02, clear() - 0.12) or r > clear() + 0.12 then wrong("range", r) end -- also finds the settings of another rocket
   local v = ahrs:get_velocity_NED()
   if v and v:length() > 1 then wrong("speed", v:length()) end
   if gps:status(0) < 3 or gps:num_sats(0) < 6 then wrong("gps", gps:num_sats(0)) end

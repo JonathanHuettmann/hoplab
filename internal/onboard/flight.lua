@@ -30,6 +30,7 @@ local IS_SIM = param:get("SIM_RATE_HZ") ~= nil
 local ID = { BOOT = 0, READY = 1, SPOOL = 2, BOOST = 3, COAST = 4, FALL = 5, BRAKE = 6, LAND = 7, DONE = 8, HOLD = 9, EMERGENCY = 10, BLIND = 11, GAP = 12, BOOST2 = 13 }
 local phase, t0, yaw0, ignited, calm, tilted, last_sent = "BOOT", 0, 0, false, 0, 0, 0
 local abort, still = false, 0
+local can = nil -- braking the propellers can really do, m/s2, measured while falling
 
 mavlink:init(1, 10)
 mavlink:register_rx_msgid(CMD_LONG)
@@ -92,11 +93,12 @@ end
 
 -- Lean against drift, using speed and distance to the launch point. Under strong thrust and in fast air the same lean pushes
 -- sideways much harder, so lean less there. Otherwise the correction overshoots and the rocket starts to swing.
-local function hold_course(thrust, pos, v)
+local function hold_course(thrust, pos, v, most)
   local ax, ay = -1.2 * v:x() - 0.3 * pos:x(), -1.2 * v:y() - 0.3 * pos:y()
   local c, s, m = math.cos(math.rad(yaw0)), math.sin(math.rad(yaw0)), LEAN:get()
   local fwd, right = c * ax + s * ay, -s * ax + c * ay
   local k = G * math.max(1, -ahrs:get_accel():z() / G, -v:z() / 8)
+  m = math.min(m, most or m)
   local roll, pitch = clamp(math.deg(right / k), m), clamp(-math.deg(fwd / k), m)
   -- Too fast for the propellers: the fins lead. Follow the flight path instead of fighting them, and turn the propellers
   -- faster, otherwise they only idle along in the air and cannot damp anything.
@@ -140,7 +142,7 @@ local function blind_descent()
   if blind.sink < -2 then upright(climbing(blind.sink)) return end
   if blind.h > 40 then return "no position high up" end
   local ground = blind.h
-  if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and blind.h < 12 then ground = rangefinder:distance_orient(25) - 0.1 end
+  if rangefinder:has_data_orient(25) and rangefinder:distance_orient(25) < 7 and blind.h < 12 then ground = rangefinder:distance_orient(25) - clear() end
   if ground < 5 then blind.low = blind.low or now() end
   local rest, want, ff = ground - 1, 0.6 + math.max(0, now() - (blind.low or now()) - 5) * 0.05, 0
   if rest > 0 then want = math.min(math.sqrt(0.36 + 2 * 5 * rest), 12); if blind.sink > 1 then ff = 5 / G end end
@@ -266,13 +268,21 @@ local function step()
     hold_course(climbing(sink), pos, v)
     if sink > 0 then enter("FALL") end
   elseif phase == "FALL" then
-    -- Falling tail first above about 17 m/s the fins turn the rocket around, stronger than propellers at low thrust can prevent
-    hold_course(0.6 + 0.12 * clamp(math.max(sink - 12, 0), 5), pos, v)
+    -- Falling tail first, legs and fins want to turn the rocket around. Leaning against the wind makes that worse, and
+    -- propellers at low thrust cannot prevent it. So fall upright and not too fast, the way back comes while braking.
+    local push = 0.6 + 0.1 * clamp(math.max(sink - 7, 0), 6)
+    hold_course(push, pos, v, math.max(12 - 1.5 * sink, 3))
+    -- A weak battery shows here: less thrust arrives than was asked for. Then brake more gently and start earlier.
+    -- About half of the thrust counts, the rest is for steering and for the losses in its own downwash.
+    if t > 0.4 then
+      local a = clamp(G * (0.52 * force / push / WEIGHT:get() - 1), BRAKE:get())
+      can = (can or a) + (math.max(a, 1.5) - (can or a)) * 0.03
+    end
     -- 0.25 s ahead, until thrust has built up
-    if h - 0.25 * sink < sink * sink / (2 * BRAKE:get()) + MARGIN:get() or abort then enter("BRAKE") end
+    if h - 0.25 * sink < sink * sink / (2 * (can or BRAKE:get())) + MARGIN:get() or abort then enter("BRAKE") end
   elseif phase == "BRAKE" then
     flaps(0, 0, 0, 0)
-    local a, rest = BRAKE:get(), h - MARGIN:get()
+    local a, rest = can or BRAKE:get(), h - MARGIN:get()
     local want = 0.8
     if rest > 0 then want = math.sqrt(0.64 + 2 * a * rest) end
     want = math.min(want, math.max(sink, 0.8))
@@ -282,7 +292,9 @@ local function step()
     -- Height unsure and no ground in sight: it is further down than thought. Go on sinking, never climb.
     if hs.wrong and not seen and rest < 0.3 then want = hs.now > 9 and 3 or 1.5 end
     local target, ff = Vector3f(), Vector3f()
-    target:x(clamp(-0.6 * pos:x(), 4)); target:y(clamp(-0.6 * pos:y(), 4)); target:z(want)
+    -- With a weak battery brake first and fly back later: leaning in a fast fall takes away the thrust for braking
+    local back = math.max(0, math.min(1, math.max((6 - sink) / 3, (a / BRAKE:get() - 0.5) * 3)))
+    target:x(v:x() + back * (clamp(-0.6 * pos:x(), 4) - v:x())); target:y(v:y() + back * (clamp(-0.6 * pos:y(), 4) - v:y())); target:z(want)
     if want > 1 then ff:z(-a) end
     vehicle:set_target_velaccel_NED(target, ff, true, yaw0, false, 0, false)
     -- Told to sink but standing still: that is the ground, whatever the height says
