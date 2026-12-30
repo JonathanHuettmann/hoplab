@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
+import { COLOURS, type Colours } from './colours'
 import type { HopPart, RocketConfig } from './api'
 import { CAMERA_RING, HIGH, variant, type Kit } from './project'
 import { engineRocket, makeStand, type Moving } from './engineModel'
@@ -15,7 +16,7 @@ import { makeTower } from './towerModel'
 import { towerOf } from './project'
 
 export type Pose = { north: number; east: number; height: number; roll: number; pitch: number; yaw: number }
-export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway: boolean; ids?: string[] }
+export type Look = { config: RocketConfig; kit: Kit; modules: HopPart[]; cutaway: boolean; ids?: string[]; colours?: Colours }
 
 const R = 0.035, ORANGE = 0xfe3a04
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
@@ -286,16 +287,16 @@ export class RocketScene {
     const glass = cutaway ? { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide } : {}
     const cyl = (r: number, a: number, b: number, m: THREE.Material, open = false) => add(new THREE.CylinderGeometry(r, r, b - a, 48, 1, open), m, (a + b) / 2)
     const carbon = () => mat('#2a2f33', { roughness: 0.45 })
-    const white = '#fbfbf8', E = config.tallBay ? 0.04 : 0, K = kit.camera ? CAMERA_RING / 1000 : 0 // taller bay and camera ring move the nose up
+    const colours = look.colours ?? COLOURS, white = colours.body, E = config.tallBay ? 0.04 : 0, K = kit.camera ? CAMERA_RING / 1000 : 0 // taller bay and camera ring move the nose up
 
     if (exact) {
-      for (const p of piecesOf(exact)) {
+      for (const p of piecesOf(exact, colours)) {
         part = p.part
         add(p.geometry, mat(p.colour, p.clear ? { transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false } : p.shell && cutaway ? glass : {}))
       }
     } else cyl(R, 0.15, 0.69, mat(white, glass), true)
     if (exact) { /* all there */ } else if (cutaway) {
-      part = 'bay'; cyl(R, 0.69, 0.79 + E, mat(ORANGE, { ...glass, opacity: 0.14 }), true); part = 'body'
+      part = 'bay'; cyl(R, 0.69, 0.79 + E, mat(colours.body, { ...glass, opacity: 0.14 }), true); part = 'body'
       const wall = () => mat('#8d969c')
       for (const h of [0.156, 0.232, 0.258, 0.326, 0.47, 0.525, 0.69, 0.787 + E]) cyl(R - 0.002, h, h + 0.003, wall())
       part = 'parachute'; cyl(0.031, 0.535, 0.64, mat('#f2c84b'))
@@ -317,12 +318,12 @@ export class RocketScene {
       const n = Math.max(1, modules.length) // one stripe per module, so the outside shows what is inside
       if (!config.clearBay) modules.forEach((m, i) => { part = ids?.[i] ?? 'bay'; const s = add(new THREE.CylinderGeometry(R + 0.0009, R + 0.0009, (0.07 + E) / n, 48, 1, true, -0.5, 1), mat(m.color), 0.705 + ((0.07 + E) * (i + 0.5)) / n); s.rotation.y = Math.PI / 4 })
     }
-    if (kit.camera && !exact) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, cutaway })
+    if (kit.camera && !exact) cameraRing(this.body, { radius: R, from: 0.79 + E, ring: K, camera: kit.camera, colour: colours.body, cutaway })
     // Pointed arch nose
     part = 'body'
     const L = 0.12, rho = (R * R + L * L) / (2 * R)
     const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-    if (!exact) add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E + K)
+    if (!exact) add(new THREE.LatheGeometry(curve, 48), mat(colours.accent, cutaway ? { ...glass, opacity: 0.3 } : {}), 0.79 + E + K)
 
     let y = 0.699
     modules.forEach((m, i) => {
@@ -369,12 +370,12 @@ export class RocketScene {
         const sheet = (points: [number, number][], colour: string | number) => { add(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p => new THREE.Vector2(...p))), { depth: 0.0015, bevelEnabled: false }), mat(colour), 0, x * R, z * R).rotation.y = Math.PI / 2 - a }
         if (hasFlaps(config)) { // see FLAP in make/cad.ts
           const [from, to, bottom, top] = [FLAP.from, FLAP.to, FLAP.bottom, FLAP.hinge + 3.5].map(v => v / 1000), out = R + FLAP.out / 1000
-          sheet([[0, 0.155], [0.004, 0.155], [0.004, top], [to + 0.001, top], [to + 0.001, 0.155], [wide, 0.155], [wide, tip], [0, root]], ORANGE)
+          sheet([[0, 0.155], [0.004, 0.155], [0.004, top], [to + 0.001, top], [to + 0.001, 0.155], [wide, 0.155], [wide, tip], [0, root]], colours.accent)
           sheet([[from, bottom], [to, bottom], [to, top - 0.001], [from, top - 0.001]], '#30363a')
           add(new THREE.BoxGeometry(0.0275, 0.0228, 0.0122), mat('#30363a'), FLAP.servo / 1000, x * out, z * out).rotation.y = -a
           const at = R + FLAP.at / 1000, side = -FLAP.horn / 1000
           cyl(0.0008, FLAP.hinge / 1000, FLAP.shaft / 1000, mat('#aeb4b8')).position.set(x * at + z * side, (FLAP.hinge + FLAP.shaft) / 2000, z * at - x * side)
-        } else sheet([[0, 0.155], [wide, 0.155], [wide, tip], [0, root]], ORANGE)
+        } else sheet([[0, 0.155], [wide, 0.155], [wide, tip], [0, root]], colours.accent)
       }
 
       // Damped leg, turned by 45 degrees

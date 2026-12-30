@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { coloursOf, ROLES } from './colours'
 import { useEffect, useRef, useState } from 'react'
 import { importPart, post, type HopPart, type Info, type Plan, type Project, type Text } from './api'
 import { Inspect, type Selection } from './Inspect'
@@ -26,6 +27,7 @@ export function Build({ readyMade, design, project, change, info, plan, reload, 
   const c = project.rocket, r = plan?.report, kind = variant(c), high = kind === HIGH, bay = high ? info.highBay : c.tallBay ? info.tallBay : info.bay
   const payloads = info.parts.filter(p => p.kind === 'payload'), modules = payloads.filter(p => p.category !== 'camera' || c.engine) // cameras have a ring of their own
   // A part that is not on this computer stays visible, so it can be imported or removed
+  const paint = coloursOf(project)
   const mods = project.payload.map(p => partOf(payloads, p) ?? { kind: 'payload', id: p.module, version: '', name: { de: 'Fehlt: ' + p.module, en: 'Missing: ' + p.module }, about: { de: '', en: '' }, color: '#b3261e', mass: 0, height: 0, own: false, library: false, outputs: [], signals: [], settings: [] } satisfies HopPart)
   const [query, setQuery] = useState(''), [category, setCategory] = useState('')
   const offered = modules.filter(p => (!category || p.category === category) && matches(query, L(p.name), L(p.about), ...p.signals.map(s => L(s.name))))
@@ -93,6 +95,7 @@ export function Build({ readyMade, design, project, change, info, plan, reload, 
         <li>{row('legs', L('Landebeine', 'Landing legs'), mass('legs'))}</li>
         {high && <li><button aria-current={selected === 'pad' || undefined} onClick={() => setSelected('pad')}><span>{L('Startturm', 'Launch tower')}</span><small>{N(towerOf(c).rail, 1)} m</small></button></li>}
       </ul>
+      <fieldset className="paint"><legend>{L('Farben', 'Colours')}</legend>{ROLES.map(([r, t]) => <label key={r}><input type="color" value={paint[r]} onChange={e => change({ colours: { ...paint, [r]: e.target.value } })} />{L(t)}</label>)}</fieldset>
       <details open={news.length > 0 || info.partProblems.length > 0 || undefined}><summary>{L('Eigene Teile importieren', 'Import your own parts')}{own.length > 0 && ` (${own.length})`}</summary><div className="more">
       <button className="import" onClick={() => picker.current?.click()}><b>{L('Datei wählen oder hier ablegen', 'Choose a file or drop it here')}</b><small>{L('Teil als .zip oder part.json, Motor als .eng, Entwurf aus OpenRocket als .ork', 'Part as .zip or part.json, motor as .eng, design from OpenRocket as .ork')}</small></button>
       <input ref={picker} id="import" type="file" multiple hidden accept=".zip,.json,.eng,.ork" onChange={e => { bring([...(e.target.files ?? [])]); e.target.value = '' }} />

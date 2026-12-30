@@ -3,10 +3,10 @@
 import { strToU8 } from 'fflate'
 
 export type Outline = [number, number][][] // rings of the shadow a part throws on the bed, holes included
-export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number; test?: boolean }
+export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number; test?: boolean; colour?: string }
 export type Spot = { piece: number; x: number; y: number; turn: number } // centre of the part, turned about it by degrees
 /** test: the few small parts to print first, to see whether everything fits */
-export type Plate = { test?: boolean; hot: boolean; tower?: boolean; spots: Spot[]; grams: number; height: number; used: number }
+export type Plate = { test?: boolean; colour?: string; hot: boolean; tower?: boolean; spots: Spot[]; grams: number; height: number; used: number }
 export type Bed = { bed: [number, number, number]; blocked?: [number, number, number, number]; tower?: [number, number, number, number]; centre?: boolean }
 
 const CELL = 2 // mm, size of the squares everything is compared in
@@ -74,10 +74,14 @@ function mark(bed: Uint32Array, words: number, m: Mask, x: number, y: number) {
   }
 }
 
-/** The parts of the test fit get a plate of their own, one copy each, then all others. */
-export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): { plates: Plate[]; tooLarge: number[] } {
-  const first = lay(pieces.map(p => ({ ...p, count: p.test ? 1 : 0 })), { ...printer, tower: undefined }, gap, true), rest = lay(pieces.map(p => p.test ? { ...p, count: p.count - 1 } : p), printer, gap, oneMaterial)
-  return { plates: [...first.plates.map(p => ({ ...p, test: true })), ...rest.plates], tooLarge: [...new Set([...first.tooLarge, ...rest.tooLarge])].sort((a, b) => a - b) }
+const ROOMY = 12 // mm, tried first: room for supports and brims
+/** The parts of the test fit get a plate of their own, one copy each, then all others. split: a plate of its own for every colour.
+    Parts move apart where that needs no further plate. */
+export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean, split = false): { plates: Plate[]; tooLarge: number[] } {
+  const spread = (p: Piece[], one: boolean) => { const tight = lay(p, printer, gap, one), wide = gap < ROOMY ? lay(p, printer, ROOMY, one) : tight; return wide.plates.length <= tight.plates.length && wide.tooLarge.length <= tight.tooLarge.length ? wide : tight }
+  const first = lay(pieces.map(p => ({ ...p, count: p.test ? 1 : 0 })), { ...printer, tower: undefined }, gap, true), rest = pieces.map(p => p.test ? { ...p, count: p.count - 1 } : p)
+  const groups = (split ? [...new Set(pieces.map(p => p.colour))] : [undefined]).map(colour => ({ colour, ...spread(split ? rest.map(p => p.colour === colour ? p : { ...p, count: 0 }) : rest, oneMaterial) }))
+  return { plates: [...first.plates.map(p => ({ ...p, test: true })), ...groups.flatMap(g => g.plates.map(p => (split ? { ...p, colour: g.colour } : p)))], tooLarge: [...new Set([first, ...groups].flatMap(g => g.tooLarge))].sort((a, b) => a - b) }
 }
 
 /** Large parts first, each on the first plate with room. Small parts end up inside the rings of large ones. */

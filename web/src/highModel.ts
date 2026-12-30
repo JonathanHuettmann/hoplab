@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { foldingLegs } from './engineModel'
 import type { Moving } from './engineModel'
 import type { Look } from './scene'
+import { COLOURS } from './colours'
 import { cameraRing } from './cameraModel'
 import { CAMERA_RING, highScale } from './project'
 
@@ -25,6 +26,7 @@ export function makeSatellite() {
 
 export function highRocket(body: THREE.Group, look: Look): Moving & { props: THREE.Object3D[] } {
   const { config, kit, modules, cutaway, ids } = look, motor = kit.motor?.motor, K = kit.camera ? CAMERA_RING / 1000 : 0, NOSE = NOSE0 + K
+  const colours = look.colours ?? COLOURS
   let part = 'body', into: THREE.Object3D = body
   const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; o.userData.part = part
@@ -35,21 +37,21 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
   const carbon = () => mat('#2a2f33', { roughness: 0.45 }), box = (w: number, a: number, b: number, d: number, c: string) => add(new THREE.BoxGeometry(w, b - a, d), mat(c), (a + b) / 2)
 
   // Body, bay, nose
-  cyl(R, FOOT, BAY, mat('#fbfbf8', glass), true); cyl(R, BAY + 0.16, NOSE0, mat('#fbfbf8', glass), true)
-  if (kit.camera) cameraRing(body, { radius: R, from: NOSE0, ring: K, camera: kit.camera, cutaway, hatch: true })
+  cyl(R, FOOT, BAY, mat(colours.body, glass), true); cyl(R, BAY + 0.16, NOSE0, mat(colours.body, glass), true)
+  if (kit.camera) cameraRing(body, { radius: R, from: NOSE0, ring: K, camera: kit.camera, colour: colours.body, cutaway, hatch: true })
   cyl(R + 0.0008, FOOT, FOOT + 0.01, carbon(), true)
   part = 'bay'
   // The hatch lies between two arms, on the side the spring pushes the satellite out of
   const wide = 1.59, side = -Math.PI / 4 - wide / 2 + Math.PI
-  const wall = add(new THREE.CylinderGeometry(R, R, 0.16, 48, 1, true, side + wide, Math.PI * 2 - wide), mat(cutaway ? ORANGE : '#fbfbf8', cutaway ? { ...glass, opacity: 0.14 } : {}), BAY + 0.08)
+  const wall = add(new THREE.CylinderGeometry(R, R, 0.16, 48, 1, true, side + wide, Math.PI * 2 - wide), mat(colours.body, cutaway ? { ...glass, opacity: 0.14 } : {}), BAY + 0.08)
   wall.receiveShadow = true
   const hatch = new THREE.Group(); hatch.position.set(Math.sin(side) * R, BAY + 0.08, Math.cos(side) * R); body.add(hatch); into = hatch
-  add(new THREE.CylinderGeometry(R + 0.0008, R + 0.0008, 0.158, 24, 1, true, side, wide), mat(ORANGE, { side: THREE.DoubleSide, ...(cutaway && { transparent: true, opacity: 0.45, depthWrite: false }) }), 0, -hatch.position.x, -hatch.position.z)
+  add(new THREE.CylinderGeometry(R + 0.0008, R + 0.0008, 0.158, 24, 1, true, side, wide), mat(colours.accent, { side: THREE.DoubleSide, ...(cutaway && { transparent: true, opacity: 0.45, depthWrite: false }) }), 0, -hatch.position.x, -hatch.position.z)
   into = body
   part = 'body'
   const L = 0.27, rho = (R * R + L * L) / (2 * R)
   const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-  add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), NOSE)
+  add(new THREE.LatheGeometry(curve, 48), mat(colours.accent, cutaway ? { ...glass, opacity: 0.3 } : {}), NOSE)
 
   let y = BAY + 0.004
   const cargo: THREE.Object3D[] = []
@@ -80,7 +82,7 @@ export function highRocket(body: THREE.Group, look: Look): Moving & { props: THR
   part = 'fins'
   if (config.fins) for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2, s = new THREE.Shape(); s.moveTo(0, 0.18); s.lineTo(0.065, 0.17); s.lineTo(0.065, 0.23); s.lineTo(0, 0.32)
-    add(new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false }), mat(ORANGE), 0, Math.sin(a) * R, -Math.cos(a) * R).rotation.y = Math.PI / 2 - a
+    add(new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false }), mat(colours.accent), 0, Math.sin(a) * R, -Math.cos(a) * R).rotation.y = Math.PI / 2 - a
   }
 
   // Arms: hinged at the body, folded they point up along it, the blades hang down beside the motor

@@ -11,10 +11,10 @@ import { zipSync } from 'fflate'
 
 const dir = mkdtempSync(join(tmpdir(), 'hoplab-plates-')), out = process.argv[2]
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
-execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/plates.ts src/make/printers.ts`, { stdio: 'inherit' })
+execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/plates.ts src/make/printers.ts src/colours.ts`, { stdio: 'inherit' })
 for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
-const { design, defaults, forPrint } = await load('cad.js'), { arrange, threeMF, towerOn } = await load('plates.js'), { PRINTERS } = await load('printers.js')
+const { design, defaults, forPrint } = await load('cad.js'), { arrange, threeMF, towerOn } = await load('plates.js'), { PRINTERS } = await load('printers.js'), { roleOf } = await load('../colours.js')
 const wasm = await Module(); wasm.setup()
 const C = wasm.CrossSection
 let bad = 0
@@ -72,6 +72,11 @@ for (const [name, rocket, set] of [['standard', base, {}], ['large fins, printed
     if (t.plates.reduce((s, p) => s + p.spots.length, 0) + t.tooLarge.reduce((s, i) => s + pieces[i].count, 0) !== total) fail(printer.id, 'loses parts beside the prime tower')
     if (t.tooLarge.length > tooLarge.length) fail(printer.id, 'has parts that no longer fit beside the prime tower:', t.tooLarge.map(i => pieces[i].id).join(', '))
     for (const pl of t.plates) if (pl.tower) for (const s of pl.spots) if (new C(pieces[s.piece].outline, 'EvenOdd').rotate(s.turn).translate(s.x, s.y).intersect(corner).area() > 0.01) fail(printer.id, pieces[s.piece].id, 'stands in the prime tower')
+    // A plate of its own for every colour
+    const many = pieces.map(p => ({ ...p, colour: roleOf(p.id) })), byColour = arrange(many, printer, gap, false, true)
+    if (byColour.plates.reduce((s, p) => s + p.spots.length, 0) + byColour.tooLarge.reduce((s, i) => s + pieces[i].count, 0) !== total) fail(printer.id, 'loses parts when every colour has its own plates')
+    for (const pl of byColour.plates) if (!pl.test && pl.spots.some(s => many[s.piece].colour !== pl.colour)) fail(printer.id, 'mixes colours on a plate')
+    if (printer.id === 'bambu-lab-p3c') console.log('    by colour:', byColour.plates.map(p => `${p.test ? 'test fit' : p.colour} ${p.spots.length}`).join(', '))
     if (out && ['bambu-lab-p2s', 'prusa-core-one'].includes(printer.id)) { mkdirSync(out, { recursive: true }); plates.forEach((p, i) => writeFileSync(join(out, `${name.split(/[ ,]/)[0]} ${printer.id} ${i + 1}.3mf`), zipSync(threeMF(`Plate ${i + 1}`, p, pieces, shapes, printer)))) }
   }
 }

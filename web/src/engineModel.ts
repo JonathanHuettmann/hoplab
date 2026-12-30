@@ -2,9 +2,10 @@
 // 3D model of the experimental rocket with a throttled, steerable engine. Heights follow internal/rocket/engine.go.
 import * as THREE from 'three'
 import type { Look } from './scene'
+import { COLOURS } from './colours'
 import { legsScale } from './project'
 
-const ORANGE = 0xfe3a04, R = 0.051, HINGE = 0.33, NOSE = 1.25
+const R = 0.051, HINGE = 0.33, NOSE = 1.25
 const mat = (color: number | string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
 const up = new THREE.Vector3(0, 1, 0)
 
@@ -21,7 +22,7 @@ export type Moving = {
 }
 
 export function engineRocket(body: THREE.Group, look: Look): Moving {
-  const { config, kit, modules, cutaway, ids } = look
+  const { config, kit, modules, cutaway, ids } = look, colours = look.colours ?? COLOURS
   let part = 'body', into: THREE.Object3D = body
   const add = (g: THREE.BufferGeometry, m: THREE.Material, y = 0, x = 0, z = 0) => {
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; o.userData.part = part
@@ -33,14 +34,14 @@ export function engineRocket(body: THREE.Group, look: Look): Moving {
   const bay = config.tallBay ? 0.133 : 0.1, top = NOSE + bay
 
   // Body, payload bay, nose
-  cyl(R, HINGE, NOSE, mat('#fbfbf8', glass), true)
+  cyl(R, HINGE, NOSE, mat(colours.body, glass), true)
   cyl(R + 0.0012, HINGE, HINGE + 0.012, carbon(), true)
-  part = 'bay'; cyl(R + 0.0002, NOSE, top, mat(cutaway ? ORANGE : '#fbfbf8', cutaway ? { ...glass, opacity: 0.14 } : {}), true)
+  part = 'bay'; cyl(R + 0.0002, NOSE, top, mat(colours.body, cutaway ? { ...glass, opacity: 0.14 } : {}), true)
   if (!cutaway) for (const h of [NOSE, top]) cyl(R + 0.0008, h - 0.001, h + 0.001, carbon(), true)
   part = 'body'
   const L = 0.17, rho = (R * R + L * L) / (2 * R)
   const curve = Array.from({ length: 33 }, (_, i) => new THREE.Vector2(Math.max(0.0004, Math.sqrt(rho * rho - ((L * i) / 32) ** 2) + R - rho), (L * i) / 32))
-  add(new THREE.LatheGeometry(curve, 48), mat(ORANGE, cutaway ? { ...glass, opacity: 0.3 } : {}), top)
+  add(new THREE.LatheGeometry(curve, 48), mat(colours.accent, cutaway ? { ...glass, opacity: 0.3 } : {}), top)
 
   let y = NOSE + 0.009
   modules.forEach((m, i) => {
@@ -68,7 +69,7 @@ export function engineRocket(body: THREE.Group, look: Look): Moving {
   part = 'body'
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2, s = new THREE.Shape(); s.moveTo(0, 0.335); s.lineTo(0.06, 0.335); s.lineTo(0.06, 0.4); s.lineTo(0, 0.47)
-    add(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }), mat(ORANGE), 0, Math.sin(a) * R, -Math.cos(a) * R).rotation.y = Math.PI / 2 - a
+    add(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }), mat(colours.accent), 0, Math.sin(a) * R, -Math.cos(a) * R).rotation.y = Math.PI / 2 - a
   }
 
   // The chamber swings about the gimbal

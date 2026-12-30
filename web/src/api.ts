@@ -43,7 +43,7 @@ export type Block = {
   phase?: string; signal?: string; op?: string; value?: number; output?: string; mode?: string; text?: string; expr?: string; name?: string; count?: number; label?: string
 }
 export type Route = { from: string; to: string; filter?: string; else?: boolean; label?: string }
-export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: Route[] }; make?: Partial<MakeSettings>; station?: Layout[] }
+export type Project = { name: string; rocket: RocketConfig; payload: Placed[]; wiring: { nodes: Block[]; edges: Route[] }; make?: Partial<MakeSettings>; colours?: { body?: string; accent?: string; inner?: string }; station?: Layout[] }
 /** Windows of the ground station that the team shares, see station/layout.ts */
 export type Pane = { id: string; type: string; x: number; y: number; w: number; h: number; ids?: string[]; span?: number }
 export type Layout = { id: string; name: string; by?: string; panes: Pane[] }

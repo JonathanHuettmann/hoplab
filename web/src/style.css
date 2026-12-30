@@ -227,6 +227,7 @@ dialog::backdrop { background: rgb(21 25 27 / .5) }
 .toast { position: fixed; left: 50%; bottom: 24px; translate: -50%; z-index: 20; background: var(--paper); border-radius: 0; padding: 10px 20px; display: flex; gap: 8px; box-shadow: 0 6px 30px rgb(21 25 27 / .3); font-weight: 600 }
 .tree, .tree ul { display: grid; gap: 2px }.tree ul { padding-left: 14px }
 .tree button { width: 100%; justify-content: flex-start; gap: 8px; text-align: left; border-color: transparent; min-height: 34px; padding: 4px 8px }.tree span { flex: 1; font-weight: 600; line-height: 1.2 }.tree small { font-variant-numeric: tabular-nums; white-space: nowrap }
+.paint { display: flex; gap: 6px; border: 0; margin: 12px 0; padding: 0 }.paint legend { font-weight: 600; padding: 0; margin-bottom: 4px }.paint label { flex: 1; display: grid; gap: 4px; font-size: 13px; cursor: pointer }.paint input { width: 100%; height: 34px; padding: 0; border: 1px solid var(--line); background: none; cursor: pointer }.paint input::-webkit-color-swatch-wrapper { padding: 0 }.paint input::-webkit-color-swatch { border: 0; border-radius: 0 }
 .tree i { width: 10px; height: 18px; border-radius: 0; flex: none }.tree button:hover { background: var(--ground) }.tree button[aria-current] { background: var(--ink); color: #fff }.tree button[aria-current] small { color: #d5dad4 }
 .link { flex: 1; display: block; text-align: left; border-color: transparent; padding: 4px; font-weight: 600; line-height: 1.2 }.link small { display: block; font-weight: 400 }
 .right section { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px }.right section button:not(.icon) { justify-self: start }
@@ -480,6 +481,7 @@ span.pick { display: grid; flex: 1 }
 .plate-list { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px }
 .plate-list svg { display: block; width: 100%; height: auto }
 .plate-list .bed { fill: #f3f5f5; stroke: #15191b; stroke-width: 1.2 }
+.plate-head b i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--edge) }.plate-head b small { display: block; font-weight: 400 }
 .plate-list .blocked { fill: #c9d0d1 }
 .plate-list path { fill: #5d6b70; cursor: pointer }
 .plate-list path.special { fill: #2c7a80 }

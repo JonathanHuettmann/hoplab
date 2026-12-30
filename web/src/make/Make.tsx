@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Make: from the project to a shopping list, files for the 3D printer, building guide and wiring plan.
+import { coloursOf } from '../colours'
 import { useEffect, useMemo, useState } from 'react'
 import { strToU8 } from 'fflate'
 import type { HopPart, Info, Plan, Project } from '../api'
@@ -150,7 +151,7 @@ Not included: your project file, which is yours, 3D models of imported parts, wh
             <button disabled={job?.key !== wanted.key} onClick={() => download('drill-template.svg', template(settings, ok.drill, ok.door), 'image/svg+xml')}>{L('Bohrschablone laden', 'Download drill template')}</button>
             {settings.antenna && <button onClick={() => download('antennas.svg', antennas(settings), 'image/svg+xml')}>{L('Antennenschablone laden', 'Download antenna template')}</button>}</>}</div>
         </div>
-        {ready ? <Plates parts={printed} file={file} chosen={current?.id} choose={setChosen} /> : null}
+        {ready ? <Plates parts={printed} file={file} colours={coloursOf(project)} chosen={current?.id} choose={setChosen} /> : null}
       </section>
 
       {!bay && <section id="desk"><div className="section-head"><h2>{L('Lochbrett', 'Test board')}</h2><a className="button" href="/test-board.zip" download>{L('Einzelne Teile laden (STL)', 'Download single parts (STL)')}</a></div>

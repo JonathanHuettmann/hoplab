@@ -4,9 +4,10 @@ import { RocketScene, type Look } from './scene'
 import { useLang } from './lang'
 import type { Info, Project } from './api'
 import { useExact } from './exact'
+import { coloursOf } from './colours'
 
 /** 3D view. Without WebGL it shows a note and the rest of the app keeps working. */
-export function View({ look, project, info, guides, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; project?: Project; info?: Info; guides?: { cg: number } | null; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
+export function View({ look: plain, project, info, guides, flying = false, scene, selected = '', pick, legs, arms }: { look: Look; project?: Project; info?: Info; guides?: { cg: number } | null; legs?: number; arms?: number; flying?: boolean; scene?: RefObject<RocketScene | null>; selected?: string; pick?: (part: string) => void }) {
   const { L } = useLang()
   const host = useRef<HTMLDivElement>(null), own = useRef<RocketScene>(null)
   const [broken, setBroken] = useState(false)
@@ -15,6 +16,7 @@ export function View({ look, project, info, guides, flying = false, scene, selec
     if (scene) scene.current = own.current
     return () => { own.current?.dispose(); own.current = null; if (scene) scene.current = null }
   }, [flying, scene])
+  const look: Look = { ...plain, colours: coloursOf(project) }
   const exact = useExact(project, info), key = JSON.stringify(look) + (exact?.key ?? '')
   useEffect(() => { own.current?.build(look, exact) }, [key, flying]) // eslint-disable-line
   useEffect(() => { own.current?.setGuides(guides?.cg) }, [guides?.cg, key, flying])

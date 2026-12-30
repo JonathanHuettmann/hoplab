@@ -7,11 +7,11 @@ const ANGLE = Math.PI / 4 // between two propeller arms: window between 1 (right
 const OUT = 0.0205, HALF = 0.0145, UP = 0.011, DOWN = 0.012
 
 /** Heights in metres above ground: from the bottom of the ring. */
-export function cameraRing(body: THREE.Group, o: { radius: number; from: number; ring: number; camera: HopPart; cutaway: boolean; hatch?: boolean }) {
+export function cameraRing(body: THREE.Group, o: { radius: number; from: number; ring: number; camera: HopPart; colour: string; cutaway: boolean; hatch?: boolean }) {
   const mat = (color: number | string, m: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...m })
   const put = (g: THREE.BufferGeometry, m: THREE.Material, into: THREE.Object3D) => { const x = new THREE.Mesh(g, m); x.castShadow = !m.transparent; x.receiveShadow = true; x.userData.part = 'cameras'; into.add(x); return x }
   const glass = { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }
-  const wall = put(new THREE.CylinderGeometry(o.radius + 0.0003, o.radius + 0.0003, o.ring, 48, 1, true), mat('#dfe3e4', o.cutaway ? glass : {}), body); wall.position.y = o.from + o.ring / 2
+  const wall = put(new THREE.CylinderGeometry(o.radius + 0.0003, o.radius + 0.0003, o.ring, 48, 1, true), mat(o.colour, o.cutaway ? glass : {}), body); wall.position.y = o.from + o.ring / 2
   const size = o.camera.camera ?? { width: 20, height: 20, depth: 15 }
   for (const down of [false, true]) {
     const side = new THREE.Group(); side.position.y = o.from + 0.012; side.rotation.y = (o.hatch ? ANGLE : -ANGLE) + (down === !!o.hatch ? Math.PI : 0); body.add(side) // z points outwards

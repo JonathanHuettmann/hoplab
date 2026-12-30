@@ -10,6 +10,7 @@ import { placesOf, printedShape, shapeOf, solid } from './make/Model'
 import { guideOf } from './make/plan'
 import { order, useJob, type Design, type Made } from './make/workshop'
 import { kitOf, partOf } from './project'
+import { roleOf, type Colours } from './colours'
 import { hasFlaps } from './make/wiring'
 
 export type Exact = { key: string; guide: Guide; design: Design; made: (Made | undefined)[]; modules: { id: string; color: string }[]; fins: boolean }
@@ -30,36 +31,36 @@ export function useExact(project?: Project, info?: Info): Exact | undefined {
   }, [key]) // eslint-disable-line
 }
 
-const WHITE = '#fbfbf8', RED = '#fe3a04', DARK = '#2a2f33', GREY = '#aab2b6'
-/** Part of the tree in Build, and the colour a printed part has here. The first match counts */
-const KINDS: [RegExp, string, string][] = [
-  [/^(tube|coupler)/, 'body', WHITE], [/^nose/, 'body', RED], [/^battery-door/, 'body', WHITE],
-  [/^(camera|window|mirror)/, 'cameras', DARK],
-  [/^(tail|fin|flap|hinge|push)/, 'fins', RED],
-  [/^(arm|motor-plate|motor-wire|propeller|motor$)/, 'propellers', DARK],
-  [/^(motor-tube|motor-ring|shield)/, 'motor', GREY],
-  [/^(strut|damper|rod-|foot|rubber|leg)/, 'legs', DARK],
-  [/^(spring|piston|parachute)/, 'parachute', GREY],
-  [/^battery/, 'battery', GREY],
-  [/^(bay|module|m3-rod|film|can$|payload|loose|spacer-(?!20$))/, 'bay', WHITE],
-  [/^sensor/, 'electronics', DARK],
-  [/./, 'electronics', GREY],
+/** Part of the tree in Build. The first match counts */
+const KINDS: [RegExp, string][] = [
+  [/^(tube|coupler)/, 'body'], [/^nose/, 'body'], [/^battery-door/, 'body'],
+  [/^(camera|window|mirror)/, 'cameras'],
+  [/^(tail|fin|flap|hinge|push)/, 'fins'],
+  [/^(arm|motor-plate|motor-wire|propeller|motor$)/, 'propellers'],
+  [/^(motor-tube|motor-ring|shield)/, 'motor'],
+  [/^(strut|damper|rod-|foot|rubber|leg)/, 'legs'],
+  [/^(spring|piston|parachute)/, 'parachute'],
+  [/^battery/, 'battery'],
+  [/^(bay|module|m3-rod|film|can$|payload|loose|spacer-(?!20$))/, 'bay'],
+  [/^sensor/, 'electronics'],
+  [/./, 'electronics'],
 ]
 const SHELL = /^(tube|coupler|nose|bay$|battery-door|motor-tube)/
 let last: { key: string; pieces: Piece[] } | undefined
 /** In metres and in the axes of the 3D view: x to arm 1 (right), y up, -z to arm 3 (front) */
-export function piecesOf(e: Exact): Piece[] {
-  if (last?.key === e.key) return last.pieces
+export function piecesOf(e: Exact, colours: Colours): Piece[] {
+  const key = e.key + JSON.stringify(colours)
+  if (last?.key === key) return last.pieces
   const { things } = e.guide, used = inside(e.guide)
   const heap = new Map<string, Omit<Piece, 'geometry'> & { list: THREE.BufferGeometry[] }>()
   const view = new THREE.Matrix4().makeScale(0.001, 0.001, 0.001).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2))
   for (const [id, only] of used) {
     if (id === 'propeller') continue // they turn, scene.ts draws them
-    const t = things.get(id)!, [, tree, own] = KINDS.find(([r]) => r.test(id))!, kind = tree === 'fins' && !e.fins ? 'motor' : tree
+    const t = things.get(id)!, [, tree] = KINDS.find(([r]) => r.test(id))!, kind = tree === 'fins' && !e.fins ? 'motor' : tree
     const shapes: { g: THREE.BufferGeometry; colour: string; part: string; clear: boolean }[] = []
     if (t.body || t.printed) {
       const g = t.body ? shapeOf(e.design.body) : printedShape(e.design, e.made, id)
-      if (g) shapes.push({ g: toCreasedNormals(g, 0.6), colour: own, part: kind, clear: false })
+      if (g) shapes.push({ g: toCreasedNormals(g, 0.6), colour: colours[roleOf(t.body ? 'tube-' : id)], part: kind, clear: false })
     } else (t.solids ?? []).forEach((s, i) => {
       const m = id === 'modules' ? e.modules[i >> 1] : undefined, g = solid(s)
       shapes.push({ g: g.index ? g.toNonIndexed() : g, colour: m && i % 2 ? m.color : s.colour, part: m?.id ?? kind, clear: ('clear' in s && !!s.clear) || id === 'window' || id === 'film' })
@@ -68,14 +69,14 @@ export function piecesOf(e: Exact): Piece[] {
       if (only && !only.has(i)) return
       const x = new THREE.Vector3(...(p.x ?? [1, 0, 0])), z = new THREE.Vector3(...(p.z ?? [0, 0, 1])), at = view.clone().multiply(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z).setPosition(...p.at))
       for (const s of shapes) {
-        const shell = SHELL.test(id), key = [s.part, s.colour, shell, s.clear].join(), g = s.g.clone().applyMatrix4(at)
+        const shell = SHELL.test(id), kin = [s.part, s.colour, shell, s.clear].join(), g = s.g.clone().applyMatrix4(at)
         for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n)
-        const h = heap.get(key) ?? { part: s.part, colour: s.colour, shell, clear: s.clear, list: [] }
-        h.list.push(g); heap.set(key, h)
+        const h = heap.get(kin) ?? { part: s.part, colour: s.colour, shell, clear: s.clear, list: [] }
+        h.list.push(g); heap.set(kin, h)
       }
     })
   }
   const pieces = [...heap.values()].map(({ list, ...h }) => ({ ...h, geometry: mergeGeometries(list)! }))
-  last = { key: e.key, pieces }
+  last = { key, pieces }
   return pieces
 }
