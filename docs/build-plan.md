@@ -111,6 +111,7 @@ The weights assume solid parts, so real ones come out a little lighter. Weigh th
 
 - **Heat:** the solid motor tube gets a plate of its own, because it must not be PETG. Printing everything in ASA, ABS or PC? Then one switch puts it with the others.
 - **Parts with a star** need more walls, supports or a brim. PrusaSlicer reads these settings from the file, elsewhere you set them by hand.
+- **Several colours:** best is a plate of its own for every colour. With mixed colours the printer changes filament in nearly every layer: five parts in three colours took 1,100 changes and 11.3 hours in Bambu Studio 2.9.2. If you want it anyway, a switch keeps a corner of 60 x 60 mm free for the prime tower.
 - **One failed print costs the whole plate.** Use fewer parts per plate if your printer is not reliable yet: a larger spacing does that.
 - Models that come with imported parts are not on the plates. Download them from the list of parts.
 

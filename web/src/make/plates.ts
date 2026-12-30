@@ -6,11 +6,14 @@ export type Outline = [number, number][][] // rings of the shadow a part throws 
 export type Piece = { id: string; name: string; count: number; size: number[]; outline: Outline; hot?: boolean; walls?: number; infill?: number; supports?: boolean; brim?: boolean; grams: number; test?: boolean }
 export type Spot = { piece: number; x: number; y: number; turn: number } // centre of the part, turned about it by degrees
 /** test: the few small parts to print first, to see whether everything fits */
-export type Plate = { test?: boolean; hot: boolean; spots: Spot[]; grams: number; height: number; used: number }
-export type Bed = { bed: [number, number, number]; blocked?: [number, number, number, number]; centre?: boolean }
+export type Plate = { test?: boolean; hot: boolean; tower?: boolean; spots: Spot[]; grams: number; height: number; used: number }
+export type Bed = { bed: [number, number, number]; blocked?: [number, number, number, number]; tower?: [number, number, number, number]; centre?: boolean }
 
 const CELL = 2 // mm, size of the squares everything is compared in
 export const EDGE = 5 // mm, kept free around the bed for the outline a slicer prints first
+const TOWER = 60 // mm, room for the tower a printer needs to change colours. Bambu Studio made it 36 x 33 mm with three colours on a P3C.
+/** Its place at the back left */
+export const towerOn = ([, by]: [number, number, number]): [number, number, number, number] => [EDGE, by - EDGE - TOWER, EDGE + TOWER, by - EDGE]
 const TURNS = [0, 90, 45, 135, 180, 270, 225, 315]
 
 type Mask = { w: number; h: number; rows: Uint32Array; words: number; area: number; cx: number; cy: number }
@@ -73,7 +76,7 @@ function mark(bed: Uint32Array, words: number, m: Mask, x: number, y: number) {
 
 /** The parts of the test fit get a plate of their own, one copy each, then all others. */
 export function arrange(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): { plates: Plate[]; tooLarge: number[] } {
-  const first = lay(pieces.map(p => ({ ...p, count: p.test ? 1 : 0 })), printer, gap, true), rest = lay(pieces.map(p => p.test ? { ...p, count: p.count - 1 } : p), printer, gap, oneMaterial)
+  const first = lay(pieces.map(p => ({ ...p, count: p.test ? 1 : 0 })), { ...printer, tower: undefined }, gap, true), rest = lay(pieces.map(p => p.test ? { ...p, count: p.count - 1 } : p), printer, gap, oneMaterial)
   return { plates: [...first.plates.map(p => ({ ...p, test: true })), ...rest.plates], tooLarge: [...new Set([...first.tooLarge, ...rest.tooLarge])].sort((a, b) => a - b) }
 }
 
@@ -87,13 +90,13 @@ function lay(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): 
   const box = (i: number) => masks[i][0]?.m, sorts = [(i: number) => (box(i)?.w ?? 0) * (box(i)?.h ?? 0), (i: number) => Math.max(box(i)?.w ?? 0, box(i)?.h ?? 0), (i: number) => box(i)?.area ?? 0, (i: number) => (box(i)?.w ?? 0) + (box(i)?.h ?? 0)]
   const attempt = (first: (i: number) => number) => {
     const tooLarge: number[] = [], plates: Laid[] = []
-    const fresh = (hot: boolean) => {
+    const fresh = (hot: boolean, tower = !hot && !!printer.tower) => {
       const grid = new Uint32Array(words * H)
-      if (printer.blocked) {
-        const [x0, y0, x1, y1] = printer.blocked, lo = (v: number) => Math.max(0, Math.floor((v - half - inset) / CELL)), hi = (v: number, top: number) => Math.min(top, Math.ceil((v + half - inset) / CELL))
+      for (const zone of [printer.blocked, tower ? printer.tower : undefined]) if (zone) {
+        const [x0, y0, x1, y1] = zone, lo = (v: number) => Math.max(0, Math.floor((v - half - inset) / CELL)), hi = (v: number, top: number) => Math.min(top, Math.ceil((v + half - inset) / CELL))
         for (let y = lo(y0); y < hi(y1, H); y++) for (let x = lo(x0); x < hi(x1, W); x++) grid[y * words + (x >> 5)] |= 1 << (x & 31)
       }
-      const p = { hot, spots: [], grams: 0, height: 0, used: 0, grid, full: new Set<number>() }
+      const p = { hot, tower, spots: [], grams: 0, height: 0, used: 0, grid, full: new Set<number>() }
       plates.push(p); return p
     }
     const order = pieces.map((_, i) => i).filter(i => pieces[i].count > 0).sort((a, b) => first(b) - first(a) || pieces[b].size[2] - pieces[a].size[2])
@@ -115,7 +118,11 @@ function lay(pieces: Piece[], printer: Bed, gap: number, oneMaterial: boolean): 
           plate.grams += p.grams; plate.height = Math.max(plate.height, p.size[2]); plate.used += q.m.area / (bx * by)
           return true
         }
-        if (!plates.some(put) && !put(fresh(hot))) { plates.pop(); tooLarge.push(i); break }
+        if (plates.some(put) || put(fresh(hot))) continue
+        plates.pop()
+        if (!hot && printer.tower && put(fresh(hot, false))) continue // too large beside the tower: a plate without one
+        if (!hot && printer.tower) plates.pop()
+        tooLarge.push(i); break
       }
     }
     return { tooLarge, plates }

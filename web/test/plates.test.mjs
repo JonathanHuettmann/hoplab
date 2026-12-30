@@ -14,7 +14,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}'); symlinkSync(resol
 execSync(`npx tsc --ignoreConfig --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client --rootDir src --outDir ${dir} src/make/cad.ts src/make/plates.ts src/make/printers.ts`, { stdio: 'inherit' })
 for (const f of readdirSync(join(dir, 'make'))) if (f.endsWith('.js')) { const p = join(dir, 'make', f); writeFileSync(p, readFileSync(p, 'utf8').replace(/from '(\.[^']*)'/g, "from '$1.js'")) }
 const load = f => import(pathToFileURL(join(dir, 'make', f)).href)
-const { design, defaults, forPrint } = await load('cad.js'), { arrange, threeMF } = await load('plates.js'), { PRINTERS } = await load('printers.js')
+const { design, defaults, forPrint } = await load('cad.js'), { arrange, threeMF, towerOn } = await load('plates.js'), { PRINTERS } = await load('printers.js')
 const wasm = await Module(); wasm.setup()
 const C = wasm.CrossSection
 let bad = 0
@@ -67,6 +67,11 @@ for (const [name, rocket, set] of [['standard', base, {}], ['large fins, printed
       if (pl.spots.some(s => !!pieces[s.piece].hot !== pl.hot)) fail('two materials on one plate')
     }
     console.log(`  ${name}, ${printer.maker} ${printer.name}: ${plates.length} plates with ${plates.map(p => p.spots.length).join(' + ')} of ${total} parts${left ? ', too large: ' + tooLarge.map(i => pieces[i].id).join(', ') : ''}, ${ms.toFixed(0)} ms`)
+    // With room for the prime tower: the corner stays free, nothing gets lost, the test fit is laid out as before
+    const tower = towerOn(printer.bed), t = arrange(pieces, { ...printer, tower }, gap, false), corner = C.square([tower[2] - tower[0], tower[3] - tower[1]]).translate(tower[0], tower[1])
+    if (t.plates.reduce((s, p) => s + p.spots.length, 0) + t.tooLarge.reduce((s, i) => s + pieces[i].count, 0) !== total) fail(printer.id, 'loses parts beside the prime tower')
+    if (t.tooLarge.length > tooLarge.length) fail(printer.id, 'has parts that no longer fit beside the prime tower:', t.tooLarge.map(i => pieces[i].id).join(', '))
+    for (const pl of t.plates) if (pl.tower) for (const s of pl.spots) if (new C(pieces[s.piece].outline, 'EvenOdd').rotate(s.turn).translate(s.x, s.y).intersect(corner).area() > 0.01) fail(printer.id, pieces[s.piece].id, 'stands in the prime tower')
     if (out && ['bambu-lab-p2s', 'prusa-core-one'].includes(printer.id)) { mkdirSync(out, { recursive: true }); plates.forEach((p, i) => writeFileSync(join(out, `${name.split(/[ ,]/)[0]} ${printer.id} ${i + 1}.3mf`), zipSync(threeMF(`Plate ${i + 1}`, p, pieces, shapes, printer)))) }
   }
 }
