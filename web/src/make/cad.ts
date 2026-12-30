@@ -127,7 +127,8 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   const inBay = ro - BAY - g, E = r.tallBay ? TALL : 0, F = E + (r.camera ? RING : 0) // everything above the bay moves up, the nose also by the camera ring
   add('nose', 'Nose cone', 'Spitze', arch(ro, L).subtract(arch(ro - 1, L - 4)).translate(0, 0, 790).add(ring(inBay, inBay - 1.2, 778, 790)).add(cyl(ro - 0.4, 790, 793).subtract(cyl(inBay - 1.2, 789, 794, 0, 0, inBay + 0.2))).subtract(radial(1.6, 784)).translate(0, 0, F))
   const plate = inBay - 1.2 - g
-  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 784)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(box(-9.6, 9.6, 5, 13, 780.6, 790)).subtract(box(-6, 6, 13.6, 19.6, 700, 800)).subtract(tie(8, 16.6)).subtract(bite(784, HOLES, plate)).translate(0, 0, F))
+  // the module lies on the metal cap of its lower side, antenna up; socket and plug are about 1 mm thicker and hang through the opening in front of it
+  add('gps-plate', 'GPS plate', 'GPS-Platte', M.union([cyl(plate, 779, 780.6).subtract(light(4, 23, 6, 45)), ring(plate, plate - 1.2, 779, 788), domes(779, 788, HOLES, plate), box(-12.4, 12.4, -12.4, 12.4, 779, 785)]).subtract(box(-11, 11, -11, 11, 780.6, 790)).subtract(box(-9.6, 9.6, 3.2, 13.2, 700, 800)).subtract(box(-6, 6, 13, 19.6, 700, 800)).subtract(tie(8, 16.6)).subtract(bite(784, HOLES, plate)).translate(0, 0, F))
   if (r.camera) cameras(r.camera)
 
   /** Ring between bay and nose with two cameras of the same kind, back to back. One looks to the horizon, the other through a mirror down along the body. */

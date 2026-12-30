@@ -23,7 +23,7 @@ Print files: HopLab lays all parts out for your printer, one 3MF file per plate,
 1. Put the motor controller on the test piece. All four screws have to go through, and a nut has to stay in its pocket. Too loose or too tight? Change `NUT` in [testboard.ts](../web/src/make/testboard.ts).
 2. Print the board. Put nuts only where something goes. The screw pulls them in. Lock nuts are too high.
 3. Motor controller and flight controller have fixed places: their hole spacing is 25.5 and 30.5 mm, and four holes of the grid sit exactly there. Use nylon spacers.
-4. Everything else goes on the holders. Keep the GPS away from the motor controller, its currents disturb the compass. Its thick smooth side is the antenna and points up, the side with the socket lies below.
+4. Everything else goes on the holders. Keep the GPS away from the motor controller, its currents disturb the compass. Its thick smooth side is the antenna and points up, the side with the socket lies below. It rests on its metal cap, socket and plug hang free beside the holder.
 5. With M3 x 8 for the holders the underside stays flat.
 
 ## Rules
