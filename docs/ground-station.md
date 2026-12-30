@@ -76,6 +76,7 @@ The map works without internet. **Street map** puts pictures of [OpenStreetMap](
 - Nothing moves at 5 %: take 7 or 10 %. More is not possible here.
 - A motor beeps although nothing runs: many motor controllers do that after about ten minutes without use, so that you find a lost model. Unplug the battery.
 - It needs the flight battery and the HopLab settings on the flight controller. Only the computer that connected the rocket can start it, everybody can stop it.
+- Tried on one real rocket (30 December 2026, over Wi-Fi): all four motors turned at 5 %, and the last one stopped by itself when the page went away.
 - It stops by itself when the page is closed or hidden, when the flight controller no longer answers, or when a motor draws 3 A more than at rest. If HopLab dies, the flight controller stops the motor within a second.
 
 ## Pressures and valves
