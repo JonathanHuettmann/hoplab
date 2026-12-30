@@ -55,7 +55,7 @@ It sits in a small housing on the body tube, right below the arm ring, between a
 
 Drawn for the boards of the shopping list. The names of the pads were read from product photos and manuals. **Nobody has built it yet.** Compare every pad with your board, makers change them.
 
-- **Plus and minus are swapped** between the 8-pin plugs of the OddityRC H743 (`+ - 1 2 3 4 C R`) and the GEPRC Taker E55 (`- + 1 2 3 4 C T`). A straight cable destroys the flight controller
+- **Plus and minus are swapped** between the 8-pin plugs of the OddityRC H743 (`+ - 1 2 3 4 C R`) and the GEPRC Taker E55 (`- + 1 2 3 4 C T`). A straight cable destroys the flight controller. Some cables from the bag also run in mirror image, the first wire ends at the last pin: then all eight are wrong. Measure every wire before the first power
 - **The boards in the guide** are our own drawings to scale, with every pad where the maker's plan shows it. Only the pads of the current step are coloured. Boards of another revision can differ: what is printed on yours is right
 - **Two hole patterns:** the motor controller has 25.5 x 25.5 mm, the flight controller 30.5 x 30.5 mm. They do not stack
 - **The payload plug** comes apart when the parachute opens. GPS, sensors and cameras run through it
