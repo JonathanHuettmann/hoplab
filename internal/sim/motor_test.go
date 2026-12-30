@@ -18,6 +18,7 @@ import (
 
 	"github.com/JonathanHuettmann/hoplab/internal/link"
 	"github.com/JonathanHuettmann/hoplab/internal/onboard"
+	"github.com/JonathanHuettmann/hoplab/internal/stand"
 )
 
 // The thrust stand turns exactly the wanted motor of the real ArduPilot, and it stops when HopLab dies.
@@ -138,6 +139,39 @@ func TestMotor(t *testing.T) {
 		m.Stop()
 		t.Error("motor 5 does not exist")
 	}
+
+	// The motor check without propellers goes through all four at 5 %
+	check := &stand.Turn{Cells: 3, Look: func() stand.Now {
+		st := l.State()
+		return stand.Now{Volts: 12, Amps: st.Amps, LinkAge: 0} // the simulated battery is not what this is about
+	}, Motor: func(n int) (stand.Motor, error) {
+		m, err := l.Motor(n)
+		if err != nil {
+			return nil, err
+		}
+		return m, nil
+	}}
+	ended, held := make(chan string, 1), make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-held:
+				return
+			case <-time.After(200 * time.Millisecond):
+				check.Hold()
+			}
+		}
+	}()
+	go func() { ended <- check.Run(ctx, []int{1, 2, 3, 4}, 5) }()
+	for n := 1; n <= 4; n++ {
+		until(fmt.Sprintf("motor %d at 5 %%", n), 12*time.Second, only(n, 1050))
+		until("standstill", 5*time.Second, only(0, 0))
+	}
+	if why := <-ended; why != "" || len(check.Status().Rows) != 4 {
+		t.Error("motor check:", why, check.Status())
+	}
+	close(held)
+	until("disarmed", 4*time.Second, func() bool { return !l.State().Armed })
 
 	prepare(1)
 	until("motor 1 turns", 3*time.Second, only(1, 1350))

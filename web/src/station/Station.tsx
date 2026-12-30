@@ -15,6 +15,7 @@ import { clean, COLUMNS, isReady, LEAST, place, READY, settle, type PaneType } f
 import { Quality } from './Quality'
 import { resolve } from './quantities'
 import { MapPane } from './MapPane'
+import { Motors } from './Motors'
 import { ConnectReal, RealRocket } from './Real'
 import { All, CurvesPane, Events, Numbers, Picker, ViewPane, type PaneProps } from './panes'
 
@@ -29,6 +30,7 @@ const KINDS: Record<PaneType, { name: Text; about: Text; show: (p: PaneProps) =>
   all: { name: T('Alle Werte', 'All values'), about: T('Alles, was die Rakete sendet', 'Everything the rocket sends'), show: p => <All {...p} />, w: 5, h: 12 },
   settings: { name: T('Einstellungen', 'Settings'), about: T('Einstellungen des Flugreglers lesen, ändern, vergleichen', 'Read, change and compare the settings of the flight controller'), show: p => <Settings {...p} />, w: 12, h: 13 },
   calibrate: { name: T('Kalibrieren', 'Calibration'), about: T('Sensoren des Flugreglers einmessen', 'Calibrate the sensors of the flight controller'), show: () => <Calibrate />, w: 4, h: 13 },
+  motors: { name: T('Motoren prüfen', 'Motor check'), about: T('Jeden Motor kurz drehen, ohne Propeller', 'Turn each motor for a moment, without propellers'), show: () => <Motors />, w: 4, h: 14 },
 }
 
 /** Own arrangements stay in this browser. One with the id of a ready-made or shared one is a changed copy of it. */

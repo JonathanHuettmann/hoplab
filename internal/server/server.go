@@ -54,14 +54,15 @@ type Server struct {
 	ctx     context.Context
 	files   sync.Mutex // imported parts
 
-	mu     sync.Mutex
-	desks  map[string]*desk
-	spaces map[string]*space // projects somebody has open
-	wind   *wind.Sensor      // at the launch site
-	lab    *measure.Lab      // sensor board on the desk
-	shelf  shelf
-	bench  bench
-	lamps  lamps
+	mu      sync.Mutex
+	desks   map[string]*desk
+	spaces  map[string]*space // projects somebody has open
+	wind    *wind.Sensor      // at the launch site
+	lab     *measure.Lab      // sensor board on the desk
+	shelf   shelf
+	bench   bench
+	turning turning
+	lamps   lamps
 
 	connecting sync.Mutex    // one connection attempt at a time
 	checking   chan struct{} // one check at a time
@@ -271,6 +272,7 @@ func (s *Server) Handler(ui fs.FS) http.Handler {
 	s.controllerRoutes(mux)
 	s.mapRoutes(mux)
 	s.standRoutes(mux)
+	s.turnRoutes(mux)
 	s.lampRoutes(mux)
 	s.blueprintRoutes(mux)
 	mux.HandleFunc("POST /api/sim/start", s.startSim)

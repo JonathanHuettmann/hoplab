@@ -12,7 +12,7 @@ It reads MAVLink, the protocol of ArduPilot, so any link that carries MAVLink wo
 
 **Tested so far:** simulated flights through a real ESP32-S2 with DroneBridge 2.4.1 (serial port at 115200 baud, then Wi-Fi) into HopLab, on a desk, 98 % of the messages arrived.
 With a stand-in for the ESP32 also 30 % lost packets, a restart of the flight controller and HopLab disconnecting in the middle of the flight; the rocket landed every time.
-A real flight controller (OddityRC H743, ArduPilot 4.7.3) has been connected over USB: live values and the calibration of the accelerometer work. With the small antenna of a Flipper Wi-Fi board reception got worse from about 30 m. Untested: a real flight controller over Wi-Fi, and serial radios.
+A real flight controller (OddityRC H743, ArduPilot 4.7.3) has been connected over USB: live values and the calibration of the accelerometer work. On 30 December 2026 it also sent over Wi-Fi, running on its flight battery, with the ESP32-S2 of a Flipper Wi-Fi board on RX1 and TX1: in 30 seconds on the desk 3 of 1087 messages were lost, 26 of 26 requests were answered. In the first seconds after switching on far more got lost. With the small antenna of a Flipper Wi-Fi board reception got worse from about 30 m. Untested: this link in flight, the XIAO ESP32S3 of our parts list, and serial radios.
 
 For more range the body tube itself becomes the antenna: see [antenna](antenna.md). How to make it reliable, protect it and find the rocket again: [telemetry](telemetry.md).
 

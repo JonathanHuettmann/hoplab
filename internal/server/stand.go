@@ -95,7 +95,8 @@ func (s *Server) real(d *desk) (*session, *link.Link, error) {
 	return c, c.link, nil
 }
 
-// standRoutes is the only part of the control centre that turns a real motor: one, on the thrust stand, while a button is held.
+// standRoutes turns one real motor with its propeller, on the thrust stand, while a button is held. The only other part of the control
+// centre that turns motors is turnRoutes, without propellers.
 func (s *Server) standRoutes(mux *http.ServeMux) {
 	b := &s.bench
 	type view struct {

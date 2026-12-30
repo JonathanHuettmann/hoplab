@@ -3,9 +3,9 @@
 import type { Layout, Pane, Text } from '../api'
 
 export const COLUMNS = 12
-export const TYPES = ['numbers', 'curves', 'map', 'view', 'events', 'check', 'all', 'settings', 'calibrate'] as const
+export const TYPES = ['numbers', 'curves', 'map', 'view', 'events', 'check', 'all', 'settings', 'calibrate', 'motors'] as const
 export type PaneType = typeof TYPES[number]
-export const LEAST: Record<PaneType, [w: number, h: number]> = { numbers: [2, 3], curves: [3, 4], map: [3, 5], view: [3, 5], events: [2, 4], check: [3, 5], all: [3, 5], settings: [4, 6], calibrate: [3, 5] }
+export const LEAST: Record<PaneType, [w: number, h: number]> = { numbers: [2, 3], curves: [3, 4], map: [3, 5], view: [3, 5], events: [2, 4], check: [3, 5], all: [3, 5], settings: [4, 6], calibrate: [3, 5], motors: [3, 6] }
 const isType = (t: string): t is PaneType => (TYPES as readonly string[]).includes(t)
 const least = (p: Pane) => (isType(p.type) ? LEAST[p.type] : [2, 3])
 
@@ -59,7 +59,7 @@ export const READY: { id: string; name: Text; panes: Pane[] }[] = [
     P('d', 'curves', 0, 12, 6, 6, ['rpm1', 'rpm2', 'rpm3', 'rpm4']), P('e', 'curves', 6, 12, 6, 6, ['hot1', 'hot2', 'hot3', 'hot4'])] },
   { id: 'engine', name: { de: 'Triebwerk', en: 'Engine' }, panes: [
     P('a', 'numbers', 0, 0, 3, 12, ['thrust', 'tank', 'chamber', 'valve', 'nozzle']), P('b', 'curves', 3, 0, 9, 6, ['thrust']), P('c', 'curves', 3, 6, 9, 6, ['tank', 'chamber']), P('d', 'curves', 0, 12, 6, 6, ['valve']), P('e', 'curves', 6, 12, 6, 6, ['height'])] },
-  { id: 'bench', name: { de: 'Einrichten', en: 'Set-up' }, panes: [P('a', 'check', 0, 0, 4, 15), P('b', 'calibrate', 4, 0, 4, 15), P('c', 'events', 8, 0, 4, 15), P('d', 'settings', 0, 15, 12, 14)] },
+  { id: 'bench', name: { de: 'Einrichten', en: 'Set-up' }, panes: [P('a', 'check', 0, 0, 4, 15), P('b', 'calibrate', 4, 0, 4, 15), P('e', 'motors', 8, 0, 4, 15), P('c', 'events', 0, 15, 4, 14), P('d', 'settings', 4, 15, 8, 14)] },
   { id: 'values', name: { de: 'Alle Werte', en: 'All values' }, panes: [P('a', 'all', 0, 0, 5, 16), P('b', 'curves', 5, 0, 7, 8, ['height']), P('c', 'curves', 5, 8, 7, 8, ['climb'])] },
 ]
 export const isReady = (id: string) => READY.some(r => r.id === id)

@@ -15,7 +15,7 @@ import (
 	"github.com/bluenviron/gomavlib/v4/pkg/message"
 )
 
-// This file turns one motor on the thrust stand. It is the only place in HopLab that can do so on a real flight controller.
+// This file turns one motor, on the thrust stand or for the motor check without propellers. It is the only place in HopLab that can do so on a real flight controller.
 //
 // The flight controller gets each throttle for a short time only. If no new order arrives, because HopLab, the radio link or the
 // computer has failed, it stops the motor by itself.

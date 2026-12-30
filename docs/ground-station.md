@@ -60,6 +60,24 @@ The explanations of the settings come from ArduPilot and are in English.
 
 The map works without internet. **Street map** puts pictures of [OpenStreetMap](https://www.openstreetmap.org/copyright) under it. They are loaded only when you switch it on, because the request tells their server where the launch site is. HopLab keeps them for 30 days and uses old ones when there is no internet, so look at the launch site at home before you go.
 
+## Motor check
+
+**Set-up**, window **Motor check**. Turns each motor for 2 seconds at 5 % throttle, one at a time or all four in a row. You look, and tell HopLab whether the right motor turned the right way.
+
+| Motor | Arm | Direction, seen from above |
+|---|---|---|
+| 1 | right | counter-clockwise |
+| 2 | left | counter-clockwise |
+| 3 | front, the side with the USB socket | clockwise |
+| 4 | back | clockwise |
+
+- **All propellers off, always.** HopLab cannot see them. With propellers, motors only turn on the [thrust stand](thrust-stand.md).
+- Wrong way round: battery off, swap any two of the three wires of this motor.
+- Nothing moves at 5 %: take 7 or 10 %. More is not possible here.
+- A motor beeps although nothing runs: many motor controllers do that after about ten minutes without use, so that you find a lost model. Unplug the battery.
+- It needs the flight battery and the HopLab settings on the flight controller. Only the computer that connected the rocket can start it, everybody can stop it.
+- It stops by itself when the page is closed or hidden, when the flight controller no longer answers, or when a motor draws 3 A more than at rest. If HopLab dies, the flight controller stops the motor within a second.
+
 ## Pressures and valves
 
 With the throttled engine the windows also show thrust, tank and chamber pressure, valve and nozzle. For now these values come from the simulation. A real test stand can send the same names as MAVLink `NAMED_VALUE_FLOAT`:
@@ -74,6 +92,6 @@ HopLab only shows them. It does not switch valves.
 
 ## Not there yet
 
-Missions and joystick control are left out on purpose. A single motor can be turned on the [thrust stand](thrust-stand.md), nowhere else. Signal strength of the radio is open. [Tell us](https://github.com/JonathanHuettmann/hoplab/issues/new/choose) what your team misses.
+Missions and joystick control are left out on purpose. Motors only turn on the [thrust stand](thrust-stand.md) and in the motor check above. Signal strength of the radio is open. [Tell us](https://github.com/JonathanHuettmann/hoplab/issues/new/choose) what your team misses.
 
 The ideas for this page came from ground stations such as Mission Planner, QGroundControl and [nadir](https://github.com/tudsat-rocket/nadir). The code is our own.

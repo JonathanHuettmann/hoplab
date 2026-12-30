@@ -37,7 +37,7 @@ func radioKey(dir string) (string, error) {
 }
 
 // controllerRoutes is the workbench for the flight controller: settings, calibration and the recordings on its memory card.
-// Nothing here launches a rocket or turns a motor (only standRoutes does), and the link refuses all of it while the motors are armed.
+// Nothing here launches a rocket or turns a motor (only standRoutes and turnRoutes do), and the link refuses all of it while the motors are armed.
 func (s *Server) controllerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/controller/about", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
