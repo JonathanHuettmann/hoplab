@@ -38,7 +38,7 @@ With a BMP580 in the payload, **Make** prints a sensor carrier: one plate with a
 
 Other sensors get a plain plate with slots for screws and cable ties. Boards with the same outline (25.4 x 17.8 mm, holes along one long side, STEMMA QT at both ends) fit the carrier too: add their id to `CARRIED` in `web/src/make/carrier.ts` after checking them with `node test/carrier.test.mjs`.
 
-**Status:** fits the CAD models that Adafruit publishes. Not printed yet.
+**Status:** printed in PETG on 31 December 2026, a real QT Py and BMP580 click in and sit well. Not flown yet.
 
 ## Try it on the desk
 
