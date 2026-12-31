@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The rocket for Build, Test flight and Ground station, made of every part of the building guide at its place. One source:
 // what the guide builds in is drawn here too. Until the printed parts are computed, scene.ts shows a sketch.
+import { QTPY } from './make/assembly'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -13,7 +14,7 @@ import { kitOf, partOf } from './project'
 import { roleOf, type Colours } from './colours'
 import { hasFlaps } from './make/wiring'
 
-export type Exact = { key: string; guide: Guide; design: Design; made: (Made | undefined)[]; modules: { id: string; color: string }[]; fins: boolean }
+export type Exact = { key: string; guide: Guide; design: Design; made: (Made | undefined)[]; modules: { id: string; color: string }[]; carried?: { id: string }; fins: boolean }
 /** One mesh per part of the tree and colour. shell: hides what is inside, becomes glass for a look into the rocket */
 export type Piece = { part: string; colour: string; shell: boolean; clear: boolean; geometry: THREE.BufferGeometry }
 
@@ -26,8 +27,9 @@ export function useExact(project?: Project, info?: Info): Exact | undefined {
     if (!key) return
     const modules = project!.payload.flatMap(p => { const part = partOf(info!.parts, p); return part ? [{ p, part, name: part.name.en }] : [] })
     const { guide } = guideOf(project!, kitOf(info!.parts, project!.rocket), wanted!.rocket, wanted!.settings, job!.design!, modules)
+    const stack = modules.filter(m => m.part.height > 0 && !m.part.model && m.part.category !== 'satellite').map(m => ({ id: 'm:' + m.p.uid, color: m.part.color })), carried = wanted!.rocket.carried
     return { key, guide, design: job!.design!, made: job!.made, fins: project!.rocket.fins || hasFlaps(project!.rocket),
-      modules: modules.filter(m => m.part.height > 0 && !m.part.model && m.part.category !== 'satellite').map(m => ({ id: 'm:' + m.p.uid, color: m.part.color })) }
+      modules: stack.filter((_, i) => i !== carried), carried: carried === undefined ? undefined : stack[carried] }
   }, [key]) // eslint-disable-line
 }
 
@@ -41,7 +43,7 @@ const KINDS: [RegExp, string][] = [
   [/^(strut|damper|rod-|foot|rubber|leg)/, 'legs'],
   [/^(spring|piston|parachute)/, 'parachute'],
   [/^battery/, 'battery'],
-  [/^(bay|module|m3-rod|film|can$|payload|loose|spacer-(?!20$))/, 'bay'],
+  [/^(bay|module|sensor-carrier|sensor-boards|m3-rod|film|can$|payload|loose|spacer-(?!20$))/, 'bay'],
   [/^sensor/, 'electronics'],
   [/./, 'electronics'],
 ]
@@ -62,8 +64,8 @@ export function piecesOf(e: Exact, colours: Colours): Piece[] {
       const g = t.body ? shapeOf(e.design.body) : printedShape(e.design, e.made, id)
       if (g) shapes.push({ g: toCreasedNormals(g, 0.6), colour: colours[roleOf(t.body ? 'tube-' : id)], part: kind, clear: false })
     } else (t.solids ?? []).forEach((s, i) => {
-      const m = id === 'modules' ? e.modules[i >> 1] : undefined, g = solid(s)
-      shapes.push({ g: g.index ? g.toNonIndexed() : g, colour: m && i % 2 ? m.color : s.colour, part: m?.id ?? kind, clear: ('clear' in s && !!s.clear) || id === 'window' || id === 'film' })
+      const m = id === 'modules' ? e.modules[i >> 1] : undefined, g = solid(s), own = id === 'sensor-boards' && i >= QTPY ? e.carried?.id : undefined
+      shapes.push({ g: g.index ? g.toNonIndexed() : g, colour: m && i % 2 ? m.color : s.colour, part: own ?? m?.id ?? kind, clear: ('clear' in s && !!s.clear) || id === 'window' || id === 'film' })
     })
     placesOf(e.design, t).forEach((p, i) => {
       if (only && !only.has(i)) return

@@ -22,7 +22,7 @@ const flightParm = readFileSync('../internal/onboard/flight.parm', 'utf8')
 const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width: 36, depth: 33 }, propeller: 129, fins: true, legs: { radius: 270, clearance: 150, damping: 14 }, modules: [25, 16], n: 1 }
 const camera = { width: 17.8, height: 21, depth: 15 }, L = (de, en) => (typeof de === 'object' ? de.en : en)
 const cases = {
-  standard: {}, 'rigid legs, no modules': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'three motors': { n: 3 }, 'two pairs': { n: 2, stages: 2 }, flaps: { largeFins: true, finFlaps: true },
+  standard: {}, 'rigid legs, no modules': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'three motors': { n: 3 }, 'sensor beside the QT Py': { modules: [11], carried: 0 }, 'sensor and another module': { modules: [16, 11], carried: 1, clearBay: true }, 'two pairs': { n: 2, stages: 2 }, flaps: { largeFins: true, finFlaps: true },
   'clear bay with cameras': { clearBay: true, camera }, 'tall bay with cameras': { tallBay: true, modules: [], camera }, 'wide legs': { legs: { radius: 330, clearance: 180, damping: 14 } },
   'thick tube': { settings: { tube: 76, wall: 2, gap: 0.4, printTube: false } }, 'printed tube, loose': { settings: { tube: 72, wall: 2, gap: 0.4, printTube: true } },
   'printed tube, antennas': { settings: { tube: 72, wall: 1.5, gap: 0.25, printTube: true, antenna: '868' } },

@@ -4,6 +4,7 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d'
 import type { MakeSettings } from '../api'
 import { hatch } from './hatch'
+import { carrier } from './carrier'
 
 /** tube: outside diameter of the body tube, wall: its wall, gap: play between parts that slide into each other, on the radius */
 export type Settings = MakeSettings
@@ -18,6 +19,7 @@ export type Rocket = {
   battery: { height: number; width: number; depth: number }
   propeller: number; fins: boolean; largeFins?: boolean; finFlaps?: boolean; tallBay?: boolean; clearBay?: boolean; camera?: { width: number; height: number; depth: number }; legs: { radius: number; clearance: number; damping: number }
   modules: number[] // heights of modules that need a carrier plate
+  carried?: number // which of them is a sensor that shares its plate with the QT Py, see carrier.ts
 }
 export type Name = { de: string; en: string }
 export type Printed = {
@@ -170,9 +172,12 @@ export function design(wasm: ManifoldToplevel, r: Rocket, s: Settings) {
   if (r.modules.length) {
     let z = 699
     const slots = M.union([-15, -5, 5, 15].map(x => box(x - 1.4, x + 1.4, -14, 14, 0, 1000)))
-    const plates: [number, number, number][] = [], spacers = new Map<number, number>()
-    r.modules.forEach((h, i) => { if (i) plates.push([0, 0, z - 699]); z += h; const len = Math.round((h - 1.6) * 10) / 10; if (len > 0) spacers.set(len, (spacers.get(len) ?? 0) + 3) })
-    add('module-plate', 'Module plate', 'Modulplatte', cyl(30, 699, 700.6).subtract(slots).subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)), { count: r.modules.length, others: plates, note: { en: 'Carries one module. Fasten boards with screws or cable ties in the slots.', de: 'Trägt ein Modul. Platinen mit Schrauben oder Kabelbindern in den Schlitzen befestigen.' } })
+    const spacers = new Map<number, number>()
+    const at: number[] = []
+    r.modules.forEach(h => { at.push(z); z += h; const len = Math.round((h - 1.6) * 10) / 10; if (len > 0) spacers.set(len, (spacers.get(len) ?? 0) + 3) })
+    const blank = cyl(30, 699, 700.6).subtract(rods3(1.6)).subtract(cyl(5, 600, 800, 0, 24, 5, 32)), plain = at.filter((_, i) => i !== r.carried)
+    if (r.carried !== undefined) add('sensor-carrier', 'Sensor carrier', 'Sensorträger', carrier(wasm, blank, 699).translate(0, 0, at[r.carried] - 699), { note: { en: 'Holds the QT Py and the sensor: hook each board in on one side, press the other side down until it clicks. Print it as it lies, without supports.', de: 'Hält den QT Py und den Sensor: jede Platine auf einer Seite einhaken, die andere herunterdrücken, bis es klickt. So drucken, wie er liegt, ohne Stützen.' } })
+    if (plain.length) add('module-plate', 'Module plate', 'Modulplatte', blank.subtract(slots).translate(0, 0, plain[0] - 699), { count: plain.length, others: plain.slice(1).map(h => [0, 0, h - plain[0]]), note: { en: 'Carries one module. Fasten boards with screws or cable ties in the slots.', de: 'Trägt ein Modul. Platinen mit Schrauben oder Kabelbindern in den Schlitzen befestigen.' } })
     for (const [len, count] of spacers) add('spacer-' + len, `Spacer ${len} mm`, `Abstandshalter ${len} mm`, ring(3, 1.7, 701, 701 + len).translate(26, 0, 0).rotate(0, 0, 30), { count, others: [], apart: true, brim: true })
   }
 

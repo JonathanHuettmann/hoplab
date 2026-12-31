@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Shopping list, drill template and what the building guide needs, derived from the project and its printed parts.
+import { CARRIED } from './carrier'
 import type { HopPart, Project, RocketConfig, Text } from '../api'
 import type { Kit } from '../project'
 import type { Rocket, Rod, Settings } from './cad'
@@ -24,9 +25,10 @@ export function rocketOf(p: Project, kit: Kit, modules: HopPart[]): Rocket | nul
   if (!m || !b?.battery || !d || !l) return null
   // Of the kilometre rocket only the bay with its hatch is designed. It depends on nothing else
   if (p.rocket.airframe) return { hatch: true, motor: { diameter: 0, length: 0 }, offsets: [], battery: { height: 0, width: 0, depth: 0 }, propeller: 0, fins: true, legs: { radius: 0, clearance: 0, damping: 0 }, modules: [] }
+  const stack = modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite'), carried = stack.findIndex(x => CARRIED.includes(x.id))
   return {
     motor: { diameter: m.diameter, length: m.length }, offsets: offsets(p.rocket.count, m.diameter, p.rocket.stages), battery: { height: b.height, width: b.battery.width, depth: b.battery.depth }, propeller: d.diameter, fins: p.rocket.fins, largeFins: !!p.rocket.largeFins, finFlaps: hasFlaps(p.rocket), tallBay: !!p.rocket.tallBay, clearBay: !!p.rocket.clearBay, camera: kit.camera?.camera,
-    legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: modules.filter(x => x.height > 0 && !x.model && x.category !== 'satellite').map(x => x.height),
+    legs: { radius: l.radius, clearance: l.clearance, damping: l.damping }, modules: stack.map(x => x.height), ...(carried < 0 ? {} : { carried }),
   }
 }
 
@@ -107,7 +109,7 @@ export function shopping(p: Project, kit: Kit, modules: { part: HopPart; name: s
   add('m3x18', 'small', housed ? 12 : 13, housed ? T('Screw M3 x 18, eight lock nuts', 'Schraube M3 x 18, acht Stoppmuttern') : T('Screw M3 x 18, nine lock nuts', 'Schraube M3 x 18, neun Stoppmuttern'), { note: housed ? T('Struts at the body, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') : T('Struts at the body, range sensor, and four without nut for the flight controller on its rubber sleeves.', 'Streben am Rumpf, Abstandssensor, und vier ohne Mutter für den Flugregler auf seinen Gummihülsen.') })
   add('m3x30', 'small', 4, T('Screw M3 x 30 with lock nut', 'Schraube M3 x 30 mit Stoppmutter'), { note: T('Struts at the feet.', 'Streben an den Füßen.') })
   add('m3-spacer', 'small', 8, T('Spacer M3 x 20, nylon', 'Abstandsbolzen M3 x 20, Nylon'), { note: T('Flight controller and motor controller.', 'Flugregler und Motorregler.') })
-  if (printed.some(x => x.id === 'module-plate')) add('m3-rod', 'small', 3, T('Threaded rod M3, 82 mm, nylon, with nuts', 'Gewindestange M3, 82 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
+  if (printed.some(x => x.id === 'module-plate' || x.id === 'sensor-carrier')) add('m3-rod', 'small', 3, T('Threaded rod M3, 82 mm, nylon, with nuts', 'Gewindestange M3, 82 mm, Nylon, mit Muttern'), { note: T('Holds the payload stack.', 'Hält den Nutzlaststapel.') })
   add('cord', 'small', 1, T('Thin cord 1 m and shock cord 2 m', 'Dünne Schnur 1 m und Fangleine 2 m'), { note: T('Release of the parachute, and to tie nose, bay and body together.', 'Für die Auslösung, und um Spitze, Fach und Rumpf zusammenzuhalten.') })
   add('rubber', 'small', 4, T('Rubber disc, 30 mm', 'Gummischeibe, 30 mm'))
   add('capacitor', 'small', 1, T('Capacitor 1000 µF, 35 V, low ESR', 'Kondensator 1000 µF, 35 V, Low ESR'), { note: T('Solder it to the battery pads of the motor controller, mind the polarity. It absorbs voltage peaks.', 'An die Akkuanschlüsse des Motorreglers löten, auf die Polung achten. Er fängt Spannungsspitzen ab.') })

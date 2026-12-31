@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The building guide: which part goes where in which step. Printed parts come from cad.ts, bought ones are simple shapes here.
 // mm, in the axes of cad.ts: z is the height above ground, x points to arm 1 (right), y to arm 3 (front).
+import { PCB, SEAT, UNDER } from './carrier'
 import type { Text } from '../api'
 import { CLAMP, ESC, FLAP, PLUG, TALL, RING, film, type Rocket, type Settings, tubeScrew, POSTS, SENSOR, onTube } from './cad'
 import type { Figure } from './boards'
@@ -20,6 +21,8 @@ export type Solid =
 export type Thing = { id: string; name: Text; count: number; printed?: boolean; places?: Place[]; solids?: Solid[]; body?: boolean; clear?: boolean }
 /** from: where the copies start, relative to their place. out: away from the axis instead, in mm. only: these copies are drawn. n: number for the box if it differs. done: finished in an earlier step */
 export type Add = { id: string; from?: Vec; out?: number; only?: number[]; n?: number; done?: boolean; old?: boolean } // old: pale, only there to show where the new part goes
+/** Solids of 'sensor-boards' that belong to the QT Py, those after them to the sensor */
+export const QTPY = 3
 export type Step = { chapter: Text; title: Text; text: Text[]; add: Add[]; fix?: [string, number][]; stage: string; look?: { z: number; size: number; turn?: number; up?: number }; warn?: Text; plan?: boolean; figure?: Figure; ghost?: boolean }
 export type Guide = { things: Map<string, Thing>; steps: Step[] }
 export const FIX: Record<string, Text> = {
@@ -123,13 +126,16 @@ export function guide(i: Input): Guide {
     let z = 699
     const boards: Solid[] = []
     r.modules.forEach((h, k) => {
-      const top = Math.max(4, h - 5)
-      boards.push({ box: [34, 26, 1.6], at: [0, 0, z + 3.4], colour: BOARD }, { box: [16, 14, top - 4], at: [0, 0, z + 4.2 + (top - 4) / 2], colour: ['#fe3a04', '#2f7de0', '#e2b600', '#1d7a3e'][k % 4] })
+      const top = Math.max(4, h - 5), under = z + 1.6 + UNDER, q = SEAT.qt, b = SEAT.sensor, chip = under + PCB
+      if (k === r.carried) thing('sensor-boards', T('QT Py and sensor', 'QT Py und Sensor'), 1, { solids: [
+        { box: [q.w, q.l, PCB], at: [q.x, q.y, under + PCB / 2], colour: '#22303c' }, { box: [9, 7.4, 3.2], at: [q.x, q.y - 7.7, chip + 1.6], colour: METAL }, { box: [6, 4.2, 3], at: [q.x + 1.9, q.y + 8.2, chip + 1.5], colour: '#e6dcc0' },
+        { box: [b.w, b.l, PCB], at: [b.x, b.y, under + PCB / 2], colour: CARBON }, ...[-10.4, 10.4].map((y): Solid => ({ box: [6, 4.4, 3], at: [b.x, b.y + y, chip + 1.5], colour: '#e6dcc0' })), { box: [2, 2, 1], at: [b.x, b.y, chip + 0.5], colour: METAL }] })
+      else boards.push({ box: [34, 26, 1.6], at: [0, 0, z + 3.4], colour: BOARD }, { box: [16, 14, top - 4], at: [0, 0, z + 4.2 + (top - 4) / 2], colour: ['#fe3a04', '#2f7de0', '#e2b600', '#1d7a3e'][k % 4] })
       const len = Math.round((h - 1.6) * 10) / 10, sp = things.get('spacer-' + len)
       if (sp) sp.places!.push(...[0, 120, 240].map((a): Place => { const c = (a * Math.PI) / 180; return { at: [0, 0, z + 1.6 - 701], x: [Math.cos(c), Math.sin(c), 0] } }))
       z += h
     })
-    thing('modules', T('Modules', 'Module'), r.modules.length, { solids: boards })
+    if (boards.length) thing('modules', T('Modules', 'Module'), boards.length / 2, { solids: boards })
     thing('m3-rod', T('Threaded rod M3, 82 mm, nylon', 'Gewindestange M3, 82 mm, Nylon'), 3, { solids: [{ rod: 1.45, from: [26, 0, 695], to: [26, 0, 777], colour: WHITE }], places: [30, 150, 270].map(a => { const c = (a * Math.PI) / 180; return { at: [0, 0, 0] as Vec, x: [Math.cos(c), Math.sin(c), 0] as Vec } }) })
   }
   if (r.tallBay) thing('can', T('Can satellite', 'Dosensatellit'), 1, { solids: [{ rod: 32.5, from: [0, 0, 699.4], to: [0, 0, 814], colour: '#b9c0c4' }, { rod: 32.6, from: [0, 0, 730], to: [0, 0, 770], colour: '#2f7de0' }] })
@@ -422,8 +428,16 @@ export function guide(i: Input): Guide {
   if (i.payload.sensors.length) steps.push({ chapter: C.top, stage: 'plan', figure: { show: 'board' }, title: T('Sensor board', 'Sensorplatine'), add: [], text: [
     T('Hold BOOT on the QT Py while you plug it into the computer. A drive called RPI-RP2 appears. Drag sensor-board-qtpy.uf2 onto it (sensor-board-pico.uf2 for a Raspberry Pi Pico). That is all, there is nothing to program.', 'BOOT auf dem QT Py gedrückt halten und ihn an den Rechner stecken. Ein Laufwerk namens RPI-RP2 erscheint. sensor-board-qtpy.uf2 darauf ziehen (sensor-board-pico.uf2 für einen Raspberry Pi Pico). Das ist alles, programmieren musst du nichts.'),
     ...i.soldered, T('Test it on the desk before you mount it: Measure in HopLab shows all values over USB.', 'Vor dem Einbau am Schreibtisch testen: „Messen“ in HopLab zeigt alle Werte über USB.')] })
-  if (r.modules.length) steps.push({ chapter: C.top, stage: 'bay', title: T('Stack the modules', 'Module stapeln'), look: near(735, 230), add: [{ id: 'm3-rod', from: v(80) }, { id: 'module-plate', from: v(50) }, ...printed.filter(p => p.id.startsWith('spacer-')).map(p => ({ id: p.id, from: v(65) })), { id: 'modules', from: v(110) }], text: [
-    T(`From the bottom: ${i.modules.map(m => m.en).join(', ')}. One ${f('module-plate')} below each, the spacers in between, nuts on the threaded rods.`, `Von unten: ${i.modules.map(m => m.de).join(', ')}. Unter jedem eine ${f('module-plate')}, dazwischen die Abstandshalter, Muttern auf die Gewindestangen.`),
+  if (r.carried !== undefined) steps.push({ chapter: C.top, stage: 'bay', title: T('Click the QT Py and the sensor in', 'QT Py und Sensor einklicken'), look: near(702, 150, { up: 42 }), add: [{ id: 'sensor-carrier', from: v(14) }, { id: 'sensor-boards', from: v(38) }], text: [
+    T('Do not solder a pin header on either board, they would not lie flat. The four wires of the QT Py go on from above, with small joints.', 'An keine der beiden Platinen eine Stiftleiste löten, sonst liegen sie nicht flach. Die vier Kabel kommen von oben an den QT Py, mit kleinen Lötstellen.'),
+    T('QT Py: push the end with the USB socket under the two lips, then press the other end down until it clicks.', 'QT Py: Das Ende mit der USB-Buchse unter die zwei Haken schieben, dann das andere Ende herunterdrücken, bis es klickt.'),
+    T('Sensor: push the long side with the two mounting holes under the lips, then press the side with the pin holes down until it clicks.', 'Sensor: Die lange Seite mit den zwei Schraublöchern unter die Haken schieben, dann die Seite mit den Stiftlöchern herunterdrücken, bis es klickt.'),
+    T('Join both with the STEMMA QT cable of 50 mm. It makes a loop beside the large round opening. Tie the wires to the slits there.', 'Beide mit dem STEMMA-QT-Kabel von 50 mm verbinden. Es macht einen Bogen neben der großen runden Öffnung. Die Kabel dort an den Schlitzen festbinden.'),
+    T('To take a board out, bend the arm with the two catches outwards.', 'Zum Herausnehmen den Arm mit den zwei Rastnasen nach außen biegen.')],
+    warn: T('Keep glue, tape and foam away from the sensor. It needs air to measure the pressure.', 'Kleber, Klebeband und Schaumstoff vom Sensor fernhalten. Er braucht Luft, um den Druck zu messen.') })
+  if (r.modules.length) steps.push({ chapter: C.top, stage: 'bay', title: T('Stack the modules', 'Module stapeln'), look: near(735, 230), add: [{ id: 'm3-rod', from: v(80) }, ...(has('module-plate') ? [{ id: 'module-plate', from: v(50) }] : []), ...printed.filter(p => p.id.startsWith('spacer-')).map(p => ({ id: p.id, from: v(65) })), ...(things.has('modules') ? [{ id: 'modules', from: v(110) }] : [])], text: [
+    has('module-plate') ? T(`From the bottom: ${i.modules.map(m => m.en).join(', ')}. One ${f('module-plate')} below each${has('sensor-carrier') ? `, ${f('sensor-carrier')} for the sensor beside the QT Py` : ''}, the spacers in between, nuts on the threaded rods.`, `Von unten: ${i.modules.map(m => m.de).join(', ')}. Unter jedem eine ${f('module-plate')}${has('sensor-carrier') ? `, für den Sensor neben dem QT Py ${f('sensor-carrier')}` : ''}, dazwischen die Abstandshalter, Muttern auf die Gewindestangen.`)
+      : T(`${f('sensor-carrier')} goes on the three threaded rods, the spacers on top, then the nuts.`, `${f('sensor-carrier')} kommt auf die drei Gewindestangen, darüber die Abstandshalter, dann die Muttern.`),
     T('Screw the rods into the floor with one nut above and one below. The holes at the edge of floor and plates sit above each other: lead every cable straight up through them and tie it to a slot, so that nothing pulls on a solder joint.', 'Die Stangen mit je einer Mutter über und unter dem Boden befestigen. Die Löcher am Rand von Boden und Platten liegen übereinander: Jedes Kabel gerade hindurch nach oben führen und an einem Schlitz festbinden, damit nichts an einer Lötstelle zieht.'),
     T('Turn everything upside down and shake it: nothing may rattle.', 'Alles umdrehen und schütteln: Nichts darf klappern.')] })
   if (r.tallBay) steps.push({ chapter: C.top, stage: 'bay', title: T('Insert the satellite', 'Satellit einsetzen'), look: near(745, 260), add: [{ id: 'can', from: v(110) }], text: [T('Tape the cable of the GPS flat to the wall first, it runs up beside the satellite.', 'Zuerst das GPS-Kabel flach an die Wand kleben, es läuft neben dem Satelliten nach oben.'), T('Pack it with foam so that it cannot move.', 'Mit Schaumstoff festsetzen, so dass er sich nicht bewegt.')] })

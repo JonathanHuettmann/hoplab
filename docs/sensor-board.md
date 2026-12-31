@@ -2,7 +2,7 @@
 
 One small computer reads all sensors of the payload and sends their values to the rocket. Its program is finished: **copy one file, plug in the sensors, done.** It knows every sensor of the [part library](part-library.md) and works without a rocket too, as a data logger for the desk or the lab.
 
-**Status: never run on real hardware.** The program has run in an emulator of the RP2040 chip against pretend sensors written from the data sheets, see the last column below. Expect small surprises with real boards and [tell us](https://github.com/JonathanHuettmann/hoplab/issues).
+**Status: first run on real hardware on 31 December 2026,** a QT Py RP2040 with a BMP580: recognised at once, pressure and temperature arrive over USB. All other sensors have only run in an emulator of the RP2040 chip, against pretend sensors written from the data sheets, see the last column below. Expect small surprises with real boards and [tell us](https://github.com/JonathanHuettmann/hoplab/issues).
 
 ## Which board
 
@@ -31,6 +31,14 @@ One small computer reads all sensors of the payload and sends their values to th
 The serial port of the flight controller needs `SERIALn_PROTOCOL = 28` (scripting) in ArduPilot. The rocket has one such line, so one board has to read all sensors.
 
 Two sensors with the same I2C address do not work together. HopLab says so in Build and names the address to set with the solder jumper. Of two equal sensors, the one with the address that comes first in the table is number 1.
+
+## Hold it in the rocket
+
+With a BMP580 in the payload, **Make** prints a sensor carrier: one plate with a place for the QT Py and one for the sensor. Hook each board in on one side and press the other side down until it clicks. USB, both buttons and the air around the sensor stay free. Do not solder pin headers on, the boards would not lie flat.
+
+Other sensors get a plain plate with slots for screws and cable ties. Boards with the same outline (25.4 x 17.8 mm, holes along one long side, STEMMA QT at both ends) fit the carrier too: add their id to `CARRIED` in `web/src/make/carrier.ts` after checking them with `node test/carrier.test.mjs`.
+
+**Status:** fits the CAD models that Adafruit publishes. Not printed yet.
 
 ## Try it on the desk
 

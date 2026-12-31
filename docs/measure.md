@@ -2,7 +2,7 @@
 
 **Measure** turns HopLab into a small data logger: one board, one or more sensors, live curves, recordings and files that every program can read. You need no rocket and no project for it.
 
-**Status:** tested with a simulated board, and with the finished program of the sensor board in a chip emulator. Not yet with a real board and real sensors.
+**Status:** tested with a simulated board, and with the finished program of the sensor board in a chip emulator. A real QT Py with a BMP580 delivers its values over USB since 31 December 2026, long recordings with real sensors are still to come.
 
 ## Start
 

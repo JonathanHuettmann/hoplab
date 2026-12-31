@@ -21,7 +21,7 @@ const base = { motor: { diameter: 18, length: 70 }, battery: { height: 76, width
 const cases = {
   'printed tube, cameras': { camera, settings: printTube }, 'tall clear bay, two 24 mm motors': { tallBay: true, clearBay: true, modules: [], camera, motor: { diameter: 24, length: 70 }, n: 2 },
   'flaps, three motors': { largeFins: true, finFlaps: true, motor: { diameter: 24, length: 70 }, n: 3 }, 'large fins, two pairs, large battery': { largeFins: true, motor: { diameter: 24, length: 70 }, n: 2, stages: 2, battery: { height: 110, width: 50, depth: 34 } },
-  'no fins, rigid legs': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'small propellers, 29 mm motor': { propeller: 89, motor: { diameter: 29, length: 84 }, largeFins: true }, hatch: { hatch: true },
+  'sensor carrier': { modules: [11], carried: 0 }, 'no fins, rigid legs': { fins: false, legs: { radius: 270, clearance: 150, damping: 0 }, modules: [] }, 'small propellers, 29 mm motor': { propeller: 89, motor: { diameter: 29, length: 84 }, largeFins: true }, hatch: { hatch: true },
 }
 const area = c => c.area()
 const inside = (polys, x, y) => { let w = false; for (const p of polys) for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) w = !w; return w }
